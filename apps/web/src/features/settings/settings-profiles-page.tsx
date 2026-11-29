@@ -24,6 +24,8 @@ import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
 import { formatApiError } from '../../shared/query/error';
 import { privateFetch } from '../../shared/fetch';
+import { AvatarPicker } from '../profiles/avatar-picker';
+import { ProfileAvatar, profileAvatarColor } from '../profiles/profile-avatar';
 import { POST_IDENTITY_CHANGE_NOTICE, classifySettingsWriteError } from './shared/access-expiry';
 import type { HouseholdSettings, ProfileSummary } from './shared/settings-api';
 import { PasswordConfirmModal } from './shared/password-confirm-modal';
@@ -252,9 +254,17 @@ function ProfileRow({
     <li>
       <Card variant="default" className="rounded-2xl p-0 shadow-none">
         <Card.Content className="flex flex-wrap items-center justify-between gap-4 p-4">
-          <div className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-medium text-foreground">{profile.name}</span>
-            <span className="text-xs text-muted">{profileTypeLabel(profile)}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <ProfileAvatar
+              avatar={profile.avatar}
+              name={profile.name}
+              color={profileAvatarColor(profile)}
+              size="md"
+            />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-medium text-foreground">{profile.name}</span>
+              <span className="text-xs text-muted">{profileTypeLabel(profile)}</span>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onPress={onEdit} data-testid={`profile-edit-${profile.id}`}>
@@ -320,6 +330,7 @@ function CreateProfileForm({
 }): ReactNode {
   const [name, setName] = useState('');
   const [type, setType] = useState<'adult' | 'child'>('child');
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [pin, setPin] = useState('');
   const [isDefault, setIsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -335,6 +346,8 @@ function CreateProfileForm({
           name: name.trim(),
           type,
           isDefault,
+          // 022:未选头像时不携带该字段(服务端 avatar 可省略 = 首字回退)
+          ...(avatar !== null ? { avatar } : {}),
           ...(pin !== '' ? { pin } : {}),
         },
       }),
@@ -392,6 +405,7 @@ function CreateProfileForm({
         <Label>档案名称</Label>
         <Input name="name" maxLength={50} />
       </TextField>
+      <AvatarPicker value={avatar} name={name.trim() === '' ? '新成员' : name.trim()} onChange={setAvatar} />
       <RadioGroup
         className="flex gap-4 text-sm"
         name="profile-type"
@@ -452,13 +466,14 @@ function EditProfileForm({
   const access = useSettingsAccess();
   const toast = useAppToast();
   const [name, setName] = useState(profile.name);
+  const [avatar, setAvatar] = useState<string | null>(profile.avatar);
   const [pin, setPin] = useState('');
   const [isDefault, setIsDefault] = useState(profile.isDefault);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dirty =
-    name !== profile.name || pin !== '' || isDefault !== profile.isDefault;
+    name !== profile.name || avatar !== profile.avatar || pin !== '' || isDefault !== profile.isDefault;
   const pinError = error === 'PIN 必须为 6 位数字' ? error : undefined;
 
   /**
@@ -477,6 +492,7 @@ function EditProfileForm({
         body: {
           expectedVersion: profile.version,
           ...(name !== profile.name ? { name } : {}),
+          ...(avatar !== profile.avatar ? { avatar } : {}),
           ...(isDefault !== profile.isDefault ? { isDefault } : {}),
           ...(pin !== '' ? { pin } : {}),
           clearPin: false,
@@ -553,6 +569,13 @@ function EditProfileForm({
         <Label>名称</Label>
         <Input name="name" maxLength={50} />
       </TextField>
+      <AvatarPicker
+        value={avatar}
+        name={name.trim() === '' ? profile.name : name.trim()}
+        color={profileAvatarColor(profile)}
+        onChange={setAvatar}
+        isSaving={patchProfile.isPending}
+      />
       <PinField
         name="pin"
         label={profile.pinProtected ? '重设 PIN(留空保持不变;主档案不可清除 PIN)' : '设置 PIN(可选,6 位数字)'}

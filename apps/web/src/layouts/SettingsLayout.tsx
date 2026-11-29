@@ -13,6 +13,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Header, Label, ListBox, Modal, Surface } from '@heroui/react';
 import { useOptionalSession } from '../app/session-provider';
 import { IdentityMenu } from '../features/profiles/identity-menu';
+import { ProfileAvatar, profileAvatarColor } from '../features/profiles/profile-avatar';
 import { SettingsAccessProvider, useSettingsAccess } from '../features/settings/settings-access-provider';
 import { UnsavedGuardProvider } from '../features/settings/shared/unsaved-guard';
 import {
@@ -99,8 +100,18 @@ function SettingsSubmenu({
       <nav aria-label="设置子菜单" className="flex min-h-0 flex-1 flex-col">
         <div className="mb-6 flex min-w-0 flex-col gap-1">
           <span className="text-base font-semibold leading-9 text-foreground"><BrandLogo withText /></span>
-          <span className="truncate text-xs leading-5 text-muted" title={profileName}>
-            {profileName} · {isMainProfile ? '家庭主管理员' : '家庭成员'}
+          <span className="flex min-w-0 items-center gap-2">
+            {activeProfile !== undefined && activeProfile !== null ? (
+              <ProfileAvatar
+                avatar={activeProfile.avatar}
+                name={activeProfile.name}
+                color={profileAvatarColor(activeProfile)}
+                size="xs"
+              />
+            ) : null}
+            <span className="truncate text-xs leading-5 text-muted" title={profileName}>
+              {profileName} · {isMainProfile ? '家庭主管理员' : '家庭成员'}
+            </span>
           </span>
         </div>
 

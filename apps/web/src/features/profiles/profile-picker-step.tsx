@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Spinner } from '@heroui/react';
 import { isAbortError, isFetchApiError } from '../../shared/fetch';
 import { fetchSelectableProfiles } from './profiles-api';
+import { ProfileAvatar, profileAvatarColor } from './profile-avatar';
 import type { ProfileSummary } from '../../app/session-types';
 
 export interface ProfilePickerStepProps {
@@ -87,16 +88,24 @@ export function ProfilePickerStep({ onPick, onCancel }: ProfilePickerStepProps):
                   onClick={() => {
                     if (!disabled) onPick(profile);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                     disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-accent'
                   }`}
                 >
-                  <span className="flex flex-col">
-                    <span className="font-medium text-foreground">{profile.name}</span>
-                    <span className="text-xs text-muted">
-                      {profile.type === 'child' ? '儿童' : '成人'}
-                      {profile.isMain ? ' · 主档案' : ''}
-                      {profile.pinProtected ? ' · 需要 PIN' : ''}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <ProfileAvatar
+                      avatar={profile.avatar}
+                      name={profile.name}
+                      color={profileAvatarColor(profile)}
+                      size="sm"
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-medium text-foreground">{profile.name}</span>
+                      <span className="text-xs text-muted">
+                        {profile.type === 'child' ? '儿童' : '成人'}
+                        {profile.isMain ? ' · 主档案' : ''}
+                        {profile.pinProtected ? ' · 需要 PIN' : ''}
+                      </span>
                     </span>
                   </span>
                   {disabled ? (

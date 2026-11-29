@@ -17,6 +17,7 @@ import { Button, Dropdown } from '@heroui/react';
 import { useOptionalSession } from '../../app/session-provider';
 import { useOptionalAuthAction } from '../../app/action-coordinator';
 import { PERSONAL_PREFS_ENABLED } from '../../shared/feature-flags';
+import { ProfileAvatar, profileAvatarColor } from './profile-avatar';
 
 export function IdentityMenu(): ReactNode {
   const sessionContext = useOptionalSession();
@@ -66,12 +67,8 @@ export function IdentityMenu(): ReactNode {
   return (
     <Dropdown>
       <Dropdown.Trigger className="flex items-center gap-2 rounded px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-        <span
-          aria-hidden
-          className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs text-accent-foreground"
-        >
-          {profile.name.slice(0, 1)}
-        </span>
+        {/* 022：头像三态统一渲染（预置图标 / 上传图片 / 首字），可读名由相邻姓名承担 */}
+        <ProfileAvatar avatar={profile.avatar} name={profile.name} color={profileAvatarColor(profile)} size="xs" />
         <span className="text-sm">{profile.name}</span>
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end">

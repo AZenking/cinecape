@@ -33,10 +33,12 @@ import type {
   IdentityChangePlaybackInput,
   ProfileInsert,
   ProfilePolicyInsert,
+  ProfileRow,
   ProfileStore,
   ProfileTxStore,
   RevokeSettingsGrantsInput,
   SwitchProfileInput,
+  UpdateAvatarInput,
 } from '@contexts/profile/application/profile-store.port';
 
 /** 活动播放状态(与 playback.types PLAYBACK_ACTIVE_SESSION_STATES 同词表,字面量直写避免跨模块依赖) */
@@ -114,6 +116,27 @@ class DrizzleProfileTxStore implements ProfileTxStore {
 
   insertProfilePolicy(values: ProfilePolicyInsert): void {
     this.db().insert(profilePolicy).values(values).run();
+  }
+
+  /**
+   * 头像 CAS（022-user-avatar）：三键归属 + 期望版本同时命中才更新并 version+1；
+   * 单语句 `UPDATE ... RETURNING` 原子完成，未命中返回 undefined（409 判定留 application）。
+   * drizzle 的 `.returning()` 在 better-sqlite3 驱动下即 `RETURNING *`，无独立读窗口。
+   */
+  updateProfileAvatarCas(input: UpdateAvatarInput): ProfileRow | undefined {
+    return this.db()
+      .update(profile)
+      .set({ avatar: input.avatar, version: sql`${profile.version} + 1` })
+      .where(
+        and(
+          eq(profile.id, input.profileId),
+          eq(profile.householdId, input.householdId),
+          eq(profile.accountId, input.accountId),
+          eq(profile.version, input.expectedVersion),
+        ),
+      )
+      .returning()
+      .get();
   }
 
   // -------------------------------------------------------------------------

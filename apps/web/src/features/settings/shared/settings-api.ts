@@ -229,7 +229,8 @@ export const settingsApi = {
       expectedVersion: number;
       ownerPassword?: string;
       name?: string;
-      avatar?: string;
+      /** 022:null = 清除头像(回落姓名首字) */
+      avatar?: string | null;
       isDefault?: boolean;
       status?: 'active' | 'disabled';
       pin?: string;

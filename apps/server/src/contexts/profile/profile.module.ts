@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { HttpCommonModule } from '@platform/http-common/http-common.module';
 import { ProfileController } from '@contexts/profile/interface/profile.controller';
+import { ProfileAvatarController } from '@contexts/profile/interface/profile-avatar.controller';
+import { PublicAvatarController } from '@contexts/profile/interface/public-avatar.controller';
 import {
   PROFILE_IDENTITY_TRANSITION_PORT,
   PROFILE_PIN_PORT,
@@ -31,7 +34,8 @@ import type { IIdentityTransitionService, IPinService, IProfileService } from '@
  * (惰性 getDb 解析,Database 单例重开安全);不经 HTTP 暴露,不导出。
  */
 @Module({
-  controllers: [ProfileController],
+  imports: [HttpCommonModule],
+  controllers: [ProfileController, ProfileAvatarController, PublicAvatarController],
   providers: [
     {
       provide: PROFILE_STORE,

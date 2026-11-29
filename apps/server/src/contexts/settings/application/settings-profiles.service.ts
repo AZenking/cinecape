@@ -13,6 +13,7 @@ import {
   revokeUnlockGrantsForProfile,
   assertNotLastActiveProfile,
   swapDefault,
+  isValidAvatarValue,
 } from '@contexts/profile';
 import { defaultPolicyValues } from '@contexts/policy';
 import { revokeAllSettingsGrantsForHouseholdTx, revokeSettingsGrantsForProfileTx } from '@contexts/settings/application/settings-access-revocation';
@@ -86,6 +87,9 @@ export interface CreateManagedProfileInput {
 
 export async function createManagedProfile(context: SessionContext, input: CreateManagedProfileInput): Promise<ProfileSummaryBody> {
   requireManagementRole(context);
+  if (input.avatar !== undefined && !isValidAvatarValue(input.avatar)) {
+    throw new DomainError(400, ProblemCode.VALIDATION_FAILED, '头像值格式不受支持');
+  }
   // PIN 哈希在事务外(013 起无当次密码验证步骤)
   const pinHash = input.pin !== undefined ? await hashPassword(input.pin) : undefined;
 
@@ -157,7 +161,8 @@ export interface PatchManagedProfileInput {
   expectedVersion: number;
   ownerPassword?: string;
   name?: string;
-  avatar?: string;
+  /** null = 清除（回落首字母）；字符串须通过 022 avatar 形态校验 */
+  avatar?: string | null;
   isDefault?: boolean;
   status?: 'active' | 'disabled';
   pin?: string;
@@ -174,6 +179,10 @@ export async function patchManagedProfile(
   // 当次密码(403 REQUIRED/FAILED/LOCKED 语义不变);纯 name/avatar/isDefault/status 免密码。
   if (input.pin !== undefined || input.clearPin === true) {
     await verifyOwnerPassword(context, input.ownerPassword);
+  }
+  if (input.avatar !== undefined && input.avatar !== null && !isValidAvatarValue(input.avatar)) {
+    // 022：管理端与自助路径共用同一形态判定（预置/同源路径/http(s)/null）
+    throw new DomainError(400, ProblemCode.VALIDATION_FAILED, '头像值格式不受支持');
   }
   const pinHash = input.pin !== undefined ? await hashPassword(input.pin) : undefined;
   const identityReset = input.clearPin === true || pinHash !== undefined || input.status === 'disabled';

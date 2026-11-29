@@ -16,3 +16,12 @@ export {
 } from './application/pin.service';
 // T022a 补面：policy.service 经发布面消费的属主校验纯函数（实现零改动）
 export { assertNotLastActiveProfile, requireOwnedProfile, swapDefault } from './application/profile.service';
+// 022-user-avatar：公共静态读取端复用的纯函数（文件名/扩展名校验，无 IO）
+export {
+  isUploadAvatarFilename,
+  uploadAvatarContentType,
+  isValidAvatarValue,
+  AVATAR_UPLOAD_URL_PREFIX,
+  AVATAR_UPLOAD_EXTENSIONS,
+  AVATAR_PRESET_KEYS,
+} from './domain/avatar-value';

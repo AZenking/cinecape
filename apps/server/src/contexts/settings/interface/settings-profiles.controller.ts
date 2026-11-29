@@ -34,7 +34,7 @@ import type { ProfileSummaryBody } from '@contexts/identity-access';
 const createManagedProfileRequestSchema = strictObject({
   name: z.string().min(1).max(50),
   type: z.enum(['adult', 'child']),
-  avatar: z.string().optional(),
+  avatar: z.string().max(1024).optional(),
   isDefault: z.boolean().default(false),
   pin: z.string().regex(/^[0-9]{6}$/, 'PIN 必须为 6 位数字').optional(),
 });
@@ -45,7 +45,7 @@ const patchManagedProfileRequestSchema = strictObject({
   expectedVersion: z.number().int().min(1),
   ownerPassword: z.string().optional(),
   name: z.string().min(1).max(50).optional(),
-  avatar: z.string().optional(),
+  avatar: z.string().max(1024).nullable().optional(),
   isDefault: z.boolean().optional(),
   status: z.enum(['active', 'disabled']).optional(),
   pin: z.string().regex(/^[0-9]{6}$/, 'PIN 必须为 6 位数字').optional(),

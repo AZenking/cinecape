@@ -17,14 +17,14 @@ import { PERSONAL_PREFS_ENABLED } from '../../../src/shared/feature-flags';
  * - 其余既有项(设置/切换 Profile/退出登录)保持不变。
  */
 
-function createSession(isMain: boolean): AccountSession {
+function createSession(isMain: boolean, avatar: string | null = null): AccountSession {
   return {
     sessionId: 'session-identity-menu-test',
     account: { id: 'acc-1', username: 'testuser', role: 'owner' },
     activeProfile: {
       id: isMain ? 'profile-main' : 'profile-sub',
       name: isMain ? '主管理员' : '家庭成员',
-      avatar: null,
+      avatar,
       type: 'adult',
       isDefault: isMain,
       isMain,
@@ -111,5 +111,30 @@ describe('顶栏身份菜单 · 我的档案入口(settings/profile 入口收敛
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('022:顶栏头像按 profile.avatar 渲染预置图标（可读名仍由相邻姓名承担）', () => {
+    vi.spyOn(authModule, 'useOptionalAuthAction').mockReturnValue(mockAuthAction());
+    vi.spyOn(sessionModule, 'useOptionalSession').mockReturnValue({
+      status: 'authenticated',
+      session: createSession(true, 'preset:cat'),
+      needsReselection: false,
+      personalCacheKey: 'k-avatar',
+      refresh: vi.fn(),
+      applySession: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <IdentityMenu />
+      </MemoryRouter>,
+    );
+
+    const avatar = screen.getByTestId('profile-avatar');
+    expect(avatar).toHaveAttribute('data-avatar-kind', 'preset');
+    expect(container.querySelector('svg.lucide-cat')).not.toBeNull();
+    // 装饰性：不重复朗读姓名
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
   });
 });

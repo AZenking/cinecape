@@ -45,6 +45,15 @@ export interface SwitchProfileInput {
   toProfileId: string;
 }
 
+/** 头像 CAS 写入输入（022-user-avatar；三键归属 + 期望版本，单语句原子） */
+export interface UpdateAvatarInput {
+  profileId: string;
+  householdId: string;
+  accountId: string;
+  avatar: string | null;
+  expectedVersion: number;
+}
+
 /** 事务作用域内的 profile 表操作（unlock/select/create 事务块形态） */
 export interface ProfileTxStore {
   /** 归属精确匹配读（id + household + account；requireOwnedProfile 与 unlock 事务内重读共用谓词） */
@@ -61,6 +70,12 @@ export interface ProfileTxStore {
   clearProfileDefault(profileId: string): void;
   insertProfile(row: ProfileInsert): void;
   insertProfilePolicy(values: ProfilePolicyInsert): void;
+  /**
+   * 头像 CAS 写入（022-user-avatar）：归属三键（id+household+account）与版本同时命中才更新，
+   * `version = version + 1`；返回更新后的行，未命中返回 undefined（409 判定留 application）。
+   * 单语句原子更新（SQLite 写串行），不引入读-改-写窗口。
+   */
+  updateProfileAvatarCas(input: UpdateAvatarInput): ProfileRow | undefined;
   // —— identity-transition 挂钩（自 application/identity-transition.ts 逐字迁移）——
   finalizePlaybackForIdentityChange(input: IdentityChangePlaybackInput): void;
   revokeSettingsGrantsForSessions(input: RevokeSettingsGrantsInput): void;
