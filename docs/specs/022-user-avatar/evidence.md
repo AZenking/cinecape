@@ -27,7 +27,7 @@
 | `features/profiles/avatar-picker.tsx` | `ToggleButtonGroup` 单选预置（8 个中文可读名 + 选中环）、隐藏 `<input type="file">` + HeroUI Button、`FileReader` 上传、5MiB/`image/` 本地预检、`role="alert"` 错误、`isSaving` 全禁用 |
 | `features/profiles/avatar-api.ts` | `patchOwnAvatar` / `uploadAvatar`（均走 `privateFetch`） |
 | `features/settings/settings-profile-page.tsx` | 「我的档案」头像自助：选/传/清即 PATCH（CAS），回包版本接管后续 CAS，成功后 `session.refresh()` + 失效 `settings.profiles` |
-| `features/settings/settings-profiles-page.tsx` | 列表行头像；新建/编辑表单接入 `AvatarPicker`；`avatar` 仅变更时进请求体（含 `null` 清除）；`dirty` 纳入 avatar |
+| `features/settings/settings-profiles-page.tsx` | 列表行头像；新建/编辑表单（master 起为 Modal 弹层）内接入 `AvatarPicker`；`avatar` 仅变更时进请求体（含 `null` 清除）；`dirty` 纳入 avatar |
 | `features/settings/shared/settings-api.ts` | `ProfileSummary.avatar: string \| null`；`patchProfile` 的 `avatar?: string \| null` |
 | `features/profiles/identity-menu.tsx` | 顶栏头像改由 `ProfileAvatar` 渲染 |
 | `features/profiles/profile-picker-step.tsx` | 选档列表行左侧头像 |
@@ -46,7 +46,7 @@
 | Web 头像组件 | `vitest run test/features/profiles/{profile-avatar,avatar-picker,identity-menu}.spec.tsx` | **PASS（18/18）** |
 | Web「我的档案」自助 | `vitest run test/settings/settings-profile-avatar.spec.tsx` | **PASS（6/6）** |
 | Web 成员管理头像 | `vitest run test/settings/settings-profiles-avatar.spec.tsx` | **PASS（4/4）** |
-| Web 全量 | `pnpm --filter @hmp/web test` | 626 passed / 1 skipped / **1 failed（既有，见下）** |
+| Web 全量 | `pnpm --filter @hmp/web test` | 631 passed / 1 skipped / **1 failed（既有，见下）** |
 | 服务端全量 | `pnpm --filter @hmp/server test` | 2468 passed / **38 failed（既有，见下）** |
 
 ### 契约测试覆盖（`profile-avatar.e2e-spec.ts`，7 例）
@@ -70,6 +70,15 @@
 - **顶栏即时同步**：PATCH 成功 → `session.refresh()`（`/auth/session` 无缓存硬请求）；Web 用例断言 `refresh` 被调用一次且 PATCH 体为 `{ avatar, expectedVersion }`。
 - **连续改头像不误报 409**：以 PATCH 回包的 `{avatar, version}` 作为短期事实源，第二次 CAS 用新版本（Web 用例断言 `expectedVersion` 7 → 8）。
 - **`disallowEmptySelection` 移除**：初版曾加该属性导致「点已选项无法反馈」，实测后改为受控 `selectedKeys` 显式表达（重复点击已选项为 no-op，符合单选语义）。
+
+## 与 master 弹层化的整合
+
+合入 master 时（`187080e feat(web): 成员管理全部操作统一 Modal 弹层化`）与本次改动落在同一文件，冲突按「保留 master 的 Modal 结构 + 在表单内插入头像选择器」解决：
+
+- 新建/编辑表单仍挂在 `Modal.Root` → `Modal.Dialog` → `Modal.Body` 内，`aria-label` 与 `data-testid`（`create-profile-modal` / `edit-profile-modal`）保持 master 语义；
+- `AvatarPicker` 插在「名称」与「类型/PIN」之间，与内联版位置一致；
+- 提交按钮仍在 `Form` 内（Enter 提交语义不变）；
+- master 的 `profiles-modals.spec.tsx`（5 例）与本次 4 例头像用例同时通过（19 例合计全绿）。
 
 ## 既有失败（非本规格）
 
