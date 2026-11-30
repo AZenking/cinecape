@@ -1,9 +1,13 @@
 /**
  * PublicNav · 公共导航(单一事实源)。
  *
- * 「首页 / 点播 / 直播」三个观看页入口,由 PublicLayout 顶栏与 SettingsLayout
- * 顶栏共用:设置页顶栏常驻同一组导航,可从设置直达观看页面,样式与公共观看
- * 布局完全一致(react-router NavLink 自动携带 aria-current 激活态)。
+ * 「首页 / 点播 / 直播」三个观看页入口,由 PublicLayout 与 SettingsLayout 的
+ * AppHeader 共用:同一份菜单在**每一个页面**都视口居中、同一横坐标,样式与公共
+ * 观看布局完全一致(react-router NavLink 自动携带 aria-current 激活态)。
+ *
+ * 样式(2026-11-23,照 HeroUI 站点导航):纯文字链接,无图标、无整块胶囊底 ——
+ * 未激活 = muted,悬停 = 提亮 + 轻底色,激活 = 正文色 + 琥珀下划线。
+ *
  * landmark 名称「公共导航」被 e2e(foundation-smoke / public-browse-guest /
  * online-vod-global)钉住,改名须同步。
  */
@@ -26,21 +30,31 @@ export const PUBLIC_NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !item.requiresVod
 
 export function PublicNav({ className = '' }: { className?: string }): ReactNode {
   return (
-    <nav aria-label="公共导航" className={`flex items-center gap-4 ${className}`}>
+    <nav aria-label="公共导航" className={`flex items-center gap-1 sm:gap-2 ${className}`}>
       {PUBLIC_NAV_ITEMS.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
           end={item.end}
           className={({ isActive }) =>
-            `relative rounded px-1 py-1 text-sm transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            `relative whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-4 ${
               isActive
-                ? 'font-medium text-foreground after:absolute after:-bottom-1 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-accent'
-                : 'text-muted'
+                ? 'text-foreground'
+                : 'text-muted hover:bg-white/5 hover:text-foreground'
             }`
           }
         >
-          {item.label}
+          {({ isActive }) => (
+            <>
+              {item.label}
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-2.5 -bottom-0.5 h-0.5 rounded-full bg-accent sm:inset-x-4"
+                />
+              ) : null}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

@@ -5,11 +5,14 @@
  * - 桌面端为 256px 侧栏 + 自适应内容区；侧栏使用 HeroUI Surface/ListBox；
  * - 页面主体使用统一 864px 内容轨道，页头与 Card 的间距遵循 4px rhythm；
  * - 窄屏折叠为菜单按钮，所有导航仍由当前 URL 派生；
- * - 顶栏常驻公共导航(首页/点播/直播,shared/ui PublicNav 同源)，从设置直达观看页；
+ * - 顶栏是**整屏**顶栏(shared/ui AppHeader,100% 视口宽),常驻公共导航(首页/点播/直播,
+ *   与观看页同源),从设置直达观看页;顶栏不放进「侧栏右侧」的内容列 —— 否则菜单会被
+ *   侧栏挤窄、左端看起来像被裁掉。侧栏吸附在顶栏下沿(sticky top:--app-header-h)；
  * - 管理授权事实仍来自 SettingsAccessProvider，未保存提示与登出确认保留。
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
+import { LogOut, Menu } from 'lucide-react';
 import { Alert, Button, Header, Label, ListBox, Modal, Surface } from '@heroui/react';
 import { useOptionalSession } from '../app/session-provider';
 import { IdentityMenu } from '../features/profiles/identity-menu';
@@ -24,8 +27,7 @@ import {
   type SettingsModuleKey,
 } from '../features/settings/settings-modules';
 import { useMediaQuery } from '../shared/hooks';
-import { PublicNav } from '../shared/ui';
-import { BrandLogo } from '../shared/ui/brand-logo';
+import { AppHeader, APP_HEADER_HEIGHT_CLASS, HeaderBrand } from '../shared/ui/app-header';
 
 export interface SettingsLayoutProps {
   /** 可选注入 isMainProfile 覆盖 (用于测试或显式指定) */
@@ -63,7 +65,7 @@ function SettingsSubmenu({
       aria-label={group.label}
       data-testid={`settings-group-${group.key}`}
     >
-      <Header className="flex w-full flex-col gap-1 px-3 pb-1.5 pt-2.5">
+      <Header className="flex w-full flex-col px-3 pb-2 pt-6">
         <span className="text-2xs font-normal leading-4 text-muted">{group.label}</span>
       </Header>
       {group.modules.map((module) => (
@@ -72,7 +74,7 @@ function SettingsSubmenu({
           id={module.key}
           textValue={module.title}
           aria-label={module.title}
-          className="flex min-h-10 items-center rounded-full px-3 py-2 text-sm text-muted outline-none transition-colors hover:bg-surface-secondary/60 data-[selected=true]:bg-surface-secondary data-[selected=true]:font-medium data-[selected=true]:text-foreground"
+          className="relative flex min-h-9 items-center rounded-lg px-3 text-sm text-muted outline-none transition-colors before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-transparent hover:bg-white/[0.04] data-[selected=true]:bg-white/[0.06] data-[selected=true]:font-medium data-[selected=true]:text-foreground data-[selected=true]:before:bg-accent"
         >
           <Label className="text-sm leading-6">{module.title}</Label>
         </ListBox.Item>
@@ -95,11 +97,15 @@ function SettingsSubmenu({
   return (
     <Surface
       variant="default"
-      className={`flex h-full flex-col rounded-none p-6 shadow-none ${mobile ? 'min-h-0' : 'min-h-screen'}`}
+      className={`flex h-full min-h-0 flex-col rounded-none shadow-none ${
+        mobile ? 'bg-surface px-5 py-5' : 'border-r border-white/[0.06] bg-transparent px-5 py-6'
+      }`}
     >
       <nav aria-label="设置子菜单" className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-6 flex min-w-0 flex-col gap-1">
-          <span className="text-base font-semibold leading-9 text-foreground"><BrandLogo withText /></span>
+{/* 品牌已上移到整屏 AppHeader(100% 宽),侧栏不再重复 logo;
+            这里只交代「这是设置」与当前档案。 */}
+        <div className="mb-6 flex min-w-0 flex-col gap-1 px-3">
+          <span className="text-sm font-semibold leading-5 text-foreground">设置</span>
           <span className="flex min-w-0 items-center gap-2">
             {activeProfile !== undefined && activeProfile !== null ? (
               <ProfileAvatar
@@ -109,7 +115,7 @@ function SettingsSubmenu({
                 size="xs"
               />
             ) : null}
-            <span className="truncate text-xs leading-5 text-muted" title={profileName}>
+            <span className="truncate text-sm leading-4 text-muted" title={profileName}>
               {profileName} · {isMainProfile ? '家庭主管理员' : '家庭成员'}
             </span>
           </span>
@@ -130,7 +136,7 @@ function SettingsSubmenu({
           ) : null}
         </div>
 
-        <div className="mt-4 flex flex-col border-t border-border/20 pb-1 pt-4">
+        <div className="mt-4 flex flex-col border-t border-white/[0.06] pb-1 pt-3">
           {footerGroups.length > 0 ? (
             <ListBox
               aria-label="设置模块 · 账号"
@@ -144,11 +150,12 @@ function SettingsSubmenu({
             </ListBox>
           ) : null}
           <Button
-            variant="secondary"
-            className="mt-1 w-fit min-w-24 justify-start rounded-full px-3 text-sm"
+            variant="ghost"
+            className="mt-2 w-fit justify-start rounded-lg px-3 text-sm text-muted hover:text-foreground"
             onPress={() => setLogoutConfirmOpen(true)}
             data-testid="sidebar-logout"
           >
+            <LogOut aria-hidden="true" className="size-4" />
             退出登录
           </Button>
         </div>
@@ -210,66 +217,79 @@ function SettingsShell({ isMainProfile: propIsMainProfile }: SettingsLayoutProps
     propIsMainProfile !== undefined ? propIsMainProfile : useSession === null ? true : access.isMainProfile;
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      {wide ? (
-        <aside
-          className="sticky top-0 h-screen w-[220px] shrink-0 self-start min-[900px]:w-[256px]"
-          data-testid="settings-sidebar"
-        >
-          <SettingsSubmenu isMainProfile={isMainProfile} />
-        </aside>
-      ) : null}
-
-      <div className="min-w-0 flex-1">
-        {/* 顶栏常驻(013 FR-003):身份切换唯一收敛于右上角头像菜单,各视口均可达;
-            左区窄屏附菜单按钮与「设置」标题,两种视口均常驻公共导航(首页/点播/直播,
-            与观看页顶栏同源)—— 从设置可直达观看页面;面包屑仍在页面内容区。 */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border/30 bg-background/90 px-4 backdrop-blur-md">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className={`flex min-h-screen flex-col bg-background text-foreground ${APP_HEADER_HEIGHT_CLASS}`}>
+      {/*
+        整屏顶栏(与观看页同一份 AppHeader):宽 100% 视口、导航视口居中;
+        从 /live 等页面进入设置时,菜单栏不位移、不被侧栏裁切。
+        宽屏左区给「设置」分区标识;窄屏收拢为菜单按钮(侧栏折叠为抽屉)。
+      */}
+      <AppHeader
+        leading={
+          <div className="flex min-w-0 items-center gap-1.5">
+            <HeaderBrand />
             {wide ? null : (
+              /* 窄屏收拢为图标按钮(与浮动导航条同一套圆形按钮语言),省出菜单居中所需宽度 */
               <Button
+                isIconOnly
                 size="sm"
-                variant="ghost"
+                variant="secondary"
+                aria-label="菜单"
                 aria-expanded={menuOpen}
                 aria-controls="settings-submenu"
                 onPress={() => setMenuOpen((open) => !open)}
               >
-                菜单
+                <Menu aria-hidden="true" className="size-4" />
               </Button>
             )}
-            {wide ? null : <span className="text-sm font-semibold text-foreground">设置</span>}
-            <PublicNav className="min-w-0" />
           </div>
-          <IdentityMenu />
-        </header>
+        }
+        trailing={<IdentityMenu />}
+      />
 
-        {access.unsavedNotice ? (
-          <div className="mx-auto w-full max-w-[960px] px-6 pt-6 sm:px-8 lg:px-12">
-            <Alert status="warning" data-testid="settings-access-lost-notice">
-              <Alert.Content>
-                <Alert.Title>检测到管理授权变化,编辑未保存</Alert.Title>
-                <Alert.Description>请通过右上角头像菜单重新选择主管理员档案后再核对最新配置。</Alert.Description>
-              </Alert.Content>
-            </Alert>
-          </div>
-        ) : null}
-
-        {!wide && menuOpen ? (
-          <div
-            id="settings-submenu"
-            className="fixed inset-x-0 top-14 z-30 max-h-[calc(100vh-3.5rem)] overflow-y-auto border-b border-border/30 bg-background/95 shadow-xl backdrop-blur-md"
+      {/* 顶栏之下的两栏:左侧子菜单(吸附在顶栏下沿)+ 右侧内容 */}
+      <div className="flex min-h-0 flex-1">
+        {wide ? (
+          <aside
+            className="sticky top-[var(--app-header-h)] h-[calc(100dvh-var(--app-header-h))] w-[220px] shrink-0 self-start min-[900px]:w-[256px]"
+            data-testid="settings-sidebar"
           >
-            <SettingsSubmenu isMainProfile={isMainProfile} mobile onNavigate={() => setMenuOpen(false)} />
-          </div>
+            <SettingsSubmenu isMainProfile={isMainProfile} />
+          </aside>
         ) : null}
 
-        <main className="min-w-0">
-          <UnsavedGuardProvider>
-            <div className={`w-full ${isWideLayout ? 'max-w-[1216px]' : 'max-w-[960px]'} px-6 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12`}>
-              <Outlet />
+        <div className="min-w-0 flex-1">
+          {access.unsavedNotice ? (
+            <div className="mx-auto w-full max-w-[960px] px-6 pt-6 sm:px-8 lg:px-12">
+              <Alert status="warning" data-testid="settings-access-lost-notice">
+                <Alert.Content>
+                  <Alert.Title>检测到管理授权变化,编辑未保存</Alert.Title>
+                  <Alert.Description>请通过右上角头像菜单重新选择主管理员档案后再核对最新配置。</Alert.Description>
+                </Alert.Content>
+              </Alert>
             </div>
-          </UnsavedGuardProvider>
-        </main>
+          ) : null}
+
+          {!wide && menuOpen ? (
+            <div
+              id="settings-submenu"
+              className="fixed inset-x-0 top-[var(--app-header-h)] z-30 max-h-[calc(100dvh-var(--app-header-h))] overflow-y-auto border-b border-border/30 bg-background/95 shadow-xl backdrop-blur-md"
+            >
+              <SettingsSubmenu isMainProfile={isMainProfile} mobile onNavigate={() => setMenuOpen(false)} />
+            </div>
+          ) : null}
+
+          <main className="min-w-0">
+            <UnsavedGuardProvider>
+              <div
+                className={`w-full px-6 py-8 sm:px-8 sm:py-10 ${
+                  isWideLayout ? 'max-w-[1200px] lg:px-10' : 'max-w-[880px] lg:px-10 lg:py-10'
+                }`}
+              >
+                <Outlet />
+              </div>
+            </UnsavedGuardProvider>
+          </main>
+        </div>
       </div>
     </div>
   );

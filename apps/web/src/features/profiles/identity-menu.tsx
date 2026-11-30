@@ -41,7 +41,7 @@ export function IdentityMenu(): ReactNode {
   // 游客:登录入口
   if (status !== 'authenticated' || session === null) {
     return (
-      <Button size="sm" variant="ghost" onPress={() => auth.startLogin()}>
+      <Button size="sm" variant="primary" className="rounded-full px-3 sm:px-4" onPress={() => auth.startLogin()}>
         登录
       </Button>
     );

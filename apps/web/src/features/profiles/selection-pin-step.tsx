@@ -121,7 +121,7 @@ export function SelectionPinStep({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          className="text-xs text-muted underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="text-sm text-muted underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           onClick={onForgotPin}
           disabled={busy}
         >

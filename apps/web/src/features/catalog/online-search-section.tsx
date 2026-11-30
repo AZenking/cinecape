@@ -257,7 +257,7 @@ export function OnlineSearchSection(): ReactNode {
             <div className="rounded-lg border border-border bg-surface p-3">
               <p className="text-sm font-medium text-foreground">部分来源暂不可用</p>
               {page.reasons.length > 0 ? (
-                <ul className="mt-1 list-disc pl-5 text-xs text-muted">
+                <ul className="mt-1 list-disc pl-5 text-sm text-muted">
                   {page.reasons.map((reason) => (
                     <li key={reason}>{reason}</li>
                   ))}
@@ -291,8 +291,8 @@ export function OnlineSearchSection(): ReactNode {
                       {card.title}
                     </span>
                     {/* year/sourceLabel 各自独立文本节点(可访问名/测试均按精确文本定位) */}
-                    <span className="text-xs text-muted">{card.year ?? '年份未知'}</span>
-                    <span className="truncate text-xs text-muted">{card.sourceLabel}</span>
+                    <span className="text-sm text-muted">{card.year ?? '年份未知'}</span>
+                    <span className="truncate text-sm text-muted">{card.sourceLabel}</span>
                   </Link>
                 </li>
               ))}

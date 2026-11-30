@@ -69,3 +69,8 @@ playwright-report/
 .eslintcache
 *.tgz
 *.pid
+
+# 设计预览截图(遵循 5b00dfe「设计截图不入库」的既定规则)
+/docs/design-preview/
+# 本地 MCP 配置(空模板,不入库)
+.mcp.json

@@ -141,6 +141,7 @@ export function SettingsIptvPage(): ReactNode {
       ) : null}
 
       <Tabs
+        variant="secondary"
         selectedKey={activeTab}
         onSelectionChange={(key) => {
           // 缺省标签不带参数(地址整洁);其余标签写 ?tab= 供刷新/分享深链
@@ -153,7 +154,7 @@ export function SettingsIptvPage(): ReactNode {
         }}
         className="flex flex-1 flex-col gap-4"
       >
-        <Tabs.ListContainer className="w-fit max-w-full self-start">
+        <Tabs.ListContainer className="w-fit max-w-full self-start border-b border-white/[0.06]">
           <Tabs.List aria-label="IPTV 管理分区" className="w-fit max-w-full">
             <Tabs.Tab id="iptv" className="whitespace-nowrap">
               直播源

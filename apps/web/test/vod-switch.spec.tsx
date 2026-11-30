@@ -179,6 +179,12 @@ function problemResponse(status: number, code: string): Response {
 /** operationKey 必须为 UUID(api.md §5 IntentRequest) */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** 远期票据:相对当前时间生成,避免硬编码日期过期后续期定时器首轮即触发
+ *  (fake timers 的 now 默认取真实当前时间,故本值仍在续期窗之外)。 */
+function farFutureIso(): string {
+  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+}
+
 function sessionFixture(overrides: Partial<AccountSession> = {}): AccountSession {
   return {
     sessionId: 'web-session-1',
@@ -195,7 +201,7 @@ function sessionFixture(overrides: Partial<AccountSession> = {}): AccountSession
       createdAt: '2026-10-26T00:00:00.000Z',
       version: 1,
     },
-    expiresAt: '2026-11-26T00:00:00.000Z',
+    expiresAt: farFutureIso(),
     householdId: 'hh-1',
     bootstrapRequired: false,
     profileContextVersion: 1,
@@ -433,7 +439,7 @@ function installDefaultWorld(): void {
   when('POST', /\/playback\/sessions\/[^/]+\/renew$/, () =>
     jsonResponse({
       playbackUrl: '/api/playback/stream/sess-vod-1/1/index?ticket=t',
-      ticketExpiresAt: '2026-11-26T00:00:00.000Z',
+      ticketExpiresAt: farFutureIso(),
       generation: 1,
     }),
   );
@@ -530,7 +536,7 @@ function renderPlayerView(
         sessionId={sessionId}
         generation={1}
         playbackUrl={`/api/playback/stream/${sessionId}/1/index?ticket=t`}
-        ticketExpiresAt="2026-11-26T00:00:00.000Z"
+        ticketExpiresAt={farFutureIso()}
         delivery="hls_proxy"
         durationSeconds={3600}
         title="例牌单集"
@@ -1318,7 +1324,7 @@ describe('010 T069 · E 切档旧响应守卫(→T074/T075)', () => {
           sessionId="sess-vod-2"
           generation={1}
           playbackUrl="/api/playback/stream/sess-vod-2/1/index?ticket=t"
-          ticketExpiresAt="2026-11-26T00:00:00.000Z"
+          ticketExpiresAt={farFutureIso()}
           delivery="hls_proxy"
           durationSeconds={3600}
           title="例牌单集"
@@ -1357,7 +1363,7 @@ describe('010 T069 · E 切档旧响应守卫(→T074/T075)', () => {
           sessionId="sess-vod-2"
           generation={1}
           playbackUrl="/api/playback/stream/sess-vod-2/1/index?ticket=t"
-          ticketExpiresAt="2026-11-26T00:00:00.000Z"
+          ticketExpiresAt={farFutureIso()}
           delivery="hls_proxy"
           durationSeconds={3600}
           title="例牌单集"

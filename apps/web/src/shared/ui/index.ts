@@ -14,3 +14,5 @@ export type { AppToast } from './toast';
 export { PinField } from './pin-field';
 export type { PinFieldProps } from './pin-field';
 export { PublicNav, PUBLIC_NAV_ITEMS } from './global-nav';
+export { AppHeader, HeaderBrand, APP_HEADER_HEIGHT_CLASS } from './app-header';
+export type { AppHeaderProps } from './app-header';

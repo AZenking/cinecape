@@ -200,7 +200,7 @@ export function ChannelGridPage(): ReactNode {
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-xl font-semibold text-foreground">Live 频道库</h1>
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           {channelsResource.data !== null
             ? `${String(channelsResource.data.total)} 个频道`
             : '正在加载频道库…'}
@@ -312,7 +312,7 @@ export function ChannelGridPage(): ReactNode {
               <li key={row.media.id} className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{row.media.title}</p>
-                  <p className="truncate text-xs text-muted">
+                  <p className="truncate text-sm text-muted">
                     {row.groupLabel}
                     {row.current !== null ? ` · 正在播 ${row.current.title}` : ''}
                   </p>

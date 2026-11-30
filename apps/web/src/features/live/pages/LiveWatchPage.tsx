@@ -207,7 +207,7 @@ export function LiveWatchPage(): ReactNode {
         >
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0">
-              {row !== null ? <p className="text-xs text-muted">{row.groupLabel}</p> : null}
+              {row !== null ? <p className="text-sm text-muted">{row.groupLabel}</p> : null}
               <h1 className="hmp-truncate min-w-0 text-xl font-semibold text-foreground">{channelTitle}</h1>
             </div>
             {/* 收藏(语义与 ChannelTile 一致):已选档 → 星标幂等变更;游客 → 登录引导零请求 */}
@@ -274,7 +274,7 @@ export function LiveWatchPage(): ReactNode {
             {next !== null ? (
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="hmp-truncate min-w-0 text-sm text-foreground">{next.title}</p>
-                <p className="text-xs text-muted">
+                <p className="text-sm text-muted">
                   <span>{formatTimeInZone(next.startsAt, timezone)}</span>
                   {' 开播'}
                 </p>

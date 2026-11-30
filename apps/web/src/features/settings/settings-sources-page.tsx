@@ -406,7 +406,7 @@ export function SettingsSourcesPage({
       ) : null}
 
       {sources !== null ? (
-        <ul className="flex flex-col gap-4" data-testid="source-list">
+        <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="source-list">
           {sources.map((source) => {
             const job = source.lastJobId !== null ? (jobs[source.lastJobId] ?? null) : null;
             /** 同源活动任务(服务端互斥):同步中禁用入口,避免重复点击得到 409 */
@@ -415,13 +415,8 @@ export function SettingsSourcesPage({
             const testResult = testResults[source.id] ?? null;
             return (
               <li key={source.id} data-testid={`source-row-${source.id}`}>
-                <Card
-                  variant="default"
-                  className={`rounded-2xl border border-border/40 p-0 shadow-none ${
-                    source.enabled ? 'bg-surface/50' : 'bg-surface/30'
-                  }`}
-                >
-                  <Card.Content className="flex flex-col gap-3.5 p-4 sm:p-5">
+                <Card variant="default" className="rounded-none border-0 bg-transparent p-0 shadow-none">
+                  <Card.Content className="-mx-5 flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-white/[0.02]">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 flex-col gap-1.5">
                         <div className="flex items-center gap-2">
@@ -446,7 +441,7 @@ export function SettingsSourcesPage({
                             </Chip>
                           ) : null}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                           <span className="truncate max-w-[320px]">{source.locationLabel}</span>
                           <span>·</span>
                           <span>
@@ -526,7 +521,7 @@ export function SettingsSourcesPage({
 
                     {testResult !== null ? (
                       <div
-                        className="flex flex-col gap-1 rounded-xl bg-surface-secondary/40 p-3 text-xs text-muted"
+                        className="flex flex-col gap-1 rounded-xl bg-surface-secondary/40 p-3 text-sm text-muted"
                         data-testid={`source-test-result-${source.id}`}
                       >
                         <span>
@@ -542,7 +537,7 @@ export function SettingsSourcesPage({
                         className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
                         data-testid={`source-job-${source.id}`}
                       >
-                        <div className="flex flex-col gap-0.5 text-xs">
+                        <div className="flex flex-col gap-0.5 text-sm">
                           <span className="font-medium text-warning">
                             待确认快照 (awaiting_confirmation)
                           </span>
@@ -575,7 +570,7 @@ export function SettingsSourcesPage({
 
                     {job !== null && job.status === 'failed' ? (
                       <div
-                        className="flex items-center justify-between rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-xs text-danger"
+                        className="flex items-center justify-between rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
                         data-testid={`source-job-${source.id}`}
                       >
                         <span>
@@ -588,7 +583,7 @@ export function SettingsSourcesPage({
                       /* 进行中:服务端不提供百分比 → 不确定进度(绝不臆造百分比);计数仅在
                          服务端已发布真实快照计数时展示 */
                       <div
-                        className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-xs text-muted"
+                        className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
                         data-testid={`source-job-${source.id}`}
                       >
                         <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">
@@ -610,7 +605,7 @@ export function SettingsSourcesPage({
                          失败/待确认仍保持常驻可见(上方两个分支) */
                       <div className="border-t border-border/10 pt-2" data-testid={`source-job-${source.id}`}>
                         <Disclosure>
-                          <Disclosure.Heading className="text-xs text-muted">
+                          <Disclosure.Heading className="text-sm text-muted">
                             <Disclosure.Trigger className="flex items-center gap-2 text-muted">
                               <span className="inline-block size-1.5 rounded-full bg-success" />
                               <span>
@@ -621,7 +616,7 @@ export function SettingsSourcesPage({
                           </Disclosure.Heading>
                           <Disclosure.Content>
                             {job.counts != null ? (
-                              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-xs text-muted sm:grid-cols-3" data-testid={`source-job-counts-${source.id}`}>
+                              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-sm text-muted sm:grid-cols-3" data-testid={`source-job-counts-${source.id}`}>
                 <div className="flex justify-between gap-2"><dt>新增</dt><dd className="text-foreground">{job.counts.added}</dd></div>
                 <div className="flex justify-between gap-2"><dt>更新</dt><dd className="text-foreground">{job.counts.updated}</dd></div>
                 <div className="flex justify-between gap-2"><dt>缺失</dt><dd className="text-foreground">{job.counts.missing}</dd></div>
@@ -630,7 +625,7 @@ export function SettingsSourcesPage({
                 <div className="flex justify-between gap-2"><dt>失败</dt><dd className="text-foreground">{job.counts.failed}</dd></div>
                               </dl>
                             ) : (
-                              <p className="pt-1 text-xs text-muted">本次发布未返回计数。</p>
+                              <p className="pt-1 text-sm text-muted">本次发布未返回计数。</p>
                             )}
                           </Disclosure.Content>
                         </Disclosure>

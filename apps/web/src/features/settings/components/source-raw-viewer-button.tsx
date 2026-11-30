@@ -110,7 +110,7 @@ export function SourceRawViewerButton({
             <Modal.CloseTrigger />
             <Modal.Header>
               <Modal.Heading>原始导入数据 · {sourceName}</Modal.Heading>
-              <p className="text-xs text-muted">
+              <p className="text-sm text-muted">
                 {sourceKind === 'epg' ? 'XMLTV 节目单原文' : 'M3U 播放列表原文'} · 仅保存最近一次成功读取
               </p>
             </Modal.Header>
@@ -188,7 +188,7 @@ export function SourceRawViewerButton({
                         {previewQuery.data?.previewText ?? ''}
                       </pre>
                       {previewQuery.data?.truncated === true ? (
-                        <p className="text-xs text-muted">
+                        <p className="text-sm text-muted">
                           仅展示前 256 KiB；完整文件请使用「下载完整原文」。
                         </p>
                       ) : null}

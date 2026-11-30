@@ -290,7 +290,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
           <span className="flex min-w-0 items-center gap-1">
             <span className="hmp-truncate min-w-0 text-2xs font-medium leading-tight">{programme.title}</span>
             {isCurrent && showTimeLine ? (
-              <Chip aria-hidden="true" color="success" size="sm" variant="soft" className="h-4 shrink-0 px-1 text-3xs">
+              <Chip aria-hidden="true" color="danger" size="sm" variant="soft" className="h-4 shrink-0 px-1 text-3xs">
                 LIVE
               </Chip>
             ) : null}
@@ -354,7 +354,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
           背景与节目区区分,右缘渐变阴影提示可横向滚动 */}
       <Tooltip delay={200}>
         <Tooltip.Trigger
-          className="sticky left-0 z-30 flex shrink-0 items-center justify-center gap-1.5 bg-surface-secondary/70 px-2 transition-colors hover:bg-surface-secondary"
+          className="sticky left-0 z-30 flex shrink-0 items-center justify-center gap-1.5 border-r border-white/10 bg-surface-secondary px-2 transition-colors hover:bg-surface-tertiary"
           style={{ width: CHANNEL_COL_PX, height: ROW_HEIGHT_PX }}
         >
         <button
@@ -415,7 +415,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
 
         {channel.programmes.length === 0 && tailBlocks.length === 0 ? (
           <div className="absolute inset-y-2 left-2 right-2 flex items-center rounded-md border border-dashed border-border/60 px-3">
-            <span className="text-xs text-muted">暂无节目</span>
+            <span className="text-sm text-muted">暂无节目</span>
           </div>
         ) : (
           <>
@@ -818,7 +818,7 @@ export function GuideWall({
                   className={`h-3 w-px shrink-0 ${isNowHour ? 'bg-accent' : 'bg-border'}`}
                 />
                 <span
-                  className={`hmp-tabular-nums text-xs leading-none ${
+                  className={`hmp-tabular-nums text-2xs leading-none ${
                     isNowHour ? 'font-semibold text-foreground' : 'font-medium text-muted'
                   }`}
                 >
@@ -835,7 +835,7 @@ export function GuideWall({
               style={{ left: headSpanPx + tick.left }}
             >
               <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
-              <span className="hmp-tabular-nums text-xs font-medium leading-none text-muted">{tick.label}</span>
+              <span className="hmp-tabular-nums text-2xs font-medium leading-none text-muted">{tick.label}</span>
             </div>
           ))}
           {/* 日界不单独画日期:当天 24:00 与次日 00:00 是同一点,叠两个标签会糊成

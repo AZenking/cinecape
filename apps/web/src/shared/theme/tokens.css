@@ -40,21 +40,37 @@
 }
 
 .dark {
-  /* 映岬 · Cinecape:柔和紫 + 墨紫黑。Logo 保留原始电光紫图片。
-     界面强调 #8874D8 / 画布 #100D18 / 卡片 #1D1829 / 正文 #F5F3FF。
-     紫底使用深墨字(对比度 5.07:1);悬停略提亮,保持文字清晰。 */
-  --accent: oklch(0.62225 0.14729 290.67); /* #8874D8 */
-  --accent-hover: color-mix(in oklab, var(--accent) 92%, var(--white) 8%);
-  --accent-foreground: var(--background);
-  --background: oklch(0.16867 0.02302 296.38); /* #100D18 */
-  --foreground: oklch(0.96914 0.01606 293.76); /* #F5F3FF */
-  --surface: oklch(0.22347 0.03319 297.16); /* #1D1829 */
-  --surface-secondary: oklch(0.26577 0.03947 299.02); /* #282136 */
-  --surface-tertiary: oklch(0.30701 0.04718 299.53); /* #332A44 */
-  --overlay: var(--surface-secondary);
+  /* 映岬 · Cinecape —— Cinematic Amber Gold(照 lumina_tv_cinema_amber_gold 原型):
+     近黑画布 #08090B / 卡片 #121317 / 琥珀金 #F59E0B / 文字 zinc-100。
+     琥珀底用近黑字(对比度 > 8:1);悬停提亮到 amber-400。 */
+  --accent: #f59e0b; /* amber-500 */
+  --accent-hover: #fbbf24; /* amber-400 */
+  --accent-glow: #d97706; /* amber-600:环境辉光/扩散阴影基底 */
+  --accent-foreground: #09090b; /* 琥珀底上的近黑字 */
+  --background: #08090b; /* 画布 */
+  --foreground: #f4f4f5; /* zinc-100 */
+  --surface: #121317; /* 卡片面 */
+  --surface-secondary: #18181b; /* zinc-900:抬升面/胶囊底 */
+  --surface-tertiary: #27272a; /* zinc-800:再抬升一档 */
+  --overlay: #121317;
+  --muted: #a1a1aa; /* zinc-400:次级文字 */
+  --default: #27272a;
+  --default-foreground: #f4f4f5;
+  --border: rgb(255 255 255 / 0.1); /* 原型统一用 white/10 发丝描边 */
+  --separator: rgb(255 255 255 / 0.08);
 
-  /* 焦点跟随柔和紫主题。 */
+  /* 输入/选择控件:--- HeroUI 默认 --field-border-width: 0px,输入框只剩一块深色底,
+     读作"一个洞"而不是"一个输入框"。这里把描边宽度接上,并让控件底色落回
+     surface-secondary(卡片面之上抬升一档),输入框才有可辨识的边界。 */
+  --field-border: rgb(255 255 255 / 0.14);
+  --field-border-width: 1px;
+  --field-background: var(--surface-secondary);
+  --field-hover: var(--surface-tertiary);
+  --field-radius: 10px;
+
+  /* 焦点与链接跟随琥珀金。 */
   --focus: var(--accent);
+  --link: var(--accent);
 }
 
 /*

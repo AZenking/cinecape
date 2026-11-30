@@ -110,7 +110,7 @@ export function FavoriteStarButton({
       </Button>
       {unavailable && shown ? <span className="text-xs text-muted">不可用</span> : null}
       {guardError !== null ? (
-        <span role="alert" className="text-xs text-danger">
+        <span role="alert" className="text-sm text-danger">
           {guardError}
         </span>
       ) : null}

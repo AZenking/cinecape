@@ -173,18 +173,18 @@ function FavoritesSection({ profileId }: { readonly profileId: string }): ReactN
                         size="sm"
                       />
                     </div>
-                    <p className="text-xs text-muted">
+                    <p className="text-sm text-muted">
                       {item.current !== null
                         ? `正在播:${item.current.title}(${item.current.startsAt.slice(11, 16)}-${item.current.endsAt.slice(11, 16)})`
                         : '暂无节目'}
                     </p>
                     {item.next !== null ? (
-                      <p className="text-xs text-muted">
+                      <p className="text-sm text-muted">
                         下一档:{item.next.title}({item.next.startsAt.slice(11, 16)} 开始)
                       </p>
                     ) : null}
                     {unavailable ? (
-                      <p className="text-xs text-muted">该频道当前不可用,无法播放,可取消收藏。</p>
+                      <p className="text-sm text-muted">该频道当前不可用,无法播放,可取消收藏。</p>
                     ) : (
                       <PlayButton
                         mediaId={item.media.id}

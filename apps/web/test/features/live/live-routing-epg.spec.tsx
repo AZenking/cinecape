@@ -184,7 +184,7 @@ describe('T011 · GuideWall 相交节目块直接起播(T013 分流;R6/ui-layout
     expect(counter?.counts.personal).toBe(0);
   });
 
-  it('current 块渲染绿色 LIVE 角标:文字语义(LIVE + aria「正在直播」)+ success 语义 token,非仅颜色区分', () => {
+  it('current 块渲染珊瑚红 LIVE 角标:文字语义(LIVE)+ danger 语义 token,非仅颜色区分', () => {
     renderWall();
 
     const block = wallBlock('正在播出的纪录片');
@@ -193,7 +193,9 @@ describe('T011 · GuideWall 相交节目块直接起播(T013 分流;R6/ui-layout
     // 角标本体:HeroUI Chip(success 色系语义 token),文字 LIVE 可见
     const chip = block.querySelector('[data-slot="chip"]');
     expect(chip).not.toBeNull();
-    expect(chip?.className).toContain('chip--success');
+    // Cinematic Amber Gold 主题:LIVE 改为珊瑚红(danger 语义),与原型 #EF4444 一致;
+    // 断言仍钉「语义 token + 文字」,不依赖具体色值。
+    expect(chip?.className).toContain('chip--danger');
     expect(within(block).getByText('LIVE')).toBeVisible();
     // 非 current 块无角标(未来/已播完块不冒充直播)
     expect(wallBlock('未开播的下一档').querySelector('[data-slot="chip"]')).toBeNull();

@@ -83,7 +83,7 @@ function HistoryLine({ plan }: { plan: NextPlanReplyDto }): ReactNode {
   }
   const minutes = Math.floor(history.positionSeconds / 60);
   return (
-    <p className="text-foreground text-xs">
+    <p className="text-foreground text-sm">
       {`上次看到 ${minutes} 分钟(共 ${Math.floor((history.durationSeconds ?? 0) / 60)} 分钟)`}
     </p>
   );
@@ -135,7 +135,7 @@ export function VodAutoplayOverlay({
             <span className="font-medium">{plan.label}</span>
           </p>
           {remainingSeconds !== null ? (
-            <p aria-hidden="true" data-testid="autoplay-countdown-seconds" className="text-foreground text-xs tabular-nums">
+            <p aria-hidden="true" data-testid="autoplay-countdown-seconds" className="text-foreground text-sm tabular-nums">
               {`${remainingSeconds} 秒后自动开始`}
             </p>
           ) : null}

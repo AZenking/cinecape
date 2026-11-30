@@ -23,6 +23,7 @@ import type { PolicyDto, ProfileSummary } from './shared/settings-api';
 import { useSettingsAccess } from './settings-access-provider';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
+import { SETTINGS_CONTROL_CLASS, SETTINGS_FORM_ROW_CLASS } from './shared/settings-section';
 
 const LEVELS: Array<{ value: number; label: string }> = [
   { value: 0, label: '全年龄(0)' },
@@ -78,21 +79,23 @@ export function SettingsPolicyPage(): ReactNode {
         />
       ) : null}
       {profiles !== null ? (
-        <Card variant="default" className="w-full rounded-2xl p-0 shadow-none">
-          <Card.Header className="px-4 pb-2 pt-4">
+        <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
+          <Card.Header className="px-5 pb-3 pt-5">
             <Card.Title>目标成员</Card.Title>
           </Card.Header>
-          <Card.Content className="px-4 pb-4 pt-2">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <Card.Content className="px-5 pb-5 pt-1">
+            <div className={SETTINGS_FORM_ROW_CLASS}>
               <div className="flex flex-col gap-1">
                 <Label>策略适用于</Label>
-                <span className="text-xs text-muted">切换成员以查看其内容范围</span>
+                <span className="text-sm text-muted">切换成员以查看其内容范围</span>
               </div>
+              <div className={SETTINGS_CONTROL_CLASS}>
           {/* T012:原生 select 元素 → HeroUI Select。选项文案(主档案/已停用后缀)、
               当前值(缺省首个可用档案)与 onChange(setTargetId → 编辑器重挂重读)语义等价;
               aria-label 替代原 htmlFor 关联(触发器为按钮,可聚焦可见)。 */}
           <span id="policy-profile-select-label" className="sr-only">目标档案</span>
           <Select
+            className="w-full"
             aria-labelledby="policy-profile-select-label"
             variant="secondary"
             selectedKey={activeId}
@@ -122,6 +125,7 @@ export function SettingsPolicyPage(): ReactNode {
               </ListBox>
             </Select.Popover>
           </Select>
+              </div>
             </div>
           </Card.Content>
         </Card>
@@ -219,17 +223,19 @@ function PolicyEditor({ profileId }: { profileId: string }): ReactNode {
       ) : null}
       {draft !== null && policy !== null ? (
         <div className="flex w-full flex-col gap-6" data-testid="policy-editor">
-          <Card variant="default" className="w-full rounded-2xl p-0 shadow-none">
-            <Card.Header className="px-4 pb-2 pt-4">
+          <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
+            <Card.Header className="px-5 pb-3 pt-5">
               <Card.Title>内容等级</Card.Title>
             </Card.Header>
-            <Card.Content className="flex flex-col gap-5 px-4 pb-4 pt-2">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-1">
-              {/* T012:等级选择原生 select 元素 → HeroUI Select。选项=LEVELS(服务端现值不在
-                  预设档时追加「自定义(N)」);键为数值,onChange 折算 Number 与原等价。 */}
-              <span id="policy-level-label" className="text-sm text-muted">最高内容等级</span>
-                  <Select
+            <Card.Content className="flex flex-col gap-6 px-5 pb-5 pt-1">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
+                <div className="flex flex-col gap-1 sm:w-[14rem] sm:shrink-0">
+                  {/* T012:等级选择原生 select 元素 → HeroUI Select。选项=LEVELS(服务端现值不在
+                      预设档时追加「自定义(N)」);键为数值,onChange 折算 Number 与原等价。 */}
+                  <span id="policy-level-label" className="text-sm font-medium text-foreground">最高内容等级</span>
+                </div>
+                <Select
+                className="w-full sm:max-w-[22rem]"
                 aria-labelledby="policy-level-label"
                 variant="secondary"
                 selectedKey={draft.maxContentLevel}
@@ -256,7 +262,6 @@ function PolicyEditor({ profileId }: { profileId: string }): ReactNode {
                   </ListBox>
                 </Select.Popover>
                   </Select>
-                </div>
                 <Switch
                   isSelected={draft.allowUnrated}
                   onChange={(selected) => setOverrides({ ...overrides, allowUnrated: selected })}
@@ -313,7 +318,7 @@ function PolicyEditor({ profileId }: { profileId: string }): ReactNode {
             onChange={(ids) => setOverrides({ ...overrides, allowedChannelIds: ids })}
           />
           <div className="flex items-center justify-between gap-4">
-            <p className="text-xs text-muted">名单整体替换保存;按版本 {policy.version} 冲突检测(CAS)。</p>
+            <p className="text-sm text-muted">保存时整体替换现有名单；若该成员的策略刚被其他操作修改，将提示您重新保存。</p>
             <Button
               variant="primary"
               size="sm"

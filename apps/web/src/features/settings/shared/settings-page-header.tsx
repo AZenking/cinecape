@@ -16,15 +16,15 @@ export function SettingsPageHeader({ description, actions }: SettingsPageHeaderP
   const resolvedDescription = description !== undefined ? description : (metaDescription ?? null);
 
   return (
-    <header className="flex items-start justify-between gap-6">
-      <div className="flex min-w-0 flex-col gap-2">
+    <header className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-1">
         <h1
-          className="text-2xl font-semibold leading-9 text-foreground"
+          className="text-[1.375rem] font-semibold leading-7 text-foreground"
           data-testid="settings-current-module"
         >
           {title}
         </h1>
-        {resolvedDescription ? <p className="text-sm leading-6 text-muted">{resolvedDescription}</p> : null}
+        {resolvedDescription ? <p className="text-sm leading-5 text-muted">{resolvedDescription}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>

@@ -89,7 +89,7 @@ export function HomePage(): ReactNode {
             >
               <span className="text-base font-medium text-foreground">直播</span>
               <span className="text-sm text-muted">进入直播首页,查看正在直播与即将播放的频道。</span>
-              <span className="text-xs text-muted">首页直播摘要将由直播服务提供。</span>
+              <span className="text-sm text-muted">首页直播摘要将由直播服务提供。</span>
             </Link>
             <Link
               to="/live/guide"

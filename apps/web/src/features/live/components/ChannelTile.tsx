@@ -130,7 +130,7 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
     // render 成 <article> 保留可访问语义(role=article)与既有查询契约。
     <Card<"article">
       render={(props) => <article {...props} />}
-      className="group min-w-0 gap-0 overflow-hidden p-0"
+      className="group min-w-0 gap-0 overflow-hidden rounded-2xl border border-white/10 p-0 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-2xl hover:shadow-accent/10"
       aria-label={`频道 ${channelTitle}`}
     >
       {/* 16:9 底板:有节目海报用剧照铺满,无海报回退频道标识渐变底板(装饰层 aria-hidden) */}

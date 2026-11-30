@@ -500,7 +500,7 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
 
       {/* 频道表格与列表(服务端排序:显示优先 → 标题 UTF-8 字节序 → id;前端不再重排) */}
       {channels !== null && queryError === null ? (
-        <p className="text-xs text-muted md:hidden">左右滑动查看线路、节目单及更多操作</p>
+        <p className="text-sm text-muted md:hidden">左右滑动查看线路、节目单及更多操作</p>
       ) : null}
       {channels !== null && queryError === null ? (
         <div className="w-full max-w-[1120px] overflow-hidden rounded-xl border border-border/40 bg-surface/30 shadow-xs" data-testid="channel-table">
@@ -622,7 +622,7 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
                               </span>
                               <span className="text-xs text-muted">手动绑定</span>
                               {channel.epgBinding.status === 'invalid' ? (
-                                <Chip size="sm" variant="soft" color="warning" className="w-fit text-2xs">
+                                <Chip size="sm" variant="soft" color="warning" className="w-fit text-xs">
                                   绑定失效，请重新选择节目单
                                 </Chip>
                               ) : null}
@@ -686,7 +686,7 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
             {/* 表底:结果区间 / 每页容量 / 分页 */}
             {total > 0 ? (
               <Table.Footer className="flex flex-col items-center justify-between gap-3 border-t border-border/40 bg-surface/70 px-4 py-2.5 backdrop-blur-sm sm:flex-row">
-                <div className="flex items-center gap-3 text-xs text-muted">
+                <div className="flex items-center gap-3 text-sm text-muted">
                   <span data-testid="channel-range" className="whitespace-nowrap">
                     显示第 {(page - 1) * pageSize + 1} - {Math.min(page * pageSize, total)} 条 · 共 {total} 条
                   </span>

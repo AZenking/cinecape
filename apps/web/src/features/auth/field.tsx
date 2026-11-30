@@ -35,7 +35,10 @@ export function FormField(props: FormFieldProps): ReactNode {
       autoComplete="off"
     >
       <Label>{props.label}</Label>
+      {/* 认证流程共用填色输入框(参考图:抬升面 + 发丝描边、左右 16);
+          尺寸/圆角沿用 Input 默认(36 高、rounded-field 12px),不另造第二套 auth 视觉 */}
       <Input
+        className="border-border bg-surface-secondary px-4 hover:bg-surface-tertiary"
         type={props.type ?? 'text'}
         name={props.name}
         autoComplete={props.autoComplete}

@@ -142,7 +142,7 @@ export function GuideChannelList({
             </h3>
 
             {channel.programmes.length === 0 ? (
-              <p className="text-xs text-muted">暂无节目</p>
+              <p className="text-sm text-muted">暂无节目</p>
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {/* 当前节目特色行(Planby 特色行模式):点击 = 直接起播该频道当前直播 */}

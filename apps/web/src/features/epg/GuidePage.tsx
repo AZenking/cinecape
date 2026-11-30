@@ -725,7 +725,7 @@ export function GuidePage(): ReactNode {
                 {/* T014:视图 Select(view 写/删 URL 参数)。
                     外层说明文字用 <span>:触发器是按钮,label 包裹会二次触发按压。 */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-muted">视图</span>
+                  <span className="text-sm text-muted">视图</span>
                   <Select
                     aria-label="视图模式"
                     selectedKey={url.view}
@@ -759,7 +759,7 @@ export function GuidePage(): ReactNode {
                   </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-muted">每页频道数</span>
+                  <span className="text-sm text-muted">每页频道数</span>
                   <Select
                     aria-label="每页频道数"
                     selectedKey={String(url.pageSize)}
@@ -795,7 +795,7 @@ export function GuidePage(): ReactNode {
                 </div>
                 {data !== null && data.totalChannels > url.pageSize ? (
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted">频道分页</span>
+                    <span className="text-sm text-muted">频道分页</span>
                     <div className="flex items-center gap-1">
                       {/* 翻页后自动关抽屉:墙内容重新可聚焦,FR-044 焦点锚
                           (#guide-window-title)才能落位(抽屉打开期间墙是 inert)。 */}

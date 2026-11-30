@@ -62,7 +62,7 @@ export function HistoryCard({ item, showPlayActions = true }: HistoryCardProps):
           {unavailable ? <span className="ms-2 text-xs font-normal text-muted">(不可用)</span> : null}
         </Link>
       </h3>
-      <p className="text-xs text-muted">
+      <p className="text-sm text-muted">
         最近观看:{formatLastViewedAt(item.lastViewedAt)} · 位置:{formatHistoryPosition(item)}
       </p>
       {/* 010 在线扩展(可选字段,静态历史不渲染):分集标签 + 完成/原因/置信度徽标(文字承载,不只靠颜色) */}
@@ -103,7 +103,7 @@ export function HistoryCard({ item, showPlayActions = true }: HistoryCardProps):
           />
         </div>
       ) : null}
-      {unavailable ? <p className="text-xs text-muted">该内容当前不可用,无法播放。</p> : null}
+      {unavailable ? <p className="text-sm text-muted">该内容当前不可用,无法播放。</p> : null}
     </article>
   );
 }

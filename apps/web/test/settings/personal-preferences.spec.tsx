@@ -36,6 +36,8 @@ let mockPreferences: Record<string, unknown> = {};
 /** 挂起 PUT(测试手动放行;放行时才合并进 mockPreferences 并响应) */
 let holdPut = false;
 let heldPuts: HeldPut[] = [];
+/** 下一次 GET 直接失败一次(模拟首次加载错误) */
+let failNextGet = false;
 /** 下一次 PUT 直接失败一次(模拟网络/服务端错误) */
 let failNextPut = false;
 
@@ -83,6 +85,7 @@ function installFetchMock(): void {
   recordedFetches = [];
   holdPut = false;
   heldPuts = [];
+  failNextGet = false;
   failNextPut = false;
   vi.stubGlobal(
     'fetch',
@@ -101,6 +104,10 @@ function installFetchMock(): void {
 
       if (url.includes('/api/profile/preferences')) {
         if (method === 'GET') {
+          if (failNextGet) {
+            failNextGet = false;
+            return jsonResponse({ title: '禁止访问', status: 403, code: 'FORBIDDEN' }, 403);
+          }
           return jsonResponse(mockPreferences);
         }
         if (method === 'PUT') {
@@ -346,6 +353,24 @@ describe('T009 / T011 / T012 · 个人偏好设置契约与组件交互(自动�
     // 在途 PUT 放行后没有派生新 PUT(待提交补丁已随切档丢弃;旧值不写入新档案)
     expect(putBodies()).toHaveLength(1);
     expect(screen.getByTestId('playback-save-status').textContent).not.toContain('保存失败');
+  });
+
+  it('T011: 首次加载失败显示可重试错误态，点击重试后恢复表单', async () => {
+    failNextGet = true;
+    renderWithClient(<SettingsPlaybackPage />);
+
+    const errorTitle = await screen.findByText('读取失败');
+    expect(errorTitle.closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByText('正在读取个人偏好设置…')).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: '重试' }));
+
+    expect(await screen.findByTestId('select-audio-language')).toBeInTheDocument();
+    expect(screen.queryByText('读取失败')).not.toBeInTheDocument();
+    expect(
+      recordedFetches.filter((f) => f.method === 'GET' && f.url.includes('/api/profile/preferences')),
+    ).toHaveLength(2);
   });
 
   it('T012: 外观偏好页提供深浅模式，并标注设备特有项', async () => {

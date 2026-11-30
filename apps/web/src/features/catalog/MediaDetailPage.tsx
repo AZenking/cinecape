@@ -105,7 +105,7 @@ function VodTitleProgressPanel({
             variant="secondary"
             ariaLabel={`从头播放 ${targetLabel}`}
           />
-          <span className="text-xs text-muted">
+          <span className="text-sm text-muted">
             上次观看至 {Math.floor(target.positionSeconds / 60)} 分钟
             {target.episodeLabel !== '' ? `(${target.episodeLabel})` : ''}。
           </span>
@@ -125,7 +125,7 @@ function VodTitleProgressPanel({
         </div>
       ) : null}
       {nextAction !== null ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span>
             下一集:{nextAction.label}(不会自动播放,可手动开始)。
           </span>
@@ -336,12 +336,12 @@ export function MediaDetailPage(): ReactNode {
             </div>
           ) : null}
           {!isVodTitleParent && history?.canResume === true ? (
-            <p className="text-xs text-muted" data-testid="detail-resume-hint">
+            <p className="text-sm text-muted" data-testid="detail-resume-hint">
               上次观看至 {Math.floor(history.positionSeconds / 60)} 分钟,可继续观看或从头播放。
             </p>
           ) : null}
           {!isVodTitleParent && degradedHint !== null ? (
-            <p className="text-xs text-muted" data-testid="detail-resume-degraded" role="note">
+            <p className="text-sm text-muted" data-testid="detail-resume-degraded" role="note">
               {degradedHint}
             </p>
           ) : null}

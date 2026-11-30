@@ -17,7 +17,7 @@ import { useOptionalSession } from '../../app/session-provider';
 import { useProfilePreferences } from './shared/use-profile-preferences';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
-import { SettingsSection } from './shared/settings-section';
+import { SettingsSection, SETTINGS_FORM_ROW_CLASS, SETTINGS_CONTROL_CLASS } from './shared/settings-section';
 
 const THEME_OPTIONS = [
   { id: 'system', label: '跟随系统 (System)' },
@@ -128,15 +128,14 @@ export function SettingsAppearancePage(): ReactNode {
       <Form onSubmit={handleSave} className="flex w-full flex-col gap-6">
         <SettingsSection
           title="显示与排版"
-          footer={<p className="text-xs leading-5 text-muted">设计建议：外观偏好与播放偏好统一自动保存</p>}
         >
           {/* Row 1: 色彩主题 */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className={SETTINGS_FORM_ROW_CLASS}>
             <div className="flex flex-col gap-1">
               <Label>色彩主题</Label>
-              <span className="text-xs text-muted">选择界面色彩基调</span>
+              <span className="text-sm text-muted">选择界面色彩基调</span>
             </div>
-            <div className="w-full shrink-0 sm:w-64">
+            <div className={SETTINGS_CONTROL_CLASS}>
               <Select
                 aria-label="色彩主题"
                 variant="secondary"
@@ -161,16 +160,16 @@ export function SettingsAppearancePage(): ReactNode {
           </div>
 
           {/* Row 2: 海报排版密度 (设备特有项标注) */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className={SETTINGS_FORM_ROW_CLASS}>
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-1.5">
                 <Label>海报密度</Label>
               </div>
-              <span className="text-xs text-muted" data-testid="device-specific-hint">
+              <span className="text-sm text-muted" data-testid="device-specific-hint">
                 仅影响当前设备<span className="sr-only">（仅当前设备有效）</span>
               </span>
             </div>
-            <div className="w-full shrink-0 sm:w-64">
+            <div className={SETTINGS_CONTROL_CLASS}>
               <Select
                 aria-label="海报排版密度"
                 variant="secondary"

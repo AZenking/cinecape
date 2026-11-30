@@ -177,7 +177,7 @@ export function ProgrammeDetailPanel(props: ProgrammeDetailPanelProps): ReactNod
 
             {status === 'now' && programme !== null ? (
               <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-xs text-muted">
+                <div className="flex items-center justify-between text-sm text-muted">
                   <span>直播进度</span>
                   <span className="hmp-tabular-nums text-accent">{Math.round(livePercent)}%</span>
                 </div>
@@ -189,7 +189,7 @@ export function ProgrammeDetailPanel(props: ProgrammeDetailPanelProps): ReactNod
               </div>
             ) : null}
             {status === 'upcoming' ? (
-              <p className="text-xs text-muted">该节目尚未开播,不提供未来内容播放。</p>
+              <p className="text-sm text-muted">该节目尚未开播,不提供未来内容播放。</p>
             ) : null}
             </div>
           </Drawer.Body>

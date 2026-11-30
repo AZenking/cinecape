@@ -35,7 +35,7 @@ import {
 import { useNavigate } from 'react-router';
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Modal, Spinner } from '@heroui/react';
 import type { PlaybackDto, TicketReply } from '@hmp/shared';
-import { Maximize } from 'lucide-react';
+import { LogIn, Maximize } from 'lucide-react';
 import { isFetchApiError, privateFetch, publicFetch } from '../shared/fetch';
 import { useSession } from './session-provider';
 import type { AccountSession, ProfileSummary, SetupStatus } from './session-types';
@@ -210,6 +210,10 @@ function RecoverSwitchPanel({ sessionId, generation }: { readonly sessionId: str
   }, []);
   return <VodSourceSwitcher transition={transition} />;
 }
+
+/** 登录步说明:沿用首页游客提示的同一句话(HomePage「游客轻量登录提示」),
+ *  弹层内不另写营销文案;两处措辞需保持一致。 */
+const LOGIN_HINT = '登录并选择观看档案后,可使用收藏、观看历史与受控播放等个人功能。';
 
 export function ActionCoordinator({ children }: { children: ReactNode }): ReactNode {
   const [state, dispatch] = useReducer(coordinatorReducer, undefined, createInitialCoordinatorState);
@@ -1147,11 +1151,26 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
           {/* RAC 组合:Backdrop(Overlay)内嵌 Container(Modal);随 open 条件挂载,
               保证关闭后遮罩彻底卸载、不拦截公共区点击(ui.md §3 单受控 Modal) */}
           {open ? (
-            <Modal.Backdrop>
-              <Modal.Container placement="center" scroll="inside" size="md">
+            <Modal.Backdrop variant="blur">
+              <Modal.Container placement="center" scroll="inside" size={state.step === 'picker' ? 'lg' : 'md'}>
                 <Modal.Dialog aria-label={stepTitles[state.step as Exclude<AuthStep, 'idle'>]}>
-                  <Modal.Header>
-                    <Modal.Heading>{stepTitles[state.step as Exclude<AuthStep, 'idle'>]}</Modal.Heading>
+                  {/* slot="close" 由 RAC Dialog 消费 → 回到 onOpenChange(false) → cancel(),
+                      与 Esc/点击遮罩同一条关闭收口,不新增关闭路径 */}
+                  <Modal.CloseTrigger aria-label="关闭" className="end-6 top-6 size-9 rounded-full bg-surface-secondary" />
+                  <Modal.Header className="gap-4">
+                    {/* 登录步按参考图补圆形图标徽章 + 说明;其余步骤维持原「仅标题」结构,
+                        标题文案仍统一取 stepTitles(不改各步语义) */}
+                    {state.step === 'login' ? (
+                      <>
+                        <Modal.Icon className="rounded-full bg-accent-soft text-accent">
+                          <LogIn aria-hidden className="size-5" />
+                        </Modal.Icon>
+                        <Modal.Heading className="text-lg font-semibold">{stepTitles.login}</Modal.Heading>
+                        <p className="text-sm leading-relaxed text-muted">{LOGIN_HINT}</p>
+                      </>
+                    ) : (
+                      <Modal.Heading>{stepTitles[state.step as Exclude<AuthStep, 'idle'>]}</Modal.Heading>
+                    )}
                   </Modal.Header>
                   <Modal.Body>{renderStep()}</Modal.Body>
                 </Modal.Dialog>

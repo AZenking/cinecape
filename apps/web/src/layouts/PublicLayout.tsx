@@ -11,10 +11,9 @@
  *   深度响应式(768 窄窗收拢、身份菜单)归 US5/Polish,本阶段保证宽窗横排导航。
  */
 import type { ReactNode } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
 import { IdentityMenu } from '../features/profiles/identity-menu';
-import { PublicNav } from '../shared/ui';
-import { BrandLogo } from '../shared/ui/brand-logo';
+import { AppHeader, APP_HEADER_HEIGHT_CLASS } from '../shared/ui/app-header';
 
 /**
  * 公共布局宽度策略(统一基准):
@@ -33,31 +32,19 @@ export interface PublicLayoutProps {
 
 export function PublicLayout({ fill = false }: PublicLayoutProps = {}): ReactNode {
   return (
-    <div className={fill ? 'flex h-dvh min-h-0 flex-col overflow-hidden' : 'flex min-h-screen flex-col'}>
-      <header className="border-b border-border bg-background/30">
-        {/* 三段网格:左品牌 / 中导航(页面级居中)/ 右身份;两侧 1fr 等宽保证导航真正居中 */}
-        <div className="mx-auto grid h-14 w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 lg:px-6">
-          <div className="flex items-center justify-self-start">
-            <Link
-              to="/"
-              aria-label="映岬 Cinecape"
-              className="rounded text-lg font-semibold tracking-widest text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <BrandLogo />
-            </Link>
-          </div>
-          <div className="justify-self-center">
-            <PublicNav />
-          </div>
-          {/* 登录入口插槽(ui.md §2):IdentityMenu 自足覆盖 游客=登录(restoring=轻量恢复;
-              登录未选档=账号+选择 Profile;已选档=账号+头像/名称菜单,切档/设置入口/退出),
-              内部经 useAuthAction 走 T043 统一受控弹层(T042/T043 交付,lead 接线)。 */}
-          <div className="justify-self-end">
-            <IdentityMenu />
-          </div>
-        </div>
-      </header>
-            {/* min-h-0 + flex:让「需铺满视口」的页面(节目单)能拿到确定高度并内部滚动 */}
+    <div
+      className={`${
+        fill ? 'flex h-dvh min-h-0 flex-col overflow-hidden' : 'flex min-h-screen flex-col'
+      } ${APP_HEADER_HEIGHT_CLASS}`}
+    >
+      {/* 环境辉光(照原型:顶部琥珀径向光斑,纯装饰、不可交互) */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-[20%] left-1/2 h-[500px] w-[1000px] -translate-x-1/2 rounded-full bg-gradient-to-b from-accent/15 via-accent-glow/10 to-transparent blur-[140px]" />
+      </div>
+
+      {/* 全站同一顶栏(shared/ui AppHeader):100% 视口宽、导航视口居中、不被容器裁切 */}
+      <AppHeader trailing={<IdentityMenu />} />
+      {/* min-h-0 + flex:让「需铺满视口」的页面(节目单)能拿到确定高度并内部滚动 */}
       <main
         className={`mx-auto flex w-full flex-col px-4 py-6 lg:px-6 ${
           fill ? 'min-h-0 flex-1 overflow-hidden' : 'flex-1'

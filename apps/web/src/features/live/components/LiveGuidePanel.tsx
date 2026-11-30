@@ -170,9 +170,9 @@ function LiveGuidePanelBody({ onClose, currentChannelId, onZap }: LiveGuidePanel
             ))}
           </div>
         ) : page === undefined || nowMs === null ? (
-          <p className="px-1 py-2 text-xs text-muted">节目单加载失败,可稍后重试。</p>
+          <p className="px-1 py-2 text-sm text-muted">节目单加载失败,可稍后重试。</p>
         ) : rows.length === 0 ? (
-          <p className="px-1 py-2 text-xs text-muted">当前没有正在直播的频道。</p>
+          <p className="px-1 py-2 text-sm text-muted">当前没有正在直播的频道。</p>
         ) : (
           rows.map((row) => (
             <LiveGuideRow

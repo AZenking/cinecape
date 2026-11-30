@@ -78,7 +78,7 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
       render={(props) => <section {...props} />}
       aria-label="直播精选大屏"
       data-testid="live-hero-player"
-      className="relative min-h-[17rem] min-w-0 overflow-hidden md:min-h-[17.5rem]"
+      className="relative min-h-[17rem] min-w-0 overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-accent/10 md:min-h-[17.5rem]"
     >
       {/* 背景层:节目剧照(有则铺满)或频道标识渐变舞台 + 可读性压暗层。
           aria-hidden:装饰层,可读语义全部由上层内容承担。 */}
@@ -132,9 +132,9 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
         <div className="flex items-start justify-between gap-3">
           <span
             data-testid="live-hero-live-badge"
-            className="inline-flex items-center gap-1.5 rounded bg-background/70 px-2 py-1 text-xs text-foreground backdrop-blur-sm"
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-400 backdrop-blur-md"
           >
-            <span aria-hidden="true" className="size-2 rounded-full bg-success" />
+            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-red-500" />
             正在直播
           </span>
           <div className="flex items-center gap-2">
@@ -167,7 +167,7 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
 
         <div className="flex min-w-0 flex-col gap-2.5">
           {/* 分组 · 频道(身份行,替代旧「分组 · 此刻直播」) */}
-          <p className="text-xs font-medium text-foreground/70">
+          <p className="text-sm font-medium text-foreground/70">
             {row.groupLabel} · {channelTitle}
           </p>
 

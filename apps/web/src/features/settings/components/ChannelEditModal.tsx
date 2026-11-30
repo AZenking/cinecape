@@ -468,7 +468,7 @@ export function ChannelEditModal({
                         name="channel-title"
                         isRequired
                       >
-                        <Label>频道名称 (防覆盖保护)</Label>
+                        <Label>频道名称</Label>
                         <Input
                           id="channel-title"
                           data-testid="channel-edit-title-input"
@@ -483,7 +483,7 @@ export function ChannelEditModal({
                       <div className="flex items-center justify-between rounded-xl border border-border/30 bg-surface/30 p-3">
                         <div className="flex flex-col gap-0.5">
                           <span className="text-sm font-medium text-foreground">前台显示状态</span>
-                          <span className="text-xs text-muted">
+                          <span className="text-sm text-muted">
                             设为隐藏后，该频道将在前台直播列表与节目指南中不可见
                           </span>
                         </div>
@@ -514,11 +514,11 @@ export function ChannelEditModal({
                             </Chip>
                           </div>
                           {primaryStream ? (
-                            <span className="text-xs text-muted font-mono truncate max-w-md">
+                            <span className="text-sm text-muted font-mono truncate max-w-md">
                               首选: {primaryStream.location}
                             </span>
                           ) : (
-                            <span className="text-xs text-muted">
+                            <span className="text-sm text-muted">
                               暂无线路或正在加载...
                             </span>
                           )}
@@ -535,7 +535,7 @@ export function ChannelEditModal({
 
                       {/* 台标 Logo 编辑与上传 */}
                       <div className="flex flex-col gap-2">
-                        <Label className="text-xs font-medium text-foreground">频道台标 Logo</Label>
+                        <Label className="text-sm font-medium text-foreground">频道台标 Logo</Label>
                         <div className="flex gap-4 items-start">
                           <div className="flex flex-1 flex-col gap-2">
                             <Input
@@ -585,7 +585,7 @@ export function ChannelEditModal({
 
                           {/* 台标即时视觉预览区 */}
                           <div className="flex flex-col items-center gap-1">
-                            <Label className="text-xs text-muted">预览</Label>
+                            <Label className="text-sm text-muted">预览</Label>
                             <div
                               className="flex h-16 w-16 items-center justify-center rounded-xl border border-border/60 bg-surface/40 p-1 overflow-hidden"
                               data-testid="channel-logo-preview-box"
@@ -611,7 +611,7 @@ export function ChannelEditModal({
                         </div>
                       </div>
 
-                      <div className="rounded-lg bg-surface/30 p-2.5 text-xs text-muted">
+                      <div className="rounded-lg bg-surface/30 p-2.5 text-sm text-muted">
                         提示：自定义修改频道名称或台标后，系统将自动锁定该资产，后续 M3U 订阅源刷新时绝不会覆盖您的个性化设置。
                       </div>
                     </Tabs.Panel>
@@ -619,7 +619,7 @@ export function ChannelEditModal({
                     {/* 直播源线路配置 Panel */}
                     <Tabs.Panel id="streams" className="flex flex-col gap-4" data-testid="channel-streams-panel">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-muted">
+                        <span className="text-sm text-muted">
                           管理当前频道的各条播放流 URL。优先级最高的线路将作为首选直播流播放。
                         </span>
                         <Chip size="sm" variant="soft" color="default">
@@ -630,9 +630,9 @@ export function ChannelEditModal({
                       {/* 线路列表 */}
                       <div className="flex flex-col gap-3">
                         {isLoadingStreams ? (
-                          <div className="py-8 text-center text-xs text-muted">正在读取线路...</div>
+                          <div className="py-8 text-center text-sm text-muted">正在读取线路...</div>
                         ) : streams.length === 0 ? (
-                          <div className="rounded-xl border border-border/30 bg-surface/30 p-4 text-center text-xs text-muted">
+                          <div className="rounded-xl border border-border/30 bg-surface/30 p-4 text-center text-sm text-muted">
                             暂无直播源线路，请在下方添加一条新线路。
                           </div>
                         ) : (
@@ -662,11 +662,11 @@ export function ChannelEditModal({
                                         备用线路
                                       </Chip>
                                     )}
-                                    <Chip size="sm" variant="soft" color="default" className="text-2xs">
+                                    <Chip size="sm" variant="soft" color="default" className="text-xs">
                                       {stream.protocol.toUpperCase()}
                                     </Chip>
                                     {stream.sourceName ? (
-                                      <span className="text-2xs text-muted truncate max-w-[140px]">
+                                      <span className="text-xs text-muted truncate max-w-[140px]">
                                         源: {stream.sourceName}
                                       </span>
                                     ) : null}
@@ -747,7 +747,7 @@ export function ChannelEditModal({
 
                       {/* 添加新线路卡片 */}
                       <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border/60 bg-surface/20 p-3">
-                        <Label className="text-xs font-medium text-foreground">添加新直播线路</Label>
+                        <Label className="text-sm font-medium text-foreground">添加新直播线路</Label>
                         <div className="flex items-center gap-2">
                           <Input
                             variant="secondary"
@@ -781,7 +781,7 @@ export function ChannelEditModal({
                     {/* EPG 节目单匹配 Panel */}
                     <Tabs.Panel id="epg" className="flex flex-col gap-4">
                       {/* 当前绑定状态卡片 */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface/60 p-3 text-xs text-muted">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface/60 p-3 text-sm text-muted">
                         <div className="flex min-w-0 items-center gap-2">
                           <span>当前绑定状态:</span>
                           {binding?.mode === 'manual' ? (
@@ -815,7 +815,7 @@ export function ChannelEditModal({
                       {/* 目标 EPG 来源选择 */}
                       {epgSources.length > 0 ? (
                         <div className="flex flex-col gap-1.5">
-                          <Label className="text-xs font-medium text-foreground">目标 EPG 来源</Label>
+                          <Label className="text-sm font-medium text-foreground">目标 EPG 来源</Label>
                           <Select
                             aria-label="选择目标 EPG 来源"
                             variant="secondary"
@@ -842,7 +842,7 @@ export function ChannelEditModal({
                           </Select>
                         </div>
                       ) : (
-                        <div className="rounded-xl border border-warning/30 bg-warning-soft/20 p-3 text-xs text-warning">
+                        <div className="rounded-xl border border-warning/30 bg-warning-soft/20 p-3 text-sm text-warning">
                           暂无可用 EPG 数据源，请先在「EPG 来源」标签添加并同步 XMLTV 数据源。
                         </div>
                       )}
@@ -883,12 +883,12 @@ export function ChannelEditModal({
 
                       {/* 候选列表展示 */}
                       <div className="flex flex-col gap-1.5">
-                        <Label className="text-xs font-medium text-foreground">匹配候选节目单</Label>
+                        <Label className="text-sm font-medium text-foreground">匹配候选节目单</Label>
                         <div className="max-h-56 overflow-y-auto rounded-xl border border-border/30 bg-surface/30 p-2">
                           {isLoadingEpg ? (
-                            <div className="py-6 text-center text-xs text-muted">正在查询候选…</div>
+                            <div className="py-6 text-center text-sm text-muted">正在查询候选…</div>
                           ) : candidates.length === 0 ? (
-                            <div className="py-6 text-center text-xs text-muted">未找到匹配候选节目单。</div>
+                            <div className="py-6 text-center text-sm text-muted">未找到匹配候选节目单。</div>
                           ) : (
                             <ul className="flex flex-col gap-1.5" data-testid="epg-candidates-list">
                               {candidates.map((cand) => {
@@ -896,7 +896,7 @@ export function ChannelEditModal({
                                 return (
                                   <li
                                     key={cand.xmltvChannelId}
-                                    className={`flex items-center justify-between rounded-lg p-2 text-xs transition-colors ${
+                                    className={`flex items-center justify-between rounded-lg p-2 text-sm transition-colors ${
                                       isCurrent
                                         ? 'bg-accent/15 border border-accent/40 text-foreground'
                                         : 'hover:bg-surface-secondary/40 text-foreground'
@@ -904,7 +904,7 @@ export function ChannelEditModal({
                                   >
                                     <div className="flex min-w-0 flex-col">
                                       <span className="font-medium truncate">{cand.displayName}</span>
-                                      <span className="text-2xs text-muted truncate">ID: {cand.xmltvChannelId}</span>
+                                      <span className="text-xs text-muted truncate">ID: {cand.xmltvChannelId}</span>
                                     </div>
                                     <Button
                                       size="sm"

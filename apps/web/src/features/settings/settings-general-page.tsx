@@ -27,7 +27,7 @@ import { useUnsavedGuard } from './shared/unsaved-guard';
 import { useSettingsAccess } from './settings-access-provider';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
-import { SettingsSection } from './shared/settings-section';
+import { SettingsSection, SETTINGS_FORM_ROW_CLASS, SETTINGS_CONTROL_CLASS } from './shared/settings-section';
 
 interface FormValues {
   name: string;
@@ -168,25 +168,25 @@ export function SettingsGeneralPage(): ReactNode {
             description="这些设置适用于整个家庭"
           >
             <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className={SETTINGS_FORM_ROW_CLASS}>
                 <div className="flex flex-col gap-1">
                   <span className="text-sm font-medium text-foreground">家庭名称</span>
-                  <span className="text-xs text-muted">显示在家庭空间中的名称</span>
+                  <span className="text-sm text-muted">显示在家庭空间中的名称</span>
                 </div>
-                <TextField className="w-full shrink-0 sm:w-64" value={values.name} onChange={(name: string) => setOverrides({ ...overrides, name })}>
+                <TextField className={SETTINGS_CONTROL_CLASS} value={values.name} onChange={(name: string) => setOverrides({ ...overrides, name })}>
                   <Label className="sr-only">家庭名称</Label>
                   <Input name="name" maxLength={100} variant="secondary" />
                 </TextField>
               </div>
               {/* 语言:全站文案当前未接入 i18n,改值不会切换界面 —— 先隐藏入口,
                   服务端字段与契约保留(defaultLanguage);接入多语言后再放出。 */}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className={SETTINGS_FORM_ROW_CLASS}>
                 <div className="flex flex-col gap-1">
                   <span className="text-sm font-medium text-foreground">时区</span>
-                  <span className="text-xs text-muted">用于节目时间和活动记录</span>
+                  <span className="text-sm text-muted">用于节目时间和活动记录</span>
                 </div>
                 <TextField
-                  className="w-full shrink-0 sm:w-64"
+                  className={SETTINGS_CONTROL_CLASS}
                   value={values.timezone}
                   onChange={(timezone: string) => setOverrides({ ...overrides, timezone })}
                   isInvalid={!timezoneUsable}

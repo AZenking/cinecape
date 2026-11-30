@@ -124,7 +124,7 @@ export function PlaybackSettingsOverlay({
             <section aria-label="音轨" className="flex flex-col gap-1">
               <p className="text-2xs font-medium text-muted">音轨</p>
               {audioTracks.length === 0 ? (
-                <p className="text-xs text-muted">暂无可切换音轨</p>
+                <p className="text-sm text-muted">暂无可切换音轨</p>
               ) : (
                 audioTracks.map((track) => {
                   const active = activeAudioId === track.id;
@@ -149,7 +149,7 @@ export function PlaybackSettingsOverlay({
             <section aria-label="字幕" className="flex flex-col gap-1">
               <p className="text-2xs font-medium text-muted">字幕</p>
               {subtitleTracks.length === 0 ? (
-                <p className="text-xs text-muted">暂无可切换字幕</p>
+                <p className="text-sm text-muted">暂无可切换字幕</p>
               ) : (
                 <>
                   <Button
@@ -189,7 +189,7 @@ export function PlaybackSettingsOverlay({
               <p className="text-xs text-foreground" data-testid="playback-quality">
                 {`自动(当前交付:${deliveryLabel(delivery)})`}
               </p>
-              <p className="text-xs text-muted">清晰度由服务端按内容与家庭网络自动选择。</p>
+              <p className="text-sm text-muted">清晰度由服务端按内容与家庭网络自动选择。</p>
             </section>
             {/* 换流入口只保留一个(产品:两个入口并列不成立)——
                 直播 = 线路切换(≥2 条时),点播 = 换源;两者互斥渲染 */}
@@ -237,7 +237,7 @@ export function PlaybackSettingsOverlay({
               </section>
             ) : null}
             {failure !== null ? (
-              <p role="alert" data-testid="playback-settings-failure" className="text-xs text-danger">
+              <p role="alert" data-testid="playback-settings-failure" className="text-sm text-danger">
                 {failure}
               </p>
             ) : null}

@@ -20,7 +20,7 @@
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Card, Checkbox, Form, Input, Label, Modal, Radio, RadioGroup, TextField } from '@heroui/react';
+import { Button, Checkbox, Form, Input, Label, Modal, Radio, RadioGroup, TextField } from '@heroui/react';
 import { LoadingSpinner, PinField, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -117,7 +117,7 @@ export function SettingsProfilesPage(): ReactNode {
       ) : null}
       {profiles !== null ? (
         <>
-          <ul className="flex flex-col gap-6" data-testid="profile-list">
+          <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="profile-list">
             {profiles.map((profile) => (
               <ProfileRow
                 key={profile.id}
@@ -141,7 +141,7 @@ export function SettingsProfilesPage(): ReactNode {
               />
             ))}
           </ul>
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             主档案唯一且须为可用成人并已设 PIN;停用最后一个可用档案、清除主档案 PIN 都会被服务端拒绝。
           </p>
         </>
@@ -253,8 +253,7 @@ function ProfileRow({
 
   return (
     <li>
-      <Card variant="default" className="rounded-2xl p-0 shadow-none">
-        <Card.Content className="flex flex-wrap items-center justify-between gap-4 p-4">
+<div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-white/[0.02]">
           <div className="flex min-w-0 items-center gap-3">
             <ProfileAvatar
               avatar={profile.avatar}
@@ -268,18 +267,31 @@ function ProfileRow({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onPress={onEdit} data-testid={`profile-edit-${profile.id}`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted hover:text-foreground"
+              onPress={onEdit}
+              data-testid={`profile-edit-${profile.id}`}
+            >
               编辑与 PIN
             </Button>
             {profile.isMain ? (
-              <Button variant="secondary" size="sm" onPress={onTransferMain} data-testid={`profile-transfer-${profile.id}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted hover:text-foreground"
+                onPress={onTransferMain}
+                data-testid={`profile-transfer-${profile.id}`}
+              >
                 转移主档案
               </Button>
             ) : null}
             {profile.pinProtected && !profile.isMain ? (
               <Button
-                variant="danger-soft"
+                variant="ghost"
                 size="sm"
+                className="text-danger/85 hover:text-danger"
                 onPress={() => {
                   setAction('clearPin');
                   setConfirmOpen(true);
@@ -291,8 +303,9 @@ function ProfileRow({
             ) : null}
             {profile.status === 'active' ? (
               <Button
-                variant="danger-soft"
+                variant="ghost"
                 size="sm"
+                className="text-danger/85 hover:text-danger"
                 onPress={() => {
                   setAction('disable');
                   setConfirmOpen(true);
@@ -303,8 +316,7 @@ function ProfileRow({
               </Button>
             ) : null}
           </div>
-        </Card.Content>
-      </Card>
+      </div>
       <PasswordConfirmModal
         open={confirmOpen}
         title={action === 'disable' ? `停用档案「${profile.name}」` : `清除「${profile.name}」的 PIN`}

@@ -276,7 +276,7 @@ export function VodCatalogPage(): ReactNode {
                   <span className="truncate text-sm font-medium text-foreground group-hover:underline">
                     {media.title}
                   </span>
-                  <span className="text-xs text-muted">
+                  <span className="text-sm text-muted">
                     {MEDIA_TYPE_LABELS[media.type] ?? media.type}
                     {media.contentLevel !== null ? ` · ${media.contentLevel}` : ''}
                   </span>

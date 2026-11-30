@@ -88,7 +88,7 @@ function CandidateRow({
           {candidate.matchConfidence}
         </span>
       </span>
-      <span className="flex items-center justify-between gap-2 text-xs text-foreground">
+      <span className="flex items-center justify-between gap-2 text-sm text-foreground">
         <span className="truncate">
           {`${candidate.label} · ${candidate.sourceLabel} · ${candidate.lineLabel}`}
         </span>
@@ -166,7 +166,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
       {/* 候选列表(容器先行呈现;加载/失败状态在其内表达) */}
       <div data-testid="vod-switch-candidates" className="flex flex-col gap-1">
         {state.candidates === null && state.candidatesLoading ? (
-          <p role="status" className="text-xs text-foreground">正在获取候选…</p>
+          <p role="status" className="text-sm text-foreground">正在获取候选…</p>
         ) : null}
         {state.candidates !== null
           ? state.candidates.map((candidate) => (
@@ -185,7 +185,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
       {/* 候选获取失败(停前可恢复):重试出路 */}
       {failure?.kind === 'candidates' ? (
         <div className="flex items-center justify-between gap-2">
-          <p role="alert" className="text-xs text-danger">{failure.message}</p>
+          <p role="alert" className="text-sm text-danger">{failure.message}</p>
           <Button size="sm" variant="ghost" onPress={transition.reselect}>
             重试
           </Button>
@@ -194,7 +194,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
 
       {/* 串行流进度(相位即状态;同时有文字) */}
       {streamBusy ? (
-        <p role="status" data-testid="vod-switch-progress" className="text-xs text-foreground">
+        <p role="status" data-testid="vod-switch-progress" className="text-sm text-foreground">
           {state.phase === 'pausing' || state.phase === 'flushing'
             ? '正在暂停并保存当前进度…'
             : state.phase === 'materializing'
@@ -209,7 +209,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
 
       {/* 版本警告(ambiguous/conflict 选中;词面含「版本」,api.md §5/ui.md §4) */}
       {showChoiceFace && selection !== null && (selectedConfidence === 'ambiguous' || selectedConfidence === 'conflict') ? (
-        <p role="alert" data-testid="vod-switch-version-warning" className="text-xs text-warning">
+        <p role="alert" data-testid="vod-switch-version-warning" className="text-sm text-warning">
           {`版本信息需确认:${
             selection.candidate.matchReasons.length > 0
               ? selection.candidate.matchReasons.join(';')
@@ -220,7 +220,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
 
       {/* 暂停非接受/409 后显式确认面:展示已确认游标,不静默提交(B2/B2b) */}
       {explicitConfirm && choice !== null && !showMaterializeFailure ? (
-        <p role="status" className="text-xs text-foreground">
+        <p role="status" className="text-sm text-foreground">
           {`暂停保存未获服务端确认,当前已确认位置为 ${cursorSeconds(choice.cursorPositionSeconds)}(游标 seq ${choice.cursorSampleSeq})。可选择使用该已确认位置,或从头播放。`}
         </p>
       ) : null}
@@ -266,7 +266,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
 
       {/* 停源前失败提示(物化等;源播放保持,零 stop/零 resolve) */}
       {failure !== null && (failure.kind === 'materialize' || failure.kind === 'pause' || failure.kind === 'intent') ? (
-        <p role="alert" data-testid="vod-switch-failure" className="text-xs text-danger">
+        <p role="alert" data-testid="vod-switch-failure" className="text-sm text-danger">
           {failure.message}
         </p>
       ) : null}
@@ -281,7 +281,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
       {/* 停后消费失败(终态):重试=重新消费(显式);不复活旧播放(C4) */}
       {showResolveFailure ? (
         <div className="flex items-center gap-2">
-          <p role="alert" data-testid="vod-switch-failure" className="text-xs text-danger">
+          <p role="alert" data-testid="vod-switch-failure" className="text-sm text-danger">
             {failure?.message ?? '切换播放失败,可重试或重新播放。'}
           </p>
           <Button size="sm" variant="ghost" onPress={transition.retryResolve}>
@@ -290,14 +290,14 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
         </div>
       ) : null}
       {state.phase === 'failed' && failure?.kind === 'stop' ? (
-        <p role="alert" data-testid="vod-switch-failure" className="text-xs text-danger">
+        <p role="alert" data-testid="vod-switch-failure" className="text-sm text-danger">
           {failure.message}
         </p>
       ) : null}
 
       {/* 切换完成(status;后继会话接管为 T075 协调器接缝) */}
       {state.phase === 'done' ? (
-        <p role="status" data-testid="vod-switch-done" className="text-xs text-success">
+        <p role="status" data-testid="vod-switch-done" className="text-sm text-success">
           已切换,正在准备新播放。
         </p>
       ) : null}

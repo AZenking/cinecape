@@ -267,7 +267,7 @@ export function SettingsDataGovernance(): ReactNode {
                     {count}
                   </Chip>
                 </div>
-                <p className="flex-1 text-xs leading-relaxed text-muted">{meta.description}</p>
+                <p className="flex-1 text-sm leading-relaxed text-muted">{meta.description}</p>
                 <Button
                   size="sm"
                   variant={target === 'archived-sources' ? 'danger-soft' : 'secondary'}
@@ -288,14 +288,14 @@ export function SettingsDataGovernance(): ReactNode {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-foreground">已归档来源</h3>
-              <p className="text-xs text-muted">归档来源已停用并从常规列表隐藏；可恢复或永久清理。</p>
+              <p className="text-sm text-muted">归档来源已停用并从常规列表隐藏；可恢复或永久清理。</p>
             </div>
             <Chip size="sm" variant="soft" color="default" className="text-xs">
               {data.archivedSources.length} 个
             </Chip>
           </div>
           {data.archivedSources.length === 0 ? (
-            <p className="rounded-xl border border-border/40 bg-surface-secondary/20 p-3 text-xs text-muted">
+            <p className="rounded-xl border border-border/40 bg-surface-secondary/20 p-3 text-sm text-muted">
               暂无归档来源。
             </p>
           ) : (
@@ -309,7 +309,7 @@ export function SettingsDataGovernance(): ReactNode {
                         {source.kind}
                       </Chip>
                     </div>
-                    <span className="text-xs text-muted">
+                    <span className="text-sm text-muted">
                       归档于 {formatDateTimeInZone(source.archivedAt, timezone, { seconds: true })}
                       {source.lastSuccessAt !== null ? ` · 上次成功 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}` : ''}
                     </span>
@@ -370,7 +370,7 @@ export function SettingsDataGovernance(): ReactNode {
                     {preview.bytesFreed > 0 ? `，释放 ${formatBytes(preview.bytesFreed)}` : ''}。
                   </p>
                   {cleanupTarget === 'archived-sources' ? (
-                    <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft/20 p-2 text-xs text-danger">
+                    <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft/20 p-2 text-sm text-danger">
                       <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                       永久清理不可恢复；共享的逻辑频道条目不会被删除。
                     </p>

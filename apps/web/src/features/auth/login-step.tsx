@@ -56,7 +56,7 @@ export function LoginStep({ formEpoch, onSuccess, onCancel }: LoginStepProps): R
         event.preventDefault();
         void handleSubmit();
       }}
-      className="flex flex-col gap-4"
+      className="mt-4 flex flex-col gap-5"
     >
       <FormField
         name="username"
@@ -76,11 +76,12 @@ export function LoginStep({ formEpoch, onSuccess, onCancel }: LoginStepProps): R
         autoComplete="current-password"
       />
       <FormError message={error} />
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onPress={onCancel} isDisabled={busy}>
+      {/* 按钮行与末个字段的间距按参考图约 44:gap-5 的 20 之外再补 mt-6 */}
+      <div className="mt-6 flex justify-end gap-3">
+        <Button variant="tertiary" onPress={onCancel} isDisabled={busy}>
           取消
         </Button>
-        <Button variant="primary" size="sm" type="submit" isDisabled={busy}>
+        <Button variant="primary" type="submit" isDisabled={busy}>
           {busy ? '正在登录…' : '登录'}
         </Button>
       </div>

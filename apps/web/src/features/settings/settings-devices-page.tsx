@@ -114,30 +114,27 @@ export function SettingsDevicesPage(): ReactNode {
       {devices !== null ? (
         <>
           <SettingsSection title="已授权设备" description={`共 ${devices.length} 台设备`}>
-            <ul className="flex flex-col gap-2" data-testid="device-list">
+            <ul className="flex flex-col divide-y divide-white/[0.06]" data-testid="device-list">
               {devices.map((device) => {
                 const isRevoked = device.revokedAt !== null;
                 return (
-                  <li key={device.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-background/40 px-4 py-3">
+                  <li key={device.id} className="-mx-5 flex flex-wrap items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-white/[0.02]">
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-foreground">
                           {device.name ?? '(未命名设备)'}
                         </span>
-                        <Chip size="sm" variant="soft">
-                          {device.type}
-                        </Chip>
+                        <span className="text-xs text-muted">{device.type}</span>
                         {isRevoked ? (
-                          <Chip size="sm" variant="soft" color="danger">
-                            已撤销
-                          </Chip>
+                          <span className="text-xs text-danger">已撤销</span>
                         ) : (
-                          <Chip size="sm" variant="soft" color="success">
+                          <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                             活跃
-                          </Chip>
+                          </span>
                         )}
                       </div>
-                      <div className="text-xs text-muted">
+                      <div className="text-sm text-muted">
                         {isRevoked ? (
                           <span className="text-danger">已于 {formatDateTimeInZone(device.revokedAt!, timezone, { seconds: true })} 撤销</span>
                         ) : (
@@ -149,8 +146,9 @@ export function SettingsDevicesPage(): ReactNode {
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
+                        className="text-muted hover:text-foreground"
                         isDisabled={isRevoked}
                         onPress={() => openRecords(device)}
                         data-testid={`device-records-${device.id}`}
@@ -158,8 +156,9 @@ export function SettingsDevicesPage(): ReactNode {
                         播放记录
                       </Button>
                       <Button
-                        variant="danger-soft"
+                        variant="ghost"
                         size="sm"
+                        className="text-muted hover:text-danger data-[disabled]:text-muted"
                         isDisabled={isRevoked}
                         onPress={() => {
                           setRevokeTarget(device);
@@ -174,7 +173,7 @@ export function SettingsDevicesPage(): ReactNode {
               })}
             </ul>
           </SettingsSection>
-          <p className="text-xs text-muted">撤销后，该设备需要重新登录。</p>
+          <p className="text-sm text-muted">撤销后，该设备需要重新登录。</p>
         </>
       ) : null}
 
@@ -221,7 +220,7 @@ export function SettingsDevicesPage(): ReactNode {
                 关闭
               </Button>
             }
-            footer={<p className="text-xs text-muted">记录仅用于排查设备侧播放情况,不代表当前 Profile 的个人历史。</p>}
+            footer={<p className="text-sm text-muted">记录仅用于排查设备侧播放情况,不代表当前 Profile 的个人历史。</p>}
           >
             {recordsPage.items.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted">该设备暂无播放与失败记录。</p>

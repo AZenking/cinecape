@@ -304,7 +304,7 @@ export function OnlineVodDetailPage(): ReactNode {
                         {episode.label}
                       </Button>
                       {episode.status === 'unsupported' && episode.reason !== null ? (
-                        <span className="text-xs text-muted">
+                        <span className="text-sm text-muted">
                           {UNSUPPORTED_REASON_LABELS[episode.reason]}
                         </span>
                       ) : null}

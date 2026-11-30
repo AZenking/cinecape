@@ -20,7 +20,7 @@ import { AvatarPicker } from '../profiles/avatar-picker';
 import { patchOwnAvatar } from '../profiles/avatar-api';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
-import { SettingsSection } from './shared/settings-section';
+import { SettingsSection, SETTINGS_FORM_ROW_CLASS } from './shared/settings-section';
 
 export function SettingsProfilePage(): ReactNode {
   const { title } = useSettingsPageMeta();
@@ -98,7 +98,7 @@ export function SettingsProfilePage(): ReactNode {
             </Chip>
           }
           footer={
-            <p className="text-xs text-muted">如需切换到其他家庭成员档案，请点击右上角头像菜单并选择目标档案。</p>
+            <p className="text-sm text-muted">如需切换到其他家庭成员档案，请点击右上角头像菜单并选择目标档案。</p>
           }
         >
           {profile !== null ? (
@@ -119,17 +119,17 @@ export function SettingsProfilePage(): ReactNode {
             </p>
           ) : null}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className={SETTINGS_FORM_ROW_CLASS}>
             <span className="text-sm font-medium text-muted">档案标识</span>
             <span className="text-sm font-mono text-foreground">{profile?.id ?? '—'}</span>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className={SETTINGS_FORM_ROW_CLASS}>
             <span className="text-sm font-medium text-muted">档案类型</span>
             <span className="text-sm text-foreground">
               {profile?.isMain ? '主管理员档案' : profile?.type === 'child' ? '受限儿童模式' : '普通家庭成员'}
             </span>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className={SETTINGS_FORM_ROW_CLASS}>
             <span className="text-sm font-medium text-muted">内容分级过滤</span>
             <span className="text-sm text-foreground">
               {profile?.type === 'child' ? '已启用（仅呈现儿童与适龄内容）' : '未限制（全年龄向内容）'}

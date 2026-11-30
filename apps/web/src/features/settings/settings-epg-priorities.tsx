@@ -406,7 +406,7 @@ export function SettingsEpgPriorities(): ReactNode {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-sm font-semibold text-foreground">EPG 来源与优先级</h2>
-          <p className="text-xs text-muted">按列表顺序匹配节目单，优先使用靠前的已启用来源。</p>
+          <p className="text-sm text-muted">按列表顺序匹配节目单，优先使用靠前的已启用来源。</p>
         </div>
         <div className="flex items-center gap-2">
           {isDirty ? (
@@ -475,10 +475,10 @@ export function SettingsEpgPriorities(): ReactNode {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 flex-col gap-1">
                         <span className="truncate text-sm font-medium text-foreground">{source.name}</span>
-                        <span className="truncate text-xs text-muted" data-testid={`epg-source-domain-${source.id}`}>
+                        <span className="truncate text-sm text-muted" data-testid={`epg-source-domain-${source.id}`}>
                           {source.locationLabel}
                         </span>
-                        <span className="text-xs text-muted">
+                        <span className="text-sm text-muted">
                           {priority !== null ? `${priority.channelCount} 个频道` : '频道数量暂不可用'}
                           {source.lastSuccessAt !== null
                             ? ` · 上次成功同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}`
@@ -551,7 +551,7 @@ export function SettingsEpgPriorities(): ReactNode {
                         className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
                         data-testid={`epg-source-job-${source.id}`}
                       >
-                        <div className="flex flex-col gap-0.5 text-xs">
+                        <div className="flex flex-col gap-0.5 text-sm">
                           <span className="font-medium text-warning">待确认快照 (awaiting_confirmation)</span>
                           <span className="text-muted">
                             {job.counts != null
@@ -582,7 +582,7 @@ export function SettingsEpgPriorities(): ReactNode {
 
                     {job !== null && job.status === 'failed' ? (
                       <div
-                        className="flex items-center rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-xs text-danger"
+                        className="flex items-center rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
                         data-testid={`epg-source-job-${source.id}`}
                       >
                         <span>导入失败:上次成功目录已保留;可重试立即同步,不影响现有内容。</span>
@@ -591,7 +591,7 @@ export function SettingsEpgPriorities(): ReactNode {
 
                     {job !== null && (job.status === 'queued' || job.status === 'running') ? (
                       <div
-                        className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-xs text-muted"
+                        className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
                         data-testid={`epg-source-job-${source.id}`}
                       >
                         <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">

@@ -49,7 +49,7 @@ export function PlayButton({
         {label}
       </Button>
       {disabled && disabledReason !== undefined ? (
-        <span className="text-xs text-muted">{disabledReason}</span>
+        <span className="text-sm text-muted">{disabledReason}</span>
       ) : null}
     </span>
   );

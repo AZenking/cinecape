@@ -42,7 +42,8 @@ export function ArchiveSourceButton({
       <Button
         isIconOnly
         size="sm"
-        variant="danger-soft"
+        variant="ghost"
+        className="text-muted hover:text-danger"
         aria-label={`删除 ${sourceName}`}
         data-testid={`source-delete-${sourceId}`}
         onPress={() => setOpen(true)}

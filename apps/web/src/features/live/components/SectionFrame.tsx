@@ -65,7 +65,7 @@ export function SectionFrame(props: SectionFrameProps): ReactNode {
             {titleAdornment ?? null}
             <h2 className="text-lg font-semibold text-foreground">{title}</h2>
             {subtitle !== undefined && subtitle !== '' ? (
-              <p className="text-xs text-muted">{subtitle}</p>
+              <p className="text-sm text-muted">{subtitle}</p>
             ) : null}
           </div>
           {headerAction !== undefined ? <div className="shrink-0">{headerAction}</div> : null}
@@ -76,7 +76,7 @@ export function SectionFrame(props: SectionFrameProps): ReactNode {
           <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {subtitle !== undefined && subtitle !== '' ? (
-              <p className="text-xs text-muted">{subtitle}</p>
+              <p className="text-sm text-muted">{subtitle}</p>
             ) : null}
             {headerAction ?? null}
           </div>

@@ -19,7 +19,7 @@ import { useOptionalSession } from '../../app/session-provider';
 import { useProfilePreferences } from './shared/use-profile-preferences';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
-import { SettingsSection } from './shared/settings-section';
+import { SettingsSection, SETTINGS_FORM_ROW_CLASS, SETTINGS_CONTROL_CLASS } from './shared/settings-section';
 import type { ProfilePreferences } from '@hmp/shared';
 
 type PlaybackPrefs = Pick<
@@ -170,16 +170,6 @@ export function SettingsPlaybackPage(): ReactNode {
     );
   }
 
-  if (isPending || values === null) {
-    return (
-      <section aria-label={`设置 · ${title}`} className="flex flex-col gap-4 py-2" data-testid="settings-playback-page">
-        <SettingsPageHeader description={null} />
-        <LoadingSpinner label="正在读取个人偏好设置…" />
-        <div data-testid="playback-save-status" aria-live="polite" className="sr-only" />
-      </section>
-    );
-  }
-
   if (isError) {
     return (
       <section aria-label={`设置 · ${title}`} className="flex flex-col gap-4 py-2" data-testid="settings-playback-page">
@@ -190,19 +180,29 @@ export function SettingsPlaybackPage(): ReactNode {
     );
   }
 
+  if (isPending || values === null) {
+    return (
+      <section aria-label={`设置 · ${title}`} className="flex flex-col gap-4 py-2" data-testid="settings-playback-page">
+        <SettingsPageHeader description={null} />
+        <LoadingSpinner label="正在读取个人偏好设置…" />
+        <div data-testid="playback-save-status" aria-live="polite" className="sr-only" />
+      </section>
+    );
+  }
+
   const saveStatus: ReactNode = (() => {
     switch (status) {
       case 'saving':
         return (
-          <span className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="flex items-center gap-1.5 text-sm text-muted">
             <Spinner size="sm" /> 保存中…
           </span>
         );
       case 'saved':
-        return <span className="text-xs text-success">已保存</span>;
+        return <span className="text-sm text-success">已保存</span>;
       case 'error':
         return (
-          <span className="flex items-center gap-2 text-xs text-danger">
+          <span className="flex items-center gap-2 text-sm text-danger">
             保存失败
             <Button variant="outline" size="sm" onPress={() => flushRef.current()} data-testid="playback-save-retry">
               重试
@@ -224,12 +224,12 @@ export function SettingsPlaybackPage(): ReactNode {
       <div className="flex w-full flex-col gap-6">
         {/* Section: 音轨与字幕偏好 */}
         <SettingsSection title="音轨与字幕">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className={SETTINGS_FORM_ROW_CLASS}>
               <div className="flex flex-col gap-1">
                 <Label>默认音频语言</Label>
-                <span className="text-xs text-muted">优先匹配片源中的指定音轨语言。</span>
+                <span className="text-sm text-muted">优先匹配片源中的指定音轨语言。</span>
               </div>
-              <div className="w-full shrink-0 sm:w-64">
+              <div className={SETTINGS_CONTROL_CLASS}>
                 <Select
                   aria-label="默认音频语言"
                   variant="secondary"
@@ -257,12 +257,12 @@ export function SettingsPlaybackPage(): ReactNode {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className={SETTINGS_FORM_ROW_CLASS}>
               <div className="flex flex-col gap-1">
                 <Label>默认字幕语言</Label>
-                <span className="text-xs text-muted">播放影视剧时自动选择的字幕流。</span>
+                <span className="text-sm text-muted">播放影视剧时自动选择的字幕流。</span>
               </div>
-              <div className="w-full shrink-0 sm:w-64">
+              <div className={SETTINGS_CONTROL_CLASS}>
                 <Select
                   aria-label="默认字幕语言"
                   variant="secondary"
@@ -296,19 +296,19 @@ export function SettingsPlaybackPage(): ReactNode {
           title="连续播放"
           footer={
             <>
-              <span className="text-xs text-muted">修改后自动保存至当前档案</span>
+              <span className="text-sm text-muted">修改后自动保存至当前档案</span>
               <div aria-live="polite" data-testid="playback-save-status" className="flex min-h-5 items-center justify-end">
                 {saveStatus}
               </div>
             </>
           }
         >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className={SETTINGS_FORM_ROW_CLASS}>
               <div className="flex flex-col gap-1">
                 <Label>自动播放下一集</Label>
-                <span className="text-xs text-muted">在当前剧集播放结束后自动衔接下一集。</span>
+                <span className="text-sm text-muted">在当前剧集播放结束后自动衔接下一集。</span>
               </div>
-              <div className="w-full shrink-0 sm:flex sm:w-64 sm:justify-end">
+              <div className={`${SETTINGS_CONTROL_CLASS} flex`}>
                 <Switch
                   data-testid="switch-autoplay-next"
                   isSelected={values.autoPlayNext}
