@@ -317,7 +317,7 @@ test.describe.serial('T139 · 新环境完整闭环(SC-010 / FR-048)', () => {
     expect(iptvRefreshId, '应捕获 IPTV 导入任务 id').toBeDefined();
     await expectRefreshTerminal(page, iptvRefreshId!, 'succeeded');
     // 直播源标签行回写成功事实(IPTV 来源仅出现在「IPTV 管理」,NAS/点播页不显示)
-    await expect(page.getByTestId('source-list').locator('li', { hasText: IPTV_SOURCE_NAME })).toBeVisible();
+    await expect(page.getByTestId('source-list').getByRole('row').filter({ hasText: IPTV_SOURCE_NAME })).toBeVisible();
 
     // ── NAS:真实 mp4 根扫描(首扫全部新增 → 自动发布成功;免当次密码直接执行)
     //    (菜单拆分:NAS 来源在「NAS/点播」页创建,创建表单仅 NAS/在线点播两类标签)──

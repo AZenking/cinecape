@@ -268,7 +268,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
         });
       },
       className:
-        'group/prog flex h-full w-full flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+        'group/prog flex h-full w-full flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
     };
     // 020:块宽/块高足够时展示 2:3 海报缩略图；窄块/多泳道压缩块保持纯文字，
     // 避免信息挤压。无海报(posterRef null)或加载失败时渲染默认海报占位，
@@ -310,7 +310,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
         selectedKey === programme.key
           ? 'z-10 border border-accent bg-accent/20 text-foreground shadow-md ring-2 ring-accent/40'
           : isCurrent
-            ? 'z-[5] border border-accent/60 bg-accent/20 text-foreground shadow-sm hover:border-accent hover:bg-accent/25'
+            ? 'z-[5] border border-accent/60 bg-accent/15 text-foreground shadow-none hover:border-accent hover:bg-accent/20'
             : isPast
               ? 'border border-border/50 bg-surface-secondary/40 text-muted/70 shadow-none hover:bg-surface-secondary/60'
               : 'border border-border/70 bg-surface-secondary/65 text-foreground shadow-sm hover:border-foreground/30 hover:bg-surface-secondary hover:shadow-md'
@@ -347,6 +347,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
   return (
     <div
       key={channel.media.id}
+      data-guide-channel={channel.media.id}
       className="group/row flex transition-colors [contain-intrinsic-size:auto_72px] [content-visibility:auto] hover:bg-surface-secondary/25"
     >
       {/* 频道列:sticky left;整格即「播放该频道当前直播」按钮。
@@ -782,7 +783,7 @@ export function GuideWall({
       {/* 时间头:sticky top (Planby Timeline Header 规范):频道列头 + 小时刻度 +
           NOW 胶囊徽章(accent 底 + 脉动圆点,吸附在头部视觉带内;role=status
           元素与 aria 文案契约不变,仅位置/样式对齐参考页) */}
-      <div className="sticky top-0 z-40 flex border-b border-border/80 bg-surface-secondary/70 shadow-sm backdrop-blur-sm">
+      <div data-guide-time-ruler className="sticky top-0 z-40 flex border-b border-border/80 bg-surface-secondary/70 shadow-sm backdrop-blur-sm">
         {/* 左上角频道头:sticky left + sticky top(015 线框全中文:仅中文「频道」) */}
         <div
           className="sticky left-0 z-20 flex shrink-0 items-center bg-surface-secondary/80 px-3 text-xs font-semibold text-muted tracking-wider"
@@ -862,7 +863,7 @@ export function GuideWall({
                 }}
                 className="hmp-tabular-nums mt-0.5 flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-3xs font-semibold text-accent-foreground shadow-xs transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-accent-foreground" />
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-foreground" />
                 {formatTimeInZone(nowIso, data.timezone)}
               </button>
               <span aria-hidden="true" className="size-0 border-x-4 border-x-transparent border-t-4 border-t-accent" />

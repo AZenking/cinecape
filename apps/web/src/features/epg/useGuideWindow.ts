@@ -29,6 +29,7 @@ export interface GuideWindowQuery {
   readonly toMs?: number;
   readonly page: number;
   readonly pageSize: number;
+  readonly channelIds?: string;
 }
 
 function toIso(ms: number): string {
@@ -42,6 +43,7 @@ export function fetchGuideWindow(query: GuideWindowQuery, signal?: AbortSignal):
     query: {
       page: query.page,
       pageSize: query.pageSize,
+      channelIds: query.channelIds,
       date: query.date,
       from: query.fromMs === undefined ? undefined : toIso(query.fromMs),
       to: query.toMs === undefined ? undefined : toIso(query.toMs),
@@ -93,6 +95,7 @@ export function useGuideWindow(query: GuideWindowQuery): GuideResource {
     toMs: query.toMs,
     page: query.page,
     pageSize: query.pageSize,
+    channelIds: query.channelIds,
   };
   const result = useAppQuery<GuideWindowDto>({
     domain: 'public',

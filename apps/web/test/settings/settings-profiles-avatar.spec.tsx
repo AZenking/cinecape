@@ -142,21 +142,49 @@ describe('022 · 成员管理头像', () => {
     vi.restoreAllMocks();
   });
 
-  it('列表行渲染各自头像：预置显示图标，null 显示姓名首字', async () => {
+  it('头像栏渲染各自头像：预置显示图标，null 显示姓名首字', async () => {
     renderPage();
     const list = await screen.findByTestId('profile-list');
 
-    const kidRow = within(list).getByText('小孩').closest('li') as HTMLElement;
+    const kidRow = within(list).getByTestId(`avatar-bar-${KID.id}`).closest('li') as HTMLElement;
     const kidAvatar = kidRow.querySelector('[data-testid="profile-avatar"]');
     expect(kidAvatar).toHaveAttribute('data-avatar-kind', 'preset');
     expect(kidRow.querySelector('svg.lucide-rabbit')).not.toBeNull();
 
-    const mainRow = within(list).getByText('主档案').closest('li') as HTMLElement;
+    const mainRow = within(list).getByTestId(`avatar-bar-${MAIN.id}`).closest('li') as HTMLElement;
     expect(mainRow.querySelector('[data-testid="profile-avatar"]')).toHaveAttribute(
       'data-avatar-kind',
       'initial',
     );
     expect(mainRow.querySelector('[data-testid="profile-avatar"]')).toHaveTextContent('主');
+  });
+
+  it('头像栏:选中项更大且可切换,详情动作跟随所选成员', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const bar = await screen.findByTestId('profile-avatar-bar');
+
+    const mainButton = within(bar).getByRole('button', { name: '主档案' });
+    const kidButton = within(bar).getByRole('button', { name: '小孩' });
+    // 默认选中首项:选中头像 lg(size-20),未选中 md(size-10)
+    expect(mainButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mainButton.querySelector('[data-testid="profile-avatar"]')).toHaveClass('size-20');
+    expect(kidButton.querySelector('[data-testid="profile-avatar"]')).toHaveClass('size-10');
+    // 首项默认选中时左垫片使头像精确居中(容器 padding-inline = calc(50% - 3rem))
+    expect(bar.querySelector('[data-testid="profile-list"]')).toHaveClass('px-[calc(50%-3rem)]');
+    // 默认详情展示首项
+    expect(screen.getByTestId('profile-detail')).toHaveTextContent('主档案');
+
+    await user.click(kidButton);
+    expect(kidButton).toHaveAttribute('aria-pressed', 'true');
+    expect(mainButton).toHaveAttribute('aria-pressed', 'false');
+    // 选中头像变大,原选中项回到小号
+    expect(kidButton.querySelector('[data-testid="profile-avatar"]')).toHaveClass('size-20');
+    expect(mainButton.querySelector('[data-testid="profile-avatar"]')).toHaveClass('size-10');
+    // 详情与动作切到所选成员,姓名与停用标记不受影响
+    expect(screen.getByTestId('profile-detail')).toHaveTextContent('小孩');
+    expect(within(bar).getByRole('button', { name: '主档案' })).toBeVisible();
+    expect(screen.getByTestId(`profile-edit-${KID.id}`)).toBeVisible();
   });
 
   it('新建表单选中预置 → POST 携带 avatar；未选时请求体无 avatar 字段', async () => {
@@ -197,7 +225,9 @@ describe('022 · 成员管理头像', () => {
   it('编辑表单仅改头像也可保存：PATCH 带 avatar + expectedVersion，且不需要密码', async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByTestId('profile-list');
+    const bar = await screen.findByTestId('profile-avatar-bar');
+    // 先在头像栏选中要管理的成员(详情动作只针对所选成员)
+    await user.click(within(bar).getByRole('button', { name: '小孩' }));
 
     await user.click(screen.getByTestId(`profile-edit-${KID.id}`));
     const form = await screen.findByRole('form', { name: `编辑档案 ${KID.name}` });
@@ -228,7 +258,8 @@ describe('022 · 成员管理头像', () => {
   it('编辑表单清除头像 → PATCH avatar: null', async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByTestId('profile-list');
+    const bar = await screen.findByTestId('profile-avatar-bar');
+    await user.click(within(bar).getByRole('button', { name: '小孩' }));
 
     await user.click(screen.getByTestId(`profile-edit-${KID.id}`));
     const form = await screen.findByRole('form', { name: `编辑档案 ${KID.name}` });

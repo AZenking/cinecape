@@ -110,7 +110,7 @@ export function GuideChannelList({
         });
 
         return (
-          <section key={channel.media.id} aria-label={`频道 ${channel.media.title}`} className="min-w-0 rounded-xl border border-border/60 bg-surface p-3 shadow-xs">
+          <section key={channel.media.id} data-guide-channel={channel.media.id} aria-label={`频道 ${channel.media.title}`} className="min-w-0 rounded-xl border border-border/60 bg-surface p-3 shadow-xs">
             <h3 className="mb-2 flex items-center gap-2 border-b border-border/40 pb-2 text-sm font-medium text-foreground">
               {/* 列头小尺寸身份标识(014 T026):固定尺寸盒不参与行高(US3-1);
                   装饰节点 aria-hidden,可读名由列头文字承担 */}

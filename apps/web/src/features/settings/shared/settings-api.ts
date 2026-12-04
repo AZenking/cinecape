@@ -279,6 +279,8 @@ export const settingsApi = {
   queryCandidates: (input: {
     q?: string;
     type?: 'channel' | 'movie' | 'series' | 'episode' | 'video';
+    /** 内容策略回填名单/海报卡片:可选 id 集合批量精确筛选(仍限本家庭) */
+    ids?: string[];
     /** 018:可见性切片(缺省 all);counts 恒为过滤前三档计数 */
     visibility?: 'all' | 'visible' | 'hidden';
     page?: number;

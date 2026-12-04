@@ -37,6 +37,7 @@ export interface CatalogFilters {
 
 /** EPG 墙窗口查询(guide;日期/频道窗口;字段均可选,缺省由页面语义决定) */
 export interface GuideQuery {
+  channelIds?: string;
   /** 窗口起始日期(`YYYY-MM-DD`,不含瞬态时间戳) */
   date?: string;
   /** 频道 id(窗口限定单频道时使用;缺省 = 全量频道) */
@@ -113,6 +114,7 @@ export const queryKeys = {
     /** 媒体详情 */
     media: (id: string) => ['public', 'media', id] as const,
     /** EPG 墙(日期/频道窗口,慢变数据可传 staleTime 60s) */
+    guideChannels: () => ['public', 'guide-channels'] as const,
     guide: (query: GuideQuery) => ['public', 'guide', query] as const,
     /** 直播族失效前缀(覆盖 groups/channels 全部直播键;30s 轮询契约不变) */
     live: () => ['public', 'live'] as const,

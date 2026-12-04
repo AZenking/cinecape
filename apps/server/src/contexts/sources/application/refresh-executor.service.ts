@@ -329,7 +329,7 @@ export class RefreshExecutorService implements OnModuleInit, OnModuleDestroy, IR
     try {
       await this.executeJob(job, nowMs);
     } catch (error) {
-      this.failJob(job, nowMs, errorCodeOf(error));
+      this.failJob(job, nowMs, errorCodeOf(error), error);
     }
     const finalRow = store.getRefreshJobRow(job.household_id, job.id);
     return finalRow === undefined ? null : toView(finalRow);
@@ -572,8 +572,18 @@ export class RefreshExecutorService implements OnModuleInit, OnModuleDestroy, IR
   }
 
   /** 任务失败(终态):稳定 errorCode + finished_at + version+1;清理暂存,不触碰已发布目录 */
-  private failJob(job: SourceRefreshRow, nowMs: number, errorCode: string): void {
+  private failJob(job: SourceRefreshRow, nowMs: number, errorCode: string, error?: unknown): void {
     sourcesStore().failRefreshJob(job.household_id, job.id, errorCode, iso(nowMs));
+    // 远程读取器已脱敏目标地址，其他异常只记录类型，避免输出原始数据或凭据。
+    const detail =
+      error instanceof RemoteReadFailure ? error.message : error instanceof Error ? error.name : undefined;
+    this.logger.warn({
+      message: '来源同步失败',
+      sourceId: job.source_id,
+      refreshId: job.id,
+      errorCode,
+      detail,
+    });
   }
 
   /* ---------------------------------------------------------------- */

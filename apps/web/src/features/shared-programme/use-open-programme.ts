@@ -2,7 +2,9 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { usePlayAction } from '../playback/use-play-action';
 import { serverNowMs } from '../../shared/time/server-clock';
+import { dayjs } from '../../shared/time/dayjs';
 import type { ProgrammeOpenDetail } from '../live/components/ChannelTile';
+import type { ProgrammeDetailNavState } from './ProgrammeDetailPage';
 
 /**
  * 节目单详情跳转规则(产品要求,2026-11-14):
@@ -40,12 +42,20 @@ export function useOpenProgramme(timezone: string | undefined): (ref: ProgrammeO
         return;
       }
 
-      void navigate(`/live/programmes/${ref.mediaId}`, {
+      const zone = timezone ?? 'UTC';
+      const search = new URLSearchParams();
+      if (programme !== null && status !== 'none') {
+        search.set('start', programme.startsAt);
+        search.set('date', dayjs(programme.startsAt).tz(zone).format('YYYY-MM-DD'));
+      }
+      void navigate({
+        pathname: `/live/programmes/${ref.mediaId}`,
+        search: search.toString(),
+      }, {
         state: {
           channelTitle: ref.channelTitle,
           channelPosterRef: ref.channelPosterRef ?? null,
-          groupLabel: ref.groupLabel,
-          timezone: timezone ?? 'UTC',
+          timezone: zone,
           programme:
             programme === null
               ? null
@@ -56,7 +66,7 @@ export function useOpenProgramme(timezone: string | undefined): (ref: ProgrammeO
                   startsAt: programme.startsAt,
                   endsAt: programme.endsAt,
                 },
-        },
+        } satisfies ProgrammeDetailNavState,
       });
     },
     [navigate, play, timezone],

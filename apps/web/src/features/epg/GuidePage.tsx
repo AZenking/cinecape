@@ -3,23 +3,25 @@ import type { ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { parseDate } from '@internationalized/date';
 import type { ExperienceProgrammeDto } from '@hmp/shared';
-import { Alert, Button, Drawer, ListBox, Select, Skeleton } from '@heroui/react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Alert, Button, Drawer, Label, ListBox, SearchField, Select, Skeleton } from '@heroui/react';
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { RetryableAlert } from '../../shared/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchGuideWindow, useGuideWindow } from './useGuideWindow';
-import { EPG_QUERY_STALE_TIME_MS } from '../../shared/query/hooks';
+import { EPG_QUERY_STALE_TIME_MS, useAppQuery } from '../../shared/query/hooks';
 import { GuideDateTabs } from './GuideDateTabs';
 import { GuideScrollContainer } from './GuideScrollContainer';
 import { GuideWall, CHANNEL_COL_PX, type GuideProgrammeRef } from './GuideWall';
 import { GuideChannelList } from './GuideChannelList';
-import { utcToPx, windowSpanPx } from './guide-time';
+import { PX_PER_MINUTE, utcToPx, windowSpanPx } from './guide-time';
 import { serverNowMs } from '../../shared/time/server-clock';
 import { consumeGuideSessionSnapshot, GUIDE_WALL_SESSION_KEY, saveGuideSessionSnapshot } from './guide-session-state';
 import { usePlayAction } from '../playback/use-play-action';
 import { useSession } from '../../app/session-provider';
 import { useAuthAction } from '../../app/action-coordinator';
 import { useFavoriteChannelIds, useFavoriteState, useFavoriteToggleMutation } from '../favorites/use-favorites';
+import { fetchFavoriteChannels } from '../favorites/favorites-api';
+import { publicFetch } from '../../shared/fetch';
 import { queryKeys } from '../../shared/query/keys';
 import { useAppToast } from '../../shared/ui/toast';
 import { ProgrammeDetailPanel, type ProgrammeStatus } from '../shared-programme/ProgrammeDetailPanel';
@@ -63,6 +65,14 @@ import { ProgrammeDetailPanel, type ProgrammeStatus } from '../shared-programme/
  */
 
 const PAGE_SIZES = [20, 30, 50] as const;
+interface GuideDirectoryChannel {
+  readonly id: string;
+  readonly title: string;
+  readonly group: string | null;
+}
+
+const TIMELINE_STEP_PX = 120 * PX_PER_MINUTE;
+const channelNameOrder = new Intl.Collator('zh-CN', { numeric: true });
 const VIEWS = ['wall', 'list'] as const;
 
 interface GuideUrlState {
@@ -172,14 +182,6 @@ export function GuidePage(): ReactNode {
   const lastScrollLeftRef = useRef(0);
   const queryClient = useQueryClient();
 
-  const resource = useGuideWindow({
-    date: url.date,
-    fromMs: url.fromMs,
-    toMs: url.toMs,
-    page: url.channelPage,
-    pageSize: url.pageSize,
-  });
-
   // 收藏频道(T022 最小接线):身份未定(null)时无乐观写/无失效目标;
   // 仅在已选档的 onFavorite 内 mutate —— 游客/未选档不产生任何 /me 请求(ui.md §1.5)
   const activeProfileId = session.session?.activeProfile?.id ?? null;
@@ -207,12 +209,90 @@ export function GuidePage(): ReactNode {
     [searchParams, setSearchParams],
   );
 
-  const data = resource.data;
-
-  // 409 GUIDE_DATE_EXPIRED:回今天(allowedDates 首日)、清窗口、提示日期已更新;旧响应已被 hook 丢弃
   const [expiredNotice, setExpiredNotice] = useState(false);
-  const /** 显示与筛选抽屉(视图/每页频道数/频道分页收拢于此;参照参考页筛选抽屉) */
-    [filterOpen, setFilterOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [channelSearch, setChannelSearch] = useState('');
+  const [channelGroup, setChannelGroup] = useState<string | null>(null);
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
+  const [sortByName, setSortByName] = useState(false);
+  const [channelToLocate, setChannelToLocate] = useState<string | null>(null);
+  const filterFavorites = favoriteOnly && activeProfileId !== null;
+  const customChannels = channelGroup !== null || filterFavorites || sortByName;
+  const directory = useAppQuery({
+    domain: 'public',
+    queryKey: queryKeys.public.guideChannels(),
+    queryFn: ({ signal }) => publicFetch<{ channels: GuideDirectoryChannel[] }>('/public/guide/channels', { signal }),
+    enabled: filterOpen || customChannels,
+    staleTime: EPG_QUERY_STALE_TIME_MS,
+  });
+  const guideFavorites = useAppQuery({
+    domain: 'profile',
+    queryKey: [...queryKeys.profile(activeProfileId ?? '').favorites(), 'guide'],
+    enabled: filterFavorites,
+    queryFn: async ({ signal }) => {
+      const ids = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await fetchFavoriteChannels({ cursor, limit: 100, signal });
+        for (const item of page.items) ids.add(item.media.id);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor !== undefined);
+      return ids;
+    },
+  });
+  const directoryChannels = directory.data?.channels;
+  const selectedChannels = useMemo(() => {
+    if (directoryChannels === undefined || (filterFavorites && guideFavorites.data === undefined)) return undefined;
+    const rows = directoryChannels.filter((channel) =>
+      (channelGroup === null || (channel.group ?? '其他') === channelGroup) &&
+      (!filterFavorites || guideFavorites.data?.has(channel.id)));
+    if (sortByName) rows.sort((left, right) => channelNameOrder.compare(left.title, right.title));
+    return rows;
+  }, [directoryChannels, channelGroup, filterFavorites, guideFavorites.data, sortByName]);
+  const groups = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const channel of directoryChannels ?? []) {
+      const group = channel.group ?? '其他';
+      counts.set(group, (counts.get(group) ?? 0) + 1);
+    }
+    return [...counts].sort(([left], [right]) => channelNameOrder.compare(left, right));
+  }, [directoryChannels]);
+
+  const searchTerm = channelSearch.trim().toLocaleLowerCase();
+  const channelMatches = searchTerm === '' ? [] : (selectedChannels ?? []).flatMap((channel, index) =>
+    channel.title.toLocaleLowerCase().includes(searchTerm) ? [{ channel, index }] : []);
+
+  const channelIds = customChannels && selectedChannels !== undefined
+    ? selectedChannels.slice((url.channelPage - 1) * url.pageSize, url.channelPage * url.pageSize)
+        .map((channel) => channel.id).join(',')
+    : undefined;
+  const resource = useGuideWindow({
+    date: url.date,
+    fromMs: url.fromMs,
+    toMs: url.toMs,
+    page: url.channelPage,
+    pageSize: url.pageSize,
+    channelIds,
+  });
+  const data = resource.data;
+  const totalChannels = (customChannels ? selectedChannels?.length : data?.totalChannels) ?? 0;
+
+  useEffect(() => {
+    if (filterOpen || channelToLocate === null || data === null || data.page !== url.channelPage ||
+        !data.channels.some((channel) => channel.media.id === channelToLocate)) return;
+    const container = scrollRef.current;
+    const row = Array.from(container?.querySelectorAll<HTMLElement>('[data-guide-channel]') ?? [])
+      .find((element) => element.dataset.guideChannel === channelToLocate);
+    if (container === null || row === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const stickyHeader = container.querySelector<HTMLElement>('[data-guide-time-ruler]');
+      container.scrollTop += row.getBoundingClientRect().top - container.getBoundingClientRect().top - (stickyHeader?.offsetHeight ?? 0);
+      row.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      setChannelToLocate(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [channelToLocate, data, filterOpen, url.channelPage, url.view]);
+
   useEffect(() => {
     if (!resource.dateExpired) {
       return;
@@ -252,18 +332,18 @@ export function GuidePage(): ReactNode {
   const prevDate = dayIndex > 0 ? data?.allowedDates[dayIndex - 1] : undefined;
   /** 前一日窗口(头部段):与预取同键 */
   const prevDayResource = useQuery({
-    queryKey: queryKeys.public.guide({ date: prevDate, page: url.channelPage, pageSize: url.pageSize }),
+    queryKey: queryKeys.public.guide({ date: prevDate, page: url.channelPage, pageSize: url.pageSize, channelIds }),
     queryFn: ({ signal }) =>
-      fetchGuideWindow({ date: prevDate ?? '', page: url.channelPage, pageSize: url.pageSize }, signal),
+      fetchGuideWindow({ date: prevDate ?? '', page: url.channelPage, pageSize: url.pageSize, channelIds }, signal),
     enabled: prevDate !== undefined && prevDate !== '',
     staleTime: EPG_QUERY_STALE_TIME_MS,
   });
 
   /** 次日窗口(尾巴段):与预取同键,通常直接命中缓存 */
   const nextDayResource = useQuery({
-    queryKey: queryKeys.public.guide({ date: nextDate, page: url.channelPage, pageSize: url.pageSize }),
+    queryKey: queryKeys.public.guide({ date: nextDate, page: url.channelPage, pageSize: url.pageSize, channelIds }),
     queryFn: ({ signal }) =>
-      fetchGuideWindow({ date: nextDate ?? '', page: url.channelPage, pageSize: url.pageSize }, signal),
+      fetchGuideWindow({ date: nextDate ?? '', page: url.channelPage, pageSize: url.pageSize, channelIds }, signal),
     enabled: nextDate !== undefined && nextDate !== '',
     staleTime: EPG_QUERY_STALE_TIME_MS,
   });
@@ -381,14 +461,14 @@ export function GuidePage(): ReactNode {
       (value): value is string => typeof value === 'string' && value !== '',
     );
     for (const date of neighbours) {
-      const query = { date, page: url.channelPage, pageSize: url.pageSize };
+      const query = { date, page: url.channelPage, pageSize: url.pageSize, channelIds };
       void queryClient.prefetchQuery({
         queryKey: queryKeys.public.guide(query),
         queryFn: ({ signal }) => fetchGuideWindow(query, signal),
         staleTime: EPG_QUERY_STALE_TIME_MS,
       });
     }
-  }, [data, url.channelPage, url.pageSize, queryClient]);
+  }, [data, url.channelPage, url.pageSize, channelIds, queryClient]);
 
 
 
@@ -482,6 +562,29 @@ export function GuidePage(): ReactNode {
   }, [autoPosition, updateParams]);
 
 
+  const moveTimeline = (direction: -1 | 1): void => {
+    const container = scrollRef.current;
+    if (container !== null) {
+      container.scrollLeft += direction * TIMELINE_STEP_PX;
+    }
+  };
+
+  const resetChannelPage = (): void => {
+    if (url.channelPage !== 1) updateParams((params) => params.delete('channelPage'), false);
+  };
+
+  const locateChannel = (index: number, id: string): void => {
+    const page = Math.floor(index / url.pageSize) + 1;
+    if (page !== url.channelPage) {
+      updateParams((params) => {
+        if (page === 1) params.delete('channelPage');
+        else params.set('channelPage', String(page));
+      }, false);
+    }
+    setChannelToLocate(id);
+    setFilterOpen(false);
+  };
+
   const changePage = useCallback(
     (delta: 1 | -1): void => {
       updateParams((params) => {
@@ -559,8 +662,8 @@ export function GuidePage(): ReactNode {
   );
 
   const channelRangeStart = (url.channelPage - 1) * url.pageSize + 1;
-  const channelRangeEnd = data !== null ? Math.min(url.channelPage * url.pageSize, data.totalChannels) : url.channelPage * url.pageSize;
-  const hasMoreChannels = data === null || url.channelPage * url.pageSize < data.totalChannels;
+  const channelRangeEnd = data !== null ? Math.min(url.channelPage * url.pageSize, totalChannels) : url.channelPage * url.pageSize;
+  const hasMoreChannels = data === null || url.channelPage * url.pageSize < totalChannels;
   const selectedDate = url.date ?? data?.allowedDates[0];
   const windowLabel =
     data !== null
@@ -613,7 +716,7 @@ export function GuidePage(): ReactNode {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-surface shadow-xs">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-3 py-2">
         <h1 className="sr-only">节目单</h1>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-full sm:basis-48">
           {data !== null ? (
             <GuideDateTabs
               allowedDates={data.allowedDates}
@@ -627,30 +730,34 @@ export function GuidePage(): ReactNode {
             </span>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-x-1.5">
-          {url.view === 'list' ? (
-            <Button size="sm" variant="outline" onPress={goNow}>
-              回到现在
+        <div className="flex max-w-full flex-wrap items-center gap-1.5">
+          {url.view === 'wall' ? (
+            <Button size="sm" variant="ghost" isIconOnly aria-label="前两小时" isDisabled={data === null} onPress={() => moveTimeline(-1)}>
+              <ChevronLeft aria-hidden="true" className="size-4" />
             </Button>
           ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          isIconOnly
-          aria-label="显示与筛选"
-          data-testid="guide-filter-button"
-          onPress={() => {
-            setFilterOpen(true);
-          }}
-        >
-          <SlidersHorizontal aria-hidden="true" className="size-4" />
-        </Button>
+          <Button size="sm" variant="secondary" onPress={goNow} aria-label={url.view === 'wall' ? '回到当前时间' : undefined}>
+            回到现在
+          </Button>
+          {url.view === 'wall' ? (
+            <Button size="sm" variant="ghost" isIconOnly aria-label="后两小时" isDisabled={data === null} onPress={() => moveTimeline(1)}>
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Button>
+          ) : null}
+          <Button size="sm" variant={customChannels ? 'secondary' : 'ghost'} aria-label="显示与筛选"
+            data-testid="guide-filter-button" onPress={() => setFilterOpen(true)}>
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            <span className="max-w-32 truncate sm:max-w-56">{[channelGroup, filterFavorites ? '仅收藏' : null, sortByName ? '名称排序' : null].filter(Boolean).join(' · ') || '筛选'}</span>
+            {customChannels && selectedChannels !== undefined ? <span className="text-muted">{totalChannels} 个频道</span> : null}
+          </Button>
         </div>
         </header>
 
         {/* 节目墙(同一 GuideWindow 响应);详情为右侧抽屉(portal,不影响排版) */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {resource.isLoading ? (
+          {customChannels && selectedChannels === undefined && (directory.isError || guideFavorites.isError) ? (
+            <p role="status" className="p-6 text-center text-sm text-muted">筛选加载失败，请打开筛选面板重试</p>
+          ) : resource.isLoading || (customChannels && selectedChannels === undefined) ? (
             <div role="status" className="flex flex-col gap-3 py-8">
               <p className="text-center text-sm text-muted">正在加载节目单…</p>
               <div className="flex flex-col gap-2" aria-hidden="true">
@@ -662,6 +769,8 @@ export function GuidePage(): ReactNode {
                 ))}
               </div>
             </div>
+          ) : customChannels && selectedChannels?.length === 0 ? (
+            <p role="status" className="p-6 text-center text-sm text-muted">没有符合条件的频道</p>
           ) : data !== null ? (
             <GuideScrollContainer
               ariaLabel="节目墙"
@@ -722,6 +831,61 @@ export function GuidePage(): ReactNode {
             </Drawer.Header>
             <Drawer.Body>
               <div className="flex flex-col gap-5">
+                <SearchField value={channelSearch} onChange={setChannelSearch}>
+                  <Label>搜频道</Label>
+                  <SearchField.Group>
+                    <SearchField.SearchIcon />
+                    <SearchField.Input placeholder="输入频道名称" />
+                    <SearchField.ClearButton />
+                  </SearchField.Group>
+                </SearchField>
+                {directory.isError || (filterFavorites && guideFavorites.isError) ? (
+                  <RetryableAlert title="频道列表加载失败" onRetry={() => {
+                    void directory.refetch();
+                    if (filterFavorites) void guideFavorites.refetch();
+                  }} />
+                ) : null}
+                {searchTerm !== '' && selectedChannels !== undefined ? (
+                  <div className="max-h-48 overflow-y-auto">
+                    {channelMatches.length > 0 ? channelMatches.map(({ channel, index }) => (
+                      <Button key={channel.id} variant="ghost" className="w-full justify-start" onPress={() => locateChannel(index, channel.id)}>
+                        {channel.title}
+                      </Button>
+                    )) : <p className="text-sm text-muted">未找到频道</p>}
+                  </div>
+                ) : null}
+                {directory.isFetching && directory.data === undefined ? (
+                  <p role="status" className="text-sm text-muted">正在加载频道列表…</p>
+                ) : null}
+                {activeProfileId !== null ? (
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={filterFavorites} onChange={(event) => {
+                      setFavoriteOnly(event.currentTarget.checked);
+                      resetChannelPage();
+                    }} />
+                    仅收藏
+                  </label>
+                ) : null}
+                <label className="flex flex-col gap-1.5 text-sm">
+                  频道分类
+                  <select className="rounded-lg border border-border bg-surface px-2 py-2" value={channelGroup ?? ''} onChange={(event) => {
+                    setChannelGroup(event.currentTarget.value || null);
+                    resetChannelPage();
+                  }}>
+                    <option value="">全部分类</option>
+                    {groups.map(([group, count]) => <option key={group} value={group}>{group}（{count}）</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm">
+                  频道排序
+                  <select className="rounded-lg border border-border bg-surface px-2 py-2" value={sortByName ? 'name' : 'default'} onChange={(event) => {
+                    setSortByName(event.currentTarget.value === 'name');
+                    resetChannelPage();
+                  }}>
+                    <option value="default">默认顺序</option>
+                    <option value="name">按名称（数字自然顺序）</option>
+                  </select>
+                </label>
                 {/* T014:视图 Select(view 写/删 URL 参数)。
                     外层说明文字用 <span>:触发器是按钮,label 包裹会二次触发按压。 */}
                 <div className="flex flex-col gap-1.5">
@@ -793,7 +957,7 @@ export function GuidePage(): ReactNode {
                     </Select.Popover>
                   </Select>
                 </div>
-                {data !== null && data.totalChannels > url.pageSize ? (
+                {data !== null && totalChannels > url.pageSize ? (
                   <div className="flex flex-col gap-1.5">
                     <span className="text-sm text-muted">频道分页</span>
                     <div className="flex items-center gap-1">
@@ -812,7 +976,7 @@ export function GuidePage(): ReactNode {
                         ‹ 上一页
                       </Button>
                       <span className="hmp-tabular-nums text-xs text-muted">
-                        {`频道 ${channelRangeStart}–${channelRangeEnd},共 ${data.totalChannels}`}
+                        {`频道 ${channelRangeStart}–${channelRangeEnd},共 ${totalChannels}`}
                       </span>
                       <Button
                         size="sm"

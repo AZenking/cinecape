@@ -278,7 +278,7 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
 
     // 初始无未保存提示,保存不可用
     expect(screen.queryByTestId('epg-priorities-dirty')).not.toBeInTheDocument();
-    expect(screen.getByTestId('epg-priorities-save')).toBeDisabled();
+    expect(screen.queryByTestId('epg-priorities-save')).not.toBeInTheDocument();
   });
 
   it('上移/下移草稿:边界禁用,未保存提示出现且零 PUT;取消丢弃草稿回服务端现序', async () => {
@@ -302,7 +302,7 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
     await user.click(screen.getByTestId('epg-priorities-cancel'));
     expect(rowIds()).toEqual(['src_epg_a', 'src_epg_c', 'src_epg_b']);
     expect(screen.queryByTestId('epg-priorities-dirty')).not.toBeInTheDocument();
-    expect(screen.getByTestId('epg-priorities-save')).toBeDisabled();
+    expect(screen.queryByTestId('epg-priorities-save')).not.toBeInTheDocument();
 
     // 草稿期间零写入
     expect(calls('PUT', '/api/settings/sources/epg-priorities')).toHaveLength(0);
@@ -339,7 +339,7 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
       expect(screen.getByTestId('epg-priorities-status')).toHaveTextContent('已保存 3 个');
     });
     expect(screen.queryByTestId('epg-priorities-dirty')).not.toBeInTheDocument();
-    expect(screen.getByTestId('epg-priorities-save')).toBeDisabled();
+    expect(screen.queryByTestId('epg-priorities-save')).not.toBeInTheDocument();
   });
 
   it('失败呈现稳定语义:PUT 400/403 各出稳定文案,草稿保留可重试', async () => {

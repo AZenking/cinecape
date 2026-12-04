@@ -5,11 +5,7 @@
  * - session restoring = 轻量恢复状态(不遮挡公共区);
  * - 游客 = 登录按钮(经 useAuthAction 打开统一受控弹层);
  * - 登录未选档 = 账号 + 「选择 Profile」入口(bootstrapRequired 时先首建);
- * - 已选档 = 账号 + 头像/名称菜单(我的档案 / 切档 / 设置 / 退出);
- *   「我的档案」为 /settings/profile 的唯一导航入口(该页不再进设置侧栏);
- * - 「设置」入口:主档案直达 /settings/account;普通成员在个人偏好可用时直达
- *   /settings/playback,个人偏好暂未生效(feature-flags.PERSONAL_PREFS_ENABLED)
- *   时普通成员没有可用的设置页 —— 隐藏「设置」,保留「我的档案」。
+ * - 已选档 = 头像菜单(切档 / 设置 / 退出);档案详情入口在设置侧栏顶部。
  *   隐藏入口不替代 API 校验(FR-005/US7;/settings 路由权限最终由服务端 API 校验)。
  */
 import type { ReactNode } from 'react';
@@ -75,12 +71,10 @@ export function IdentityMenu(): ReactNode {
         <Dropdown.Menu
           aria-label="身份菜单"
           onAction={(key) => {
-            if (key === 'profile') {
-              auth.startSettings('/settings/profile');
-            } else if (key === 'switch') {
+            if (key === 'switch') {
               auth.startProfileSelection();
             } else if (key === 'settings') {
-              auth.startSettings(profile.isMain ? '/settings/account' : '/settings/playback');
+              auth.startSettings(profile.isMain ? '/settings/account' : PERSONAL_PREFS_ENABLED ? '/settings/playback' : '/settings/profile');
             } else if (key === 'logout') {
               void logout();
             }
@@ -89,9 +83,7 @@ export function IdentityMenu(): ReactNode {
           <Dropdown.Item id="account" isDisabled>
             {session.account.username}
           </Dropdown.Item>
-          <Dropdown.Item id="profile">我的档案</Dropdown.Item>
-          {/* 普通成员在个人偏好隐藏后没有可用设置页,不展示空入口 */}
-          {profile.isMain || PERSONAL_PREFS_ENABLED ? <Dropdown.Item id="settings">设置</Dropdown.Item> : null}
+          <Dropdown.Item id="settings">设置</Dropdown.Item>
           <Dropdown.Item id="switch">切换 Profile</Dropdown.Item>
           <Dropdown.Item id="logout">退出登录</Dropdown.Item>
         </Dropdown.Menu>

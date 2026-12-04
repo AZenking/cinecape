@@ -11,7 +11,7 @@
  * - 账号与安全组 (system_admin): account(账号信息)
  * - 导出 getVisibleSettingsGroups(isMainProfile) 供 SettingsLayout 动态渲染
  * - profile(我的档案) 仅注册路由与元数据,不进侧栏导航(inNav=false):
- *   入口收敛到顶栏身份菜单(头像 → 我的档案),档案信息查看走同一入口。
+ *   入口在设置侧栏顶部的档案卡片。
  */
 import { useLocation } from 'react-router';
 import type { ComponentType } from 'react';
@@ -122,7 +122,7 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     scopeLabel: '仅当前 Profile',
     description: '个人档案与基础信息',
     component: SettingsProfilePage,
-    // 入口在顶栏身份菜单(头像 → 我的档案),不再占用侧栏导航位
+    // 档案卡片在侧栏顶部分开呈现
     inNav: false,
   },
 
@@ -244,7 +244,7 @@ export interface NavGroupVisibilityInput {
  * 依据当前 Profile 角色计算可见设置分组 (013 US1 / T010):
  * - isMainProfile === false: 仅返回个人偏好分组 (包含 playback, appearance)
  * - isMainProfile === true: 返回个人、家庭管理、账号与安全全部分组
- * - inNav === false 的模块(如 profile 我的档案)不进侧栏导航,入口在顶栏身份菜单
+ * - inNav === false 的模块(如 profile 我的档案)不进侧栏导航,由侧栏顶部档案卡片进入
  */
 export function getVisibleSettingsGroups(
   input: boolean | NavGroupVisibilityInput,

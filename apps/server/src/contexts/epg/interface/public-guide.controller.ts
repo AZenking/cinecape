@@ -9,7 +9,7 @@ import { RateLimitGuard } from '@platform/http-common/rate-limit/rate-limit.guar
 import { StrictQueryPipe } from '@platform/http-common/strict-input/strict-pipes';
 import { PublicContextService } from '@platform/http-common/public-context/public-context.service';
 import { toIso } from '@platform/time/dayjs';
-import { liveNowMs } from '@contexts/live-tv';
+import { liveNowMs, loadLiveChannelWindows } from '@contexts/live-tv';
 import { allowedGuideDates, guideDateString, guideDayWindowMs, todayCalendarDateOf } from '@contexts/epg/domain/guide-calendar';
 import { GuideProblemError } from '@contexts/epg/domain/guide-problems';
 import { loadGuideWindow } from '@contexts/epg/application/guide-window.service';
@@ -43,6 +43,8 @@ const guideQuerySchema = z.strictObject({
   to: z.string().datetime({ offset: false }).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  channelIds: z.string().max(4000).transform((value) => value === '' ? [] : value.split(','))
+    .pipe(z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,79}$/)).max(50)).optional(),
 });
 
 /** 未初始化家庭的默认展示值窗口(UTC;空频道,与 live 公共端点同口径) */
@@ -79,6 +81,19 @@ export class PublicGuideController {
    * 落在该日真实边界内、to>from(跨日 422 GUIDE_WINDOW_TOO_LARGE,倒置 400;
    * 跨度上限即该日真实日长,普通日 24 小时);默认窗口 = 该日完整 24 小时(真实日界,全天展示)。
    */
+  @Get('guide/channels')
+  @RateLimit('guide')
+  channels() {
+    const scope = this.publicContext.requireScope();
+    if (!scope.initialized) {
+      return { channels: [] };
+    }
+    const channels = loadLiveChannelWindows(scope.household.householdId, liveNowMs(), { includeProgrammes: false });
+    return {
+      channels: channels.map(({ mediaId, title, mainGroupLabel }) => ({ id: mediaId, title, group: mainGroupLabel })),
+    };
+  }
+
   @Get('guide')
   @RateLimit('guide')
   guide(@Query(new StrictQueryPipe(guideQuerySchema)) query: z.infer<typeof guideQuerySchema>): GuideWindowDto {
@@ -110,6 +125,7 @@ export class PublicGuideController {
         toMs,
         page: query.page,
         pageSize: query.pageSize,
+        channelIds: query.channelIds,
       });
     } catch (error) {
       // T023 治理裁决(ADR-0014 修正案)唯一翻译点:domain 抛纯 GuideProblemError

@@ -194,6 +194,20 @@ describe('GET /public/guide 匿名契约(T108 · 规模夹具)', () => {
     }
   });
 
+  it('频道目录覆盖全部可用频道，按指定 ID 与顺序加载节目', async () => {
+    const directory = await request(http()).get('/api/public/guide/channels').expect(200);
+    const channels = directory.body.channels as Array<{ id: string; title: string; group: string | null }>;
+    expect(channels).toHaveLength(199);
+    expect(Object.keys(channels[0] ?? {}).sort()).toEqual(['group', 'id', 'title']);
+
+    const ids = [channels.at(-1)!.id, channels[0]!.id];
+    const response = await getGuide(`?channelIds=${ids.join(',')}`).expect(200);
+    expect((response.body as GuideWindowDto).channels.map((entry) => entry.media.id)).toEqual(ids);
+
+    const empty = await getGuide('?channelIds=').expect(200);
+    expect((empty.body as GuideWindowDto).channels).toEqual([]);
+  });
+
   it('显式 6 小时窗口(pageSize=50)正常返回;每频道节目按起止排序', async () => {
     const res = await getGuide('?date=2026-11-05&from=2026-11-04T16:00:00.000Z&to=2026-11-04T22:00:00.000Z&page=1&pageSize=50');
     expect(res.status).toBe(200);

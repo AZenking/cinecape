@@ -30,7 +30,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button, Card, Chip, Disclosure, ProgressBar, Switch } from '@heroui/react';
+import { Button, Card, Chip, Disclosure, EmptyState, ProgressBar, Switch, Table } from '@heroui/react';
 import type { Vod } from '@hmp/shared';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
@@ -332,6 +332,258 @@ export function SettingsSourcesPage({
       });
   };
 
+  const renderSource = (source: SettingsSourceDto): ReactNode => {
+    const job = source.lastJobId !== null ? (jobs[source.lastJobId] ?? null) : null;
+    /** 同源活动任务(服务端互斥):同步中禁用入口,避免重复点击得到 409 */
+    const jobActive =
+      job !== null && (job.status === 'queued' || job.status === 'running' || job.status === 'awaiting_confirmation');
+    const testResult = testResults[source.id] ?? null;
+    const info = (
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium text-foreground">
+            {source.name}
+          </span>
+          {/* IPTV 专属视图单类型,kind 徽标冗余;混合视图(NAS/点播/全量)保留 */}
+          {!isIptvScopedView ? (
+            <Chip size="sm" variant="soft" color="default" className="text-xs font-medium uppercase">
+              {source.kind}
+            </Chip>
+          ) : null}
+          {source.kind === 'vod' && source.capabilities !== undefined ? (
+            <Chip
+              size="sm"
+              variant="soft"
+              color="default"
+              className="text-xs"
+              data-testid={`source-capabilities-${source.id}`}
+            >
+              {formatVodCapabilities(source.capabilities)}
+            </Chip>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span className="truncate max-w-[320px]">{source.locationLabel}</span>
+          <span>·</span>
+          <span>
+            {source.lastSuccessAt !== null
+              ? `上次导入 ${formatDateTimeInZone(source.lastSuccessAt, timezone)}`
+              : '尚无成功导入'}
+          </span>
+        </div>
+      </div>
+    );
+    const actions = (
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {source.kind === 'vod' ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => runTest(source)}
+            data-testid={`source-test-${source.id}`}
+          >
+            测试
+          </Button>
+        ) : null}
+        {source.kind !== 'vod' ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => runImport(source)}
+            isDisabled={!source.enabled || jobActive}
+            className={isIptvScopedView ? 'text-foreground' : undefined}
+            data-testid={`source-import-${source.id}`}
+          >
+            {isIptvScopedView ? '立即同步' : '手动导入'}
+          </Button>
+        ) : null}
+        {!hideViewContent && (source.kind === 'vod' || (source.kind !== 'epg' && source.lastSuccessAt !== null)) ? (
+          <Link
+            to={source.kind === 'iptv' ? '/live/channels' : '/vod'}
+            className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            data-testid={`source-view-${source.id}`}
+          >
+            查看内容
+          </Link>
+        ) : null}
+        {source.kind === 'iptv' || source.kind === 'epg' ? (
+          <SourceRawViewerButton
+            sourceId={source.id}
+            sourceName={source.name}
+            sourceKind={source.kind}
+          />
+        ) : null}
+        {source.kind === 'iptv' || source.kind === 'epg' ? (
+          <ArchiveSourceButton
+            sourceId={source.id}
+            sourceName={source.name}
+            sourceVersion={source.version}
+            sourceKind={source.kind}
+          />
+        ) : null}
+        <div className="ml-1 flex items-center">
+          {/* 启停状态经开关旁文字标签表达(可读;不用整卡透明度弱化) */}
+          <Switch
+            isSelected={source.enabled}
+            onChange={() => toggleSource(source)}
+            aria-label={`${source.enabled ? '停用' : '启用'} ${source.name}`}
+          >
+            <Switch.Content data-testid={`source-toggle-${source.id}`}>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <span className="select-none text-xs text-muted">
+                {source.enabled ? '已启用' : '已停用'}
+              </span>
+            </Switch.Content>
+          </Switch>
+        </div>
+      </div>
+    );
+    const details = (
+      <>
+        {testResult !== null ? (
+          <div
+            className="flex flex-col gap-1 rounded-xl bg-surface-secondary/40 p-3 text-sm text-muted"
+            data-testid={`source-test-result-${source.id}`}
+          >
+            <span>
+              测试结果:{testResult.reachable ? '可达' : '不可达'} · {testResult.compatible ? '格式兼容' : '格式不兼容'}
+              {testResult.reason !== null ? ` · 原因:${VOD_TEST_REASON_LABELS[testResult.reason]}` : ''}
+            </span>
+            <span>能力:{formatVodCapabilities(testResult.capabilities)}</span>
+          </div>
+        ) : null}
+
+        {job !== null && job.status === 'awaiting_confirmation' ? (
+          <div
+            className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
+            data-testid={`source-job-${source.id}`}
+          >
+            <div className="flex flex-col gap-0.5 text-sm">
+              <span className="font-medium text-warning">
+                待确认快照 (awaiting_confirmation)
+              </span>
+              <span className="text-muted">
+                {job.counts != null
+                  ? `新增 ${job.counts.added} · 更新 ${job.counts.updated} · 缺失 ${job.counts.missing}`
+                  : '就绪'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                onPress={() => settleJob(job, 'confirm')}
+                data-testid={`job-confirm-${job.id}`}
+              >
+                确认发布
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onPress={() => settleJob(job, 'discard')}
+                data-testid={`job-discard-${job.id}`}
+              >
+                丢弃快照
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {job !== null && job.status === 'failed' ? (
+          <div
+            className="flex items-center justify-between rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
+            data-testid={`source-job-${source.id}`}
+          >
+            <span>
+              导入失败:上次成功目录已保留;可重试手动导入,不影响现有内容。
+            </span>
+          </div>
+        ) : null}
+
+        {job !== null && (job.status === 'queued' || job.status === 'running') ? (
+          /* 进行中:服务端不提供百分比 → 不确定进度(绝不臆造百分比);计数仅在
+             服务端已发布真实快照计数时展示 */
+          <div
+            className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
+            data-testid={`source-job-${source.id}`}
+          >
+            <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">
+              <ProgressBar.Track>
+                <ProgressBar.Fill />
+              </ProgressBar.Track>
+            </ProgressBar>
+            <span>
+              正在导入…
+              {job.counts != null
+                ? `（新增 ${job.counts.added} / 更新 ${job.counts.updated} / 缺失 ${job.counts.missing}）`
+                : ''}
+            </span>
+          </div>
+        ) : null}
+
+        {job !== null && job.status === 'succeeded' ? (
+          /* 最新一次导入的计数明细收纳为可展开条目(成功摘要常驻一行,明细按需查看);
+             失败/待确认仍保持常驻可见(上方两个分支) */
+          <div className="border-t border-border/10 pt-2" data-testid={`source-job-${source.id}`}>
+            <Disclosure>
+              <Disclosure.Heading className="text-sm text-muted">
+                <Disclosure.Trigger className="flex items-center gap-2 text-muted">
+                  <span className="inline-block size-1.5 rounded-full bg-success" />
+                  <span>
+                    {job.counts != null ? '上次导入完成,查看计数明细' : '导入发布成功'}
+                  </span>
+                  <Disclosure.Indicator />
+                </Disclosure.Trigger>
+              </Disclosure.Heading>
+              <Disclosure.Content>
+                {job.counts != null ? (
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-sm text-muted sm:grid-cols-3" data-testid={`source-job-counts-${source.id}`}>
+                    <div className="flex justify-between gap-2"><dt>新增</dt><dd className="text-foreground">{job.counts.added}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>更新</dt><dd className="text-foreground">{job.counts.updated}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>缺失</dt><dd className="text-foreground">{job.counts.missing}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>频道</dt><dd className="text-foreground">{job.counts.channels}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>节目</dt><dd className="text-foreground">{job.counts.programmes}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>失败</dt><dd className="text-foreground">{job.counts.failed}</dd></div>
+                  </dl>
+                ) : (
+                  <p className="pt-1 text-sm text-muted">本次发布未返回计数。</p>
+                )}
+              </Disclosure.Content>
+            </Disclosure>
+          </div>
+        ) : null}
+      </>
+    );
+
+    if (isIptvScopedView) {
+      return (
+        <Table.Row key={source.id} id={source.id} data-testid={`source-row-${source.id}`}>
+          <Table.Cell className="align-top">{info}</Table.Cell>
+          <Table.Cell className="min-w-64 align-top">
+            {job !== null ? details : <span className="text-muted">—</span>}
+          </Table.Cell>
+          <Table.Cell className="align-top">{actions}</Table.Cell>
+        </Table.Row>
+      );
+    }
+
+    return (
+      <li key={source.id} data-testid={`source-row-${source.id}`}>
+        <Card variant="default" className="rounded-none border-0 bg-transparent p-0 shadow-none">
+          <Card.Content className="-mx-5 flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-white/[0.02]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              {info}
+              {actions}
+            </div>
+            {details}
+          </Card.Content>
+        </Card>
+      </li>
+    );
+  };
+
   return (
     <section aria-label={`设置 · ${title}`} className="flex flex-1 flex-col gap-6">
       {!hideHeader && (
@@ -405,237 +657,24 @@ export function SettingsSourcesPage({
         </div>
       ) : null}
 
-      {sources !== null ? (
+      {sources !== null && isIptvScopedView ? (
+        <Table data-testid="source-list">
+          <Table.ScrollContainer>
+            <Table.Content aria-label="直播来源" className="min-w-[720px]">
+              <Table.Header>
+                <Table.Column isRowHeader>来源</Table.Column>
+                <Table.Column>同步状态</Table.Column>
+                <Table.Column className="text-right">操作</Table.Column>
+              </Table.Header>
+              <Table.Body renderEmptyState={() => <EmptyState>暂无直播来源</EmptyState>}>
+                {sources.map(renderSource)}
+              </Table.Body>
+            </Table.Content>
+          </Table.ScrollContainer>
+        </Table>
+      ) : sources !== null ? (
         <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="source-list">
-          {sources.map((source) => {
-            const job = source.lastJobId !== null ? (jobs[source.lastJobId] ?? null) : null;
-            /** 同源活动任务(服务端互斥):同步中禁用入口,避免重复点击得到 409 */
-            const jobActive =
-              job !== null && (job.status === 'queued' || job.status === 'running' || job.status === 'awaiting_confirmation');
-            const testResult = testResults[source.id] ?? null;
-            return (
-              <li key={source.id} data-testid={`source-row-${source.id}`}>
-                <Card variant="default" className="rounded-none border-0 bg-transparent p-0 shadow-none">
-                  <Card.Content className="-mx-5 flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-white/[0.02]">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 flex-col gap-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {source.name}
-                          </span>
-                          {/* IPTV 专属视图单类型,kind 徽标冗余;混合视图(NAS/点播/全量)保留 */}
-                          {!isIptvScopedView ? (
-                            <Chip size="sm" variant="soft" color="default" className="text-xs font-medium uppercase">
-                              {source.kind}
-                            </Chip>
-                          ) : null}
-                          {source.kind === 'vod' && source.capabilities !== undefined ? (
-                            <Chip
-                              size="sm"
-                              variant="soft"
-                              color="default"
-                              className="text-xs"
-                              data-testid={`source-capabilities-${source.id}`}
-                            >
-                              {formatVodCapabilities(source.capabilities)}
-                            </Chip>
-                          ) : null}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-                          <span className="truncate max-w-[320px]">{source.locationLabel}</span>
-                          <span>·</span>
-                          <span>
-                            {source.lastSuccessAt !== null
-                              ? `上次导入 ${formatDateTimeInZone(source.lastSuccessAt, timezone)}`
-                              : '尚无成功导入'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                        {source.kind === 'vod' ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onPress={() => runTest(source)}
-                            data-testid={`source-test-${source.id}`}
-                          >
-                            测试
-                          </Button>
-                        ) : null}
-                        {source.kind !== 'vod' ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onPress={() => runImport(source)}
-                            isDisabled={!source.enabled || jobActive}
-                            className={isIptvScopedView ? 'text-foreground' : undefined}
-                            data-testid={`source-import-${source.id}`}
-                          >
-                            {isIptvScopedView ? '立即同步' : '手动导入'}
-                          </Button>
-                        ) : null}
-                        {!hideViewContent && (source.kind === 'vod' || (source.kind !== 'epg' && source.lastSuccessAt !== null)) ? (
-                          <Link
-                            to={source.kind === 'iptv' ? '/live/channels' : '/vod'}
-                            className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                            data-testid={`source-view-${source.id}`}
-                          >
-                            查看内容
-                          </Link>
-                        ) : null}
-                        {source.kind === 'iptv' || source.kind === 'epg' ? (
-                          <SourceRawViewerButton
-                            sourceId={source.id}
-                            sourceName={source.name}
-                            sourceKind={source.kind}
-                          />
-                        ) : null}
-                        {source.kind === 'iptv' || source.kind === 'epg' ? (
-                          <ArchiveSourceButton
-                            sourceId={source.id}
-                            sourceName={source.name}
-                            sourceVersion={source.version}
-                            sourceKind={source.kind}
-                          />
-                        ) : null}
-                        <div className="ml-1 flex items-center">
-                          {/* 启停状态经开关旁文字标签表达(可读;不用整卡透明度弱化) */}
-                          <Switch
-                            isSelected={source.enabled}
-                            onChange={() => toggleSource(source)}
-                            aria-label={`${source.enabled ? '停用' : '启用'} ${source.name}`}
-                          >
-                            <Switch.Content data-testid={`source-toggle-${source.id}`}>
-                              <Switch.Control>
-                                <Switch.Thumb />
-                              </Switch.Control>
-                              <span className="select-none text-xs text-muted">
-                                {source.enabled ? '已启用' : '已停用'}
-                              </span>
-                            </Switch.Content>
-                          </Switch>
-                        </div>
-                      </div>
-                    </div>
-
-                    {testResult !== null ? (
-                      <div
-                        className="flex flex-col gap-1 rounded-xl bg-surface-secondary/40 p-3 text-sm text-muted"
-                        data-testid={`source-test-result-${source.id}`}
-                      >
-                        <span>
-                          测试结果:{testResult.reachable ? '可达' : '不可达'} · {testResult.compatible ? '格式兼容' : '格式不兼容'}
-                          {testResult.reason !== null ? ` · 原因:${VOD_TEST_REASON_LABELS[testResult.reason]}` : ''}
-                        </span>
-                        <span>能力:{formatVodCapabilities(testResult.capabilities)}</span>
-                      </div>
-                    ) : null}
-
-                    {job !== null && job.status === 'awaiting_confirmation' ? (
-                      <div
-                        className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
-                        data-testid={`source-job-${source.id}`}
-                      >
-                        <div className="flex flex-col gap-0.5 text-sm">
-                          <span className="font-medium text-warning">
-                            待确认快照 (awaiting_confirmation)
-                          </span>
-                          <span className="text-muted">
-                            {job.counts != null
-                              ? `新增 ${job.counts.added} · 更新 ${job.counts.updated} · 缺失 ${job.counts.missing}`
-                              : '就绪'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onPress={() => settleJob(job, 'confirm')}
-                            data-testid={`job-confirm-${job.id}`}
-                          >
-                            确认发布
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onPress={() => settleJob(job, 'discard')}
-                            data-testid={`job-discard-${job.id}`}
-                          >
-                            丢弃快照
-                          </Button>
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {job !== null && job.status === 'failed' ? (
-                      <div
-                        className="flex items-center justify-between rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
-                        data-testid={`source-job-${source.id}`}
-                      >
-                        <span>
-                          导入失败:上次成功目录已保留;可重试手动导入,不影响现有内容。
-                        </span>
-                      </div>
-                    ) : null}
-
-                    {job !== null && (job.status === 'queued' || job.status === 'running') ? (
-                      /* 进行中:服务端不提供百分比 → 不确定进度(绝不臆造百分比);计数仅在
-                         服务端已发布真实快照计数时展示 */
-                      <div
-                        className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
-                        data-testid={`source-job-${source.id}`}
-                      >
-                        <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">
-                          <ProgressBar.Track>
-                            <ProgressBar.Fill />
-                          </ProgressBar.Track>
-                        </ProgressBar>
-                        <span>
-                          正在导入…
-                          {job.counts != null
-                            ? `（新增 ${job.counts.added} / 更新 ${job.counts.updated} / 缺失 ${job.counts.missing}）`
-                            : ''}
-                        </span>
-                      </div>
-                    ) : null}
-
-                    {job !== null && job.status === 'succeeded' ? (
-                      /* 最新一次导入的计数明细收纳为可展开条目(成功摘要常驻一行,明细按需查看);
-                         失败/待确认仍保持常驻可见(上方两个分支) */
-                      <div className="border-t border-border/10 pt-2" data-testid={`source-job-${source.id}`}>
-                        <Disclosure>
-                          <Disclosure.Heading className="text-sm text-muted">
-                            <Disclosure.Trigger className="flex items-center gap-2 text-muted">
-                              <span className="inline-block size-1.5 rounded-full bg-success" />
-                              <span>
-                                {job.counts != null ? '上次导入完成,查看计数明细' : '导入发布成功'}
-                              </span>
-                              <Disclosure.Indicator />
-                            </Disclosure.Trigger>
-                          </Disclosure.Heading>
-                          <Disclosure.Content>
-                            {job.counts != null ? (
-                              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-sm text-muted sm:grid-cols-3" data-testid={`source-job-counts-${source.id}`}>
-                <div className="flex justify-between gap-2"><dt>新增</dt><dd className="text-foreground">{job.counts.added}</dd></div>
-                <div className="flex justify-between gap-2"><dt>更新</dt><dd className="text-foreground">{job.counts.updated}</dd></div>
-                <div className="flex justify-between gap-2"><dt>缺失</dt><dd className="text-foreground">{job.counts.missing}</dd></div>
-                <div className="flex justify-between gap-2"><dt>频道</dt><dd className="text-foreground">{job.counts.channels}</dd></div>
-                <div className="flex justify-between gap-2"><dt>节目</dt><dd className="text-foreground">{job.counts.programmes}</dd></div>
-                <div className="flex justify-between gap-2"><dt>失败</dt><dd className="text-foreground">{job.counts.failed}</dd></div>
-                              </dl>
-                            ) : (
-                              <p className="pt-1 text-sm text-muted">本次发布未返回计数。</p>
-                            )}
-                          </Disclosure.Content>
-                        </Disclosure>
-                      </div>
-                    ) : null}
-                  </Card.Content>
-                </Card>
-              </li>
-            );
-          })}
+          {sources.map(renderSource)}
         </ul>
       ) : null}
 

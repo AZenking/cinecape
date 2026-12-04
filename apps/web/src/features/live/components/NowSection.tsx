@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ChannelPageDto } from '@hmp/shared';
 import { Button } from '@heroui/react';
-import { ArrowRight } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { ChannelTile, LIVE_TILE_WIDTH_CLASS } from './ChannelTile';
 import { MediaScroller } from './MediaScroller';
 import { SectionFrame } from './SectionFrame';
@@ -10,7 +10,7 @@ import type { LiveResource } from '../hooks/use-live-sections';
 /**
  * 正在直播分区(T067;FR-021 顺序第二区、A-007 排序由服务端承担):
  * - 2026-11-18 呈现调整:标题行 = 绿色直播点 + 「正在直播」+ 频道总数,行尾
- *   「查看全部 →」直达 EPG 节目单墙;
+ *   「完整节目单」直达 EPG 节目单墙;
  * - 横向瓦片行保留左右滑动入口(MediaScroller):1519 宽一屏约 6 张,
  *   超出部分用行内左右箭头翻页,整页不横向溢出;卡片自带当前节目进度条;
  * - 每区独立加载/空/失败状态(SectionFrame)。
@@ -41,17 +41,10 @@ export function NowSection({ resource, onRetry, onViewMore, onOpenProgramme, onR
       skeletonCount={6}
       onRetry={onRetry}
       headerAction={
-        data !== null ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-auto gap-1 px-1 py-0.5 text-xs font-normal text-muted"
-            onPress={onViewMore}
-          >
-            查看全部
-            <ArrowRight aria-hidden="true" className="size-3.5" />
-          </Button>
-        ) : null
+        <Button size="sm" variant="secondary" onPress={onViewMore}>
+          <CalendarDays aria-hidden="true" className="size-4" />
+          完整节目单
+        </Button>
       }
     >
       {items.length > 0 ? (

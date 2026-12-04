@@ -1,6 +1,11 @@
 /**
- * Profile 管理页(T133,US8;FR-036;T025 数据层迁移;013/ADR-0017 演进):
- * - 全部操作弹层化:新增成员/编辑与 PIN/主档案转移均由 HeroUI Modal 承载
+ * Profile 管理页(T133,US8;FR-036;T025 数据层迁移;013/ADR-0017 演进;
+ * 头像栏 + 所选成员详情演进):
+ * - 顶部为共用头像栏(ProfileAvatarBar):选中头像更大并精确居中,点击/键盘切换;
+ *   选中只切换「正在管理的成员」,姓名、主档案与停用标识始终保留;新增成员固定在
+ *   页头,不随选择变化;
+ * - 所选成员详情卡承载原有动作(编辑与 PIN / 转移主档案 / 清除 PIN / 停用成员),
+ *   全部操作仍弹层化:新增成员/编辑与 PIN/主档案转移均由 HeroUI Modal 承载
  *   (组件挂载即开弹层,取消/成功经父层状态卸载;停用/清 PIN 与单次密码确认本就是 Modal);
  * - 档案列表 + 家庭设置经 useAppQuery(settings.profiles 键,合并读取,硬请求 +
  *   isPending 门控 / isError RetryableAlert(formatApiError + 重试)/ 成功出主体);
@@ -27,6 +32,7 @@ import { queryKeys } from '../../shared/query/keys';
 import { formatApiError } from '../../shared/query/error';
 import { privateFetch } from '../../shared/fetch';
 import { AvatarPicker } from '../profiles/avatar-picker';
+import { ProfileAvatarBar } from '../profiles/profile-avatar-bar';
 import { ProfileAvatar, profileAvatarColor } from '../profiles/profile-avatar';
 import { POST_IDENTITY_CHANGE_NOTICE, classifySettingsWriteError } from './shared/access-expiry';
 import type { HouseholdSettings, ProfileSummary } from './shared/settings-api';
@@ -46,6 +52,7 @@ export function SettingsProfilesPage(): ReactNode {
   const { title } = useSettingsPageMeta();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<ProfileSummary | null>(null);
   const [creating, setCreating] = useState(false);
   const [transferring, setTransferring] = useState<{ profiles: ProfileSummary[]; household: HouseholdSettings } | null>(null);
@@ -89,6 +96,11 @@ export function SettingsProfilesPage(): ReactNode {
   };
 
   const profiles = profilesQuery.data?.profiles ?? null;
+  // 选中成员:显式选择优先;未选择或所选已不存在时退回首项(渲染期派生,无副作用)
+  const selectedProfile =
+    profiles === null
+      ? null
+      : (profiles.find((profile) => profile.id === selectedId) ?? profiles[0] ?? null);
 
   return (
     <section aria-label={`设置 · ${title}`} className="flex flex-1 flex-col gap-6">
@@ -117,33 +129,36 @@ export function SettingsProfilesPage(): ReactNode {
       ) : null}
       {profiles !== null ? (
         <>
-          <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="profile-list">
-            {profiles.map((profile) => (
-              <ProfileRow
-                key={profile.id}
-                profile={profile}
-                onEdited={(message) => {
-                  toast.success(message);
-                  // 列表回填由变更的 invalidate(settings.profiles)统一驱动
-                }}
-                onError={refreshAfterMutation}
-                onEdit={() => {
-                  setEditing(profile);
-                }}
-                onTransferMain={() => {
-                  // 转移 CAS 三版本必须来自打开模块时的服务端现值:显式 refetch 取新后入模
-                  void profilesQuery.refetch().then((fresh) => {
-                    if (fresh.data) {
-                      setTransferring({ profiles: fresh.data.profiles, household: fresh.data.household });
-                    }
-                  });
-                }}
-              />
-            ))}
-          </ul>
-          <p className="text-sm text-muted">
-            主档案唯一且须为可用成人并已设 PIN;停用最后一个可用档案、清除主档案 PIN 都会被服务端拒绝。
-          </p>
+          <ProfileAvatarBar
+            profiles={profiles}
+            selectedId={selectedProfile?.id ?? null}
+            onSelect={setSelectedId}
+            ariaLabel="选择要管理的成员"
+          />
+          {selectedProfile !== null ? (
+            <ProfileDetailCard
+              key={selectedProfile.id}
+              profile={selectedProfile}
+              onEdited={(message) => {
+                toast.success(message);
+                // 列表回填由变更的 invalidate(settings.profiles)统一驱动
+              }}
+              onError={refreshAfterMutation}
+              onEdit={() => {
+                setEditing(selectedProfile);
+              }}
+              onTransferMain={() => {
+                // 转移 CAS 三版本必须来自打开模块时的服务端现值:显式 refetch 取新后入模
+                void profilesQuery.refetch().then((fresh) => {
+                  if (fresh.data) {
+                    setTransferring({ profiles: fresh.data.profiles, household: fresh.data.household });
+                  }
+                });
+              }}
+            />
+          ) : (
+            <StandardHint />
+          )}
         </>
       ) : null}
 
@@ -182,8 +197,15 @@ export function SettingsProfilesPage(): ReactNode {
           onTransferred={notifyTransferred}
         />
       ) : null}
-
     </section>
+  );
+}
+
+function StandardHint(): ReactNode {
+  return (
+    <p className="text-sm text-muted">
+      主档案唯一且须为可用成人并已设 PIN;停用最后一个可用档案、清除主档案 PIN 都会被服务端拒绝。
+    </p>
   );
 }
 
@@ -195,7 +217,8 @@ function profileTypeLabel(profile: ProfileSummary): string {
   return `${type}${main}${pin}${status}(版本 ${profile.version})`;
 }
 
-function ProfileRow({
+/** 所选成员详情卡:保留原有动作与其全部条件(主档案/停用/PIN) */
+function ProfileDetailCard({
   profile,
   onEdit,
   onEdited,
@@ -252,71 +275,76 @@ function ProfileRow({
   };
 
   return (
-    <li>
-<div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-white/[0.02]">
-          <div className="flex min-w-0 items-center gap-3">
-            <ProfileAvatar
-              avatar={profile.avatar}
-              name={profile.name}
-              color={profileAvatarColor(profile)}
-              size="md"
-            />
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-medium text-foreground">{profile.name}</span>
-              <span className="text-xs text-muted">{profileTypeLabel(profile)}</span>
-            </div>
+    <section
+      aria-label={`成员详情:${profile.name}`}
+      className="flex flex-col gap-4 rounded-2xl border border-white/[0.06] bg-surface/50 p-5"
+      data-testid="profile-detail"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <ProfileAvatar
+            avatar={profile.avatar}
+            name={profile.name}
+            color={profileAvatarColor(profile)}
+            size="xl"
+          />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-lg font-semibold leading-6 text-foreground">{profile.name}</span>
+            <span className="text-sm text-muted">{profileTypeLabel(profile)}</span>
           </div>
-          <div className="flex flex-wrap gap-2">
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={onEdit}
+            data-testid={`profile-edit-${profile.id}`}
+          >
+            编辑与 PIN
+          </Button>
+          {profile.isMain ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onTransferMain}
+              data-testid={`profile-transfer-${profile.id}`}
+            >
+              转移主档案
+            </Button>
+          ) : null}
+          {profile.pinProtected && !profile.isMain ? (
             <Button
               variant="ghost"
               size="sm"
-              className="text-muted hover:text-foreground"
-              onPress={onEdit}
-              data-testid={`profile-edit-${profile.id}`}
+              className="text-danger/85 hover:text-danger"
+              onPress={() => {
+                setAction('clearPin');
+                setConfirmOpen(true);
+              }}
+              data-testid={`profile-clearpin-${profile.id}`}
             >
-              编辑与 PIN
+              清除 PIN
             </Button>
-            {profile.isMain ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted hover:text-foreground"
-                onPress={onTransferMain}
-                data-testid={`profile-transfer-${profile.id}`}
-              >
-                转移主档案
-              </Button>
-            ) : null}
-            {profile.pinProtected && !profile.isMain ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-danger/85 hover:text-danger"
-                onPress={() => {
-                  setAction('clearPin');
-                  setConfirmOpen(true);
-                }}
-                data-testid={`profile-clearpin-${profile.id}`}
-              >
-                清除 PIN
-              </Button>
-            ) : null}
-            {profile.status === 'active' ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-danger/85 hover:text-danger"
-                onPress={() => {
-                  setAction('disable');
-                  setConfirmOpen(true);
-                }}
-                data-testid={`profile-disable-${profile.id}`}
-              >
-                停用成员
-              </Button>
-            ) : null}
-          </div>
+          ) : null}
+          {profile.status === 'active' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-danger/85 hover:text-danger"
+              onPress={() => {
+                setAction('disable');
+                setConfirmOpen(true);
+              }}
+              data-testid={`profile-disable-${profile.id}`}
+            >
+              停用成员
+            </Button>
+          ) : null}
+        </div>
       </div>
+      <p className="text-sm text-muted">
+        主档案唯一且须为可用成人并已设 PIN;停用最后一个可用档案、清除主档案 PIN 都会被服务端拒绝。
+      </p>
       <PasswordConfirmModal
         open={confirmOpen}
         title={action === 'disable' ? `停用档案「${profile.name}」` : `清除「${profile.name}」的 PIN`}
@@ -328,7 +356,7 @@ function ProfileRow({
           setAction(null);
         }}
       />
-    </li>
+    </section>
   );
 }
 

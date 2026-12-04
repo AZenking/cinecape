@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -183,6 +183,9 @@ describe('成员管理 · 全部操作弹层化', () => {
   it('编辑与 PIN:弹层呈现「编辑档案」;取消关闭且不发起 PATCH', async () => {
     const user = userEvent.setup();
     renderPage();
+    // 头像栏先选中要管理的成员,详情动作随所选成员变化
+    const bar = await screen.findByTestId('profile-avatar-bar');
+    await user.click(within(bar).getByRole('button', { name: '小孩' }));
     await user.click(await screen.findByTestId(`profile-edit-${KID.id}`));
     expect(screen.getByRole('dialog', { name: '编辑档案 小孩' })).toBeInTheDocument();
     expect(screen.getByTestId('edit-profile-modal')).toBeInTheDocument();

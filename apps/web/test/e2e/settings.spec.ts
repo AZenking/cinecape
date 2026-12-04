@@ -38,6 +38,8 @@ const PIN_FIELD = '设置 PIN(6 位数字)';
 const OWNER_PASSWORD_FIELD = '主账号密码(当次验证)';
 
 // 菜单拆分后侧栏名:IPTV 管理(/settings/iptv)+ NAS/点播(/settings/sources)
+// 侧栏模块名:模块清单以实际渲染的侧栏选项为准(VOD_ENABLED=false 时「NAS/点播」
+// 入口隐藏,模块与路由仍保留但不在导航中,遍历按实际侧栏选项走)
 const MODULE_TITLES = ['账号信息', '成员管理', '内容策略', 'IPTV 管理', 'NAS/点播', '设备管理', '家庭设置'] as const;
 
 interface ProfileSummaryDto {
@@ -70,7 +72,7 @@ async function unlockAndSelect(page: Page, profileId: string, pin: string): Prom
   expect((await page.request.post(`/api/profiles/${profileId}/select`, { data: {} })).status()).toBe(200);
 }
 
-/** 已登录态进入设置:身份菜单键盘开启 → 设置项 Enter → PIN 门键盘通过(URL 到 /settings/account) */
+/** 已登录态进入设置:身份菜单键盘开启 → 设置项 Enter →(若出现)PIN 门键盘通过 */
 async function openSettingsViaKeyboard(page: Page): Promise<void> {
   await page.goto('/');
   const identity = page.getByRole('button', { name: /主档案/ });
@@ -79,10 +81,16 @@ async function openSettingsViaKeyboard(page: Page): Promise<void> {
   const settingsItem = page.getByRole('menuitem', { name: '设置' });
   await settingsItem.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: '输入设置 PIN' })).toBeVisible();
-  const pinInput = page.getByLabel(PIN_FIELD);
-  await pinInput.fill(MAIN_PIN);
-  await pinInput.press('Enter');
+  // 013/ADR-0017:常规管理边界由 activeProfile.isMain 判定,进入设置不再必经 PIN 门;
+  // 若部署仍保留解锁门则照常通过(与 ensureUnlocked 同样兼容两种形态)。
+  const pinGate = page.getByRole('heading', { name: '输入设置 PIN' });
+  const unlocked = page.getByRole('region', { name: /设置 · / });
+  await expect(pinGate.or(unlocked).first()).toBeVisible({ timeout: 10_000 });
+  if (await pinGate.isVisible().catch(() => false)) {
+    const pinInput = page.getByLabel(PIN_FIELD);
+    await pinInput.fill(MAIN_PIN);
+    await pinInput.press('Enter');
+  }
   await expect(page).toHaveURL(/\/settings\/account$/);
 }
 
@@ -133,6 +141,51 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
 
     // ── 2) 成员管理:建档案 + PIN(013/ADR-0017:常规操作免当次密码,直接创建) ──
     await navToModule(page, '成员管理');
+    // 头像栏几何契约(真实布局):选中头像更大,且选中项中心 = 滚动容器中心 ——
+    // 首项/末项都能精确居中(容器两侧各留 calc(50% - 单项一半) 的内边距)
+    const avatarBar = page.getByTestId('profile-list');
+    const selectedAvatar = avatarBar.locator('[aria-pressed="true"]').first();
+    await expect(selectedAvatar).toBeVisible();
+    const readBarGeometry = (): Promise<{ delta: number; avatarSize: number; scrollWidth: number; clientWidth: number } | null> =>
+      avatarBar.evaluate((list) => {
+        const selected = list.querySelector('[aria-pressed="true"]');
+        if (selected === null) {
+          return null;
+        }
+        const listRect = list.getBoundingClientRect();
+        const itemRect = selected.getBoundingClientRect();
+        const itemCenter = itemRect.left - listRect.left + list.scrollLeft + itemRect.width / 2;
+        const viewportCenter = list.scrollLeft + list.clientWidth / 2;
+        return {
+          delta: Math.abs(itemCenter - viewportCenter),
+          avatarSize:
+            (selected.querySelector('[data-testid="profile-avatar"]') as HTMLElement | null)?.getBoundingClientRect().width ?? 0,
+          scrollWidth: list.scrollWidth,
+          clientWidth: list.clientWidth,
+        };
+      });
+    // 平滑滚动结束后再判定居中(首项:内边距即居中,无需位移)
+    await expect
+      .poll(async () => (await readBarGeometry())?.delta ?? Number.POSITIVE_INFINITY, { timeout: 5_000 })
+      .toBeLessThanOrEqual(1);
+    const geometry = await readBarGeometry();
+    expect(geometry, '头像栏应存在选中项').not.toBeNull();
+    expect(geometry!.avatarSize, '选中头像应明显大于未选中(2.5rem)').toBeGreaterThanOrEqual(72);
+    expect(geometry!.scrollWidth).toBeGreaterThan(geometry!.clientWidth);
+
+    // 首/尾项居中(边界回归):逐个选中首项与末项,选中项中心仍与容器中心重合
+    const avatarIds = await avatarBar
+      .locator('[data-testid^="avatar-bar-"]')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-testid')));
+    expect(avatarIds.length).toBeGreaterThanOrEqual(2);
+    for (const edgeId of [avatarIds[0]!, avatarIds[avatarIds.length - 1]!]) {
+      await page.getByTestId(edgeId).click();
+      await expect
+        .poll(async () => (await readBarGeometry())?.delta ?? Number.POSITIVE_INFINITY, { timeout: 5_000 })
+        .toBeLessThanOrEqual(1);
+    }
+    // 回到主档案(后续步骤的默认编辑目标)
+    await page.getByTestId(`avatar-bar-${main!.id}`).click();
     await page.getByTestId('create-profile-open').focus();
     await page.keyboard.press('Enter');
     await page.getByLabel('档案名称').fill('键盘儿童');
@@ -143,12 +196,59 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
     await expect(page.getByTestId('profile-list')).toContainText('键盘儿童');
 
     // ── 3) 内容策略:改名单(频道白名单整体替换写入 fx-ch-001;免当次密码直接保存)──
-    // ListEditor 的 label 未以 for/id 关联(纯视觉标签),以 policy-editor 内第三个
-    // textarea(允许/禁止/白名单固定次序)定位
+    // 频道白名单为头像卡片:添加走管理目录选择器(搜索 fx-ch-001 → 选中 → 确认进草稿)
     await navToModule(page, '内容策略');
     await expect(page.getByTestId('policy-editor')).toBeVisible();
-    const channelAllowlist = page.getByTestId('policy-editor').locator('textarea').nth(2);
-    await channelAllowlist.fill('fx-ch-001');
+
+    // 自定义等级方卡回归:服务端等级为非预设值(9)时,点预设(12)后自定义卡仍留在
+    // 同一草稿内可点回;保存预设成功后服务端值更新,自定义卡才消失。
+    const policyProfiles = (await (await page.request.get('/api/settings/profiles')).json()) as Array<{
+      id: string;
+      type: 'adult' | 'child';
+      status: string;
+    }>;
+    const policyTarget = policyProfiles.find((p) => p.type === 'child' && p.status === 'active') ?? main!;
+    const targetPolicy = await (await page.request.get(`/api/settings/profiles/${policyTarget.id}/policy`)).json();
+    const seededPolicy = await page.request.put(`/api/settings/profiles/${policyTarget.id}/policy`, {
+      data: {
+        expectedVersion: targetPolicy.version,
+        policy: { maxContentLevel: 9, allowUnrated: targetPolicy.allowUnrated },
+      },
+    });
+    expect(seededPolicy.status()).toBe(200);
+    await page.reload();
+    await ensureUnlocked(page, page.getByTestId('policy-editor'));
+    const levelGroup = page.getByRole('group', { name: '最高内容等级' });
+    await expect(page.getByTestId('policy-level-9')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('policy-level-12').focus();
+    await page.keyboard.press('Enter');
+    // 点预设后自定义卡仍在(同一草稿),可点回
+    await expect(page.getByTestId('policy-level-9')).toBeVisible();
+    await expect(page.getByTestId('policy-level-12')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('policy-level-9').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('policy-level-9')).toHaveAttribute('aria-pressed', 'true');
+    // 保存预设 12:成功后才移除自定义卡
+    await page.getByTestId('policy-level-12').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('policy-save-level').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('app-toast-region')).toContainText('等级与未评级设置已保存');
+    await expect(levelGroup.getByTestId('policy-level-9')).toHaveCount(0);
+    await expect(page.getByTestId('policy-level-12')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByTestId('policy-add-channel').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('catalog-picker-modal')).toBeVisible();
+    // 搜索按标题字面匹配(ID 不可搜):规模夹具频道标题 = 夹具频道 001
+    await page.getByTestId('catalog-picker-search').fill('夹具频道 001');
+    await page.getByTestId('catalog-picker-query').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('catalog-picker-item-fx-ch-001').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('catalog-picker-confirm').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('policy-channel-list')).toContainText('fx-ch-001');
     await page.getByTestId('policy-save-lists').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('app-toast-region')).toContainText('名单已整体替换保存');
@@ -204,7 +304,7 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
         { timeout: 20_000, intervals: [500] },
       )
       .toBe('failed');
-    const kbSourceRow = page.getByTestId('source-list').locator('li', { hasText: '键盘IPTV' }).first();
+    const kbSourceRow = page.getByTestId('source-list').getByRole('row').filter({ hasText: '键盘IPTV' }).first();
     await expect(kbSourceRow).toContainText('尚无成功导入');
 
     // ── 5) IPTV 管理 · EPG 来源与频道资产:手动导入/同步(不可达上游 → 断言到
@@ -230,8 +330,25 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
           .catch(() => undefined);
       }
     });
-    const epgSync = page.getByTestId('epg-priorities-list').getByRole('button', { name: '立即同步' }).first();
-    await epgSync.focus();
+    // 优先级看板自 018 起为 HeroUI Table(ARIA grid 键盘模型:行持有焦点,需先
+    // 方向键进「操作」单元格,再 Tab 入按钮 —— 不能直接 focus() 按钮,行会把焦点抢回)
+    await expect(page.getByTestId('epg-priorities-list').getByRole('grid', { name: 'EPG 来源优先级列表' })).toBeVisible();
+    // 纯键盘:从标签页 Tab 到优先级看板内部(焦点按 grid 模型落在行上)
+    for (let step = 0; step < 12; step += 1) {
+      const inBoard = await page.evaluate(
+        () => document.activeElement?.closest('[data-testid="epg-priorities-list"]') !== null,
+      );
+      if (inBoard) {
+        break;
+      }
+      await page.keyboard.press('Tab');
+    }
+    // 行 → 方向键右移到「操作」列 → Tab 落到「立即同步」
+    for (let column = 0; column < 3; column += 1) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('epg-source-sync-fx-src-a-epg-xmltv')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('app-toast-region')).toContainText('同步任务已创建');
     await expect
@@ -255,25 +372,41 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
     await matchingTab.focus();
     await page.keyboard.press('Enter');
     await expect(matchingTab).toHaveAttribute('aria-selected', 'true');
-    // 逐频道:搜索频道 → 打开匹配面板 → 选定候选(免当次密码直接匹配)→ 解除
-    // (013/ADR-0017:EPG 匹配链路常规化,全部免当次密码)
+    // 逐频道:搜索频道 → 打开频道编辑弹窗 EPG 页签 → 选定候选(免当次密码直接匹配)→ 解除
+    // (013/ADR-0017:EPG 匹配链路常规化,全部免当次密码;018:匹配并入编辑弹窗页签,
+    //  表格内的「匹配 EPG」为屏幕阅读器可聚焦入口,键盘须按 ARIA grid 模型进入)
     await page.getByTestId('epg-channel-q').fill('夹具频道 001');
     await page.getByTestId('epg-channel-search').focus();
     await page.keyboard.press('Enter');
-    const matchButton = page.getByTestId('epg-channel-list').getByRole('button', { name: '匹配 / 解除' }).first();
-    await expect(matchButton).toBeVisible();
-    await matchButton.focus();
+    const channelRow = page.locator('[data-testid^="channel-row-"]').first();
+    await expect(channelRow).toBeVisible();
+    await channelRow.focus();
+    // 行 → 方向键右移到「操作」列 → Tab 过「编辑」→「匹配 EPG」→ Enter 打开 EPG 页签
+    for (let column = 0; column < 6; column += 1) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const matchButton = page.getByTestId('epg-match-fx-ch-001');
+    await expect(matchButton).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(page.getByTestId('channel-edit-modal')).toBeVisible();
     await expect(page.getByTestId('epg-match-panel')).toBeVisible();
-    const candidate = page.getByTestId('epg-match-panel').locator('[data-testid^="epg-candidate-"]').first();
+    const candidate = page.locator('[data-testid^="epg-candidate-"]').first();
+    await expect(candidate).toBeVisible();
     await candidate.focus();
     await page.keyboard.press('Enter');
     // manual 匹配免当次密码直接保存(013:二次确认弹层已随密码层移除)
     await expect(page.getByTestId('app-toast-region')).toContainText('已手动匹配');
     // 解除(manual 失效不自动回退:写 auto 墓碑;免当次密码直接执行)
-    await page.getByTestId('epg-unbind').focus();
+    const unbind = page.getByTestId('epg-unbind');
+    await expect(unbind).toBeVisible();
+    await unbind.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('app-toast-region')).toContainText('已解除');
+    // 匹配动作在编辑弹窗内完成:Esc 关闭弹窗后再回到侧栏键盘导航
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('channel-edit-modal')).toBeHidden();
 
     // ── 6) 设备管理:撤销设备(独立 request context 登录一台「待撤销」设备,避免
     //        撤销当前会话设备;独立上下文不共享浏览器 Cookie —— 登录 Set-Cookie
@@ -290,19 +423,29 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
     const devicesRes = await page.request.get('/api/settings/devices');
     expect(devicesRes.status()).toBe(200);
     const deviceItems = (await devicesRes.json()) as DeviceDto[];
-    const target = deviceItems.find((device) => device.name === '键盘待撤销设备');
+    // 同名设备可能因历史登录残留在库(本次 throwaway 是最新一台):取未撤销的最新一台
+    const target = deviceItems.filter((device) => device.name === '键盘待撤销设备' && device.revokedAt === null).at(-1);
     expect(target, `待撤销设备应在列表:${JSON.stringify(deviceItems).slice(0, 400)}`).toBeDefined();
     await page.getByTestId(`device-revoke-${target!.id}`).focus();
     await page.keyboard.press('Enter');
     await confirmWithPassword(page);
     await expect(page.getByTestId('app-toast-region')).toContainText('设备已撤销');
-    const revokedRow = page.getByTestId('device-list').locator('li', { hasText: '键盘待撤销设备' });
-    await expect(revokedRow).toContainText('撤销');
+    // 按 id 精确定位本次撤销的那一行(同名历史撤销行会干扰文本过滤)
+    const revokedRow = page
+      .getByTestId('device-list')
+      .locator('li')
+      .filter({ has: page.getByTestId(`device-revoke-${target!.id}`) });
+    await expect(revokedRow).toContainText('已撤销');
 
     // ── 7) 家庭设置:改家庭名称 + 时区(CAS + 免当次密码直接保存) ──
+    // 幂等:按当前值选出与现值不同的目标值(重复跑同一数据目录时表单仍为脏)
     await navToModule(page, '家庭设置');
-    await page.getByLabel('家庭名称').fill('键盘之家');
-    await page.getByLabel('时区(IANA,如 Asia/Shanghai)').fill('Asia/Tokyo');
+    const currentName = await page.getByLabel('家庭名称').inputValue();
+    const currentZone = await page.getByLabel('时区(IANA,如 Asia/Shanghai)').inputValue();
+    const nextName = currentName === '键盘之家' ? '键盘之家2' : '键盘之家';
+    const nextZone = currentZone === 'Asia/Tokyo' ? 'Asia/Shanghai' : 'Asia/Tokyo';
+    await page.getByLabel('家庭名称').fill(nextName);
+    await page.getByLabel('时区(IANA,如 Asia/Shanghai)').fill(nextZone);
     await page.getByTestId('general-save').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('app-toast-region')).toContainText('家庭设置已保存');
@@ -310,13 +453,16 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
     // ── 刷新后数据持久(grant 为服务端会话态,刷新不丢) ──
     await page.reload();
     await ensureUnlocked(page, page.getByLabel('家庭名称'));
-    await expect(page.getByLabel('家庭名称')).toHaveValue('键盘之家');
-    await expect(page.getByLabel('时区(IANA,如 Asia/Shanghai)')).toHaveValue('Asia/Tokyo');
+    await expect(page.getByLabel('家庭名称')).toHaveValue(nextName);
+    await expect(page.getByLabel('时区(IANA,如 Asia/Shanghai)')).toHaveValue(nextZone);
     await navToModule(page, '成员管理');
     await expect(page.getByTestId('profile-list')).toContainText('键盘儿童');
     // IPTV 来源行在「IPTV 管理」直播源标签(NAS/点播页不显示 iptv 类型来源)
     await navToModule(page, 'IPTV 管理');
-    await expect(page.getByTestId('source-list').locator('li', { hasText: '键盘IPTV' })).toContainText('尚无成功导入');
+    // 同名来源可能因历史运行残留多行(本次新建的那行同样「尚无成功导入」)
+    await expect(
+      page.getByTestId('source-list').getByRole('row').filter({ hasText: '键盘IPTV' }).first(),
+    ).toContainText('尚无成功导入');
 
     // Esc 键盘路径:设置内 Esc 无残留弹层(密码弹层关闭路径由组件测试覆盖,此处验证主流程无阻塞)
     await page.keyboard.press('Escape');
@@ -331,7 +477,16 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
       await unlockAndSelect(page, main!.id, MAIN_PIN);
       await openSettingsViaKeyboard(page);
 
-      for (const title of MODULE_TITLES) {
+      // 侧栏模块清单以实际渲染的选项为准(VOD_ENABLED=false 时「NAS/点播」入口隐藏,
+      // 模块与路由仍保留但不在导航中):读侧栏 option 文本,过滤掉非模块项
+      const sidebarTitles = (
+        await page.getByRole('navigation', { name: '设置子菜单' }).getByRole('option').allInnerTexts()
+      )
+        .map((text) => text.trim())
+        .filter((text) => (MODULE_TITLES as readonly string[]).includes(text));
+      expect(sidebarTitles.length).toBeGreaterThanOrEqual(6);
+
+      for (const title of sidebarTitles) {
         await navToModule(page, title);
         // 每模块至少一个主体区域键盘可达可见(代表性,不在每个宽度重复全部读写)
         switch (title) {
@@ -339,10 +494,12 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
             await expect(page.getByTestId('account-summary')).toBeVisible();
             break;
           case '成员管理':
+            await expect(page.getByTestId('profile-avatar-bar')).toBeVisible();
             await expect(page.getByTestId('profile-list')).toBeVisible();
             break;
           case '内容策略':
-            await expect(page.getByTestId('policy-profile-select')).toBeVisible();
+            await expect(page.getByTestId('profile-avatar-bar')).toBeVisible();
+            await expect(page.getByTestId('policy-editor')).toBeVisible();
             break;
           case 'IPTV 管理':
             // 直播源标签(默认):来源列表可达;频道管理标签切过去后主体可达

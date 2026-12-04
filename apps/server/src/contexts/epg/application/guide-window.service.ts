@@ -52,6 +52,7 @@ export interface GuideWindowRequest {
   readonly toMs?: number;
   readonly page?: number;
   readonly pageSize?: number;
+  readonly channelIds?: readonly string[];
 }
 
 function toProgrammeDto(row: GuideProgrammeWindowRow): ExperienceProgrammeDto {
@@ -117,7 +118,13 @@ export function loadGuideWindow(householdId: string, request: GuideWindowRequest
     GUIDE_MAX_PAGE_SIZE,
   );
   const page = Number.isInteger(request.page) && (request.page ?? 0) >= 1 ? (request.page as number) : 1;
-  const pageChannels = availableChannels.slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize);
+  const availableById = new Map(availableChannels.map((channel) => [channel.id, channel]));
+  const pageChannels = request.channelIds === undefined
+    ? availableChannels.slice((page - 1) * pageSize, page * pageSize)
+    : [...new Set(request.channelIds)].slice(0, pageSize).flatMap((id) => {
+        const channel = availableById.get(id);
+        return channel === undefined ? [] : [channel];
+      });
 
   // 3) 本页频道关联对 → 一次批量节目窗口查询(交叠条件 + LIMIT 2001 探测,不静默截断)
   const programmesByMedia = new Map<string, ExperienceProgrammeDto[]>();

@@ -112,7 +112,7 @@ POST `/playback/sessions/{sessionId}/stop` body=`{finalProgress?:{sampleSeq,expe
 | POST /settings/sources/{sourceId}/refresh | 继承003 RefreshRequest | Settings，幂等operationKey（013 起免当次密码） |
 | GET /settings/refreshes/{refreshId} | 继承003任务状态 | Settings，轮询失效即停止 |
 | POST /settings/refreshes/{refreshId}/confirm、discard | 继承003 JobAction | Settings+CAS（013 起免当次密码） |
-| POST /settings/catalog/candidates/query | 继承003候选查询；018 增补可选 visibility=all/visible/hidden（缺省 all）与响应 counts={all,visible,hidden}（可见性过滤前统计；total 为过滤后总数） | Settings（013 起免当次密码） |
+| POST /settings/catalog/candidates/query | 继承003候选查询（含可选 ids 批量精确筛选用内容策略名单/海报回填）；018 增补可选 visibility=all/visible/hidden（缺省 all）与响应 counts={all,visible,hidden}（可见性过滤前统计；total 为过滤后总数） | Settings（013 起免当次密码） |
 | PATCH /settings/catalog/media/{mediaId} | 继承003人工修正 | Settings+CAS（013 起免当次密码） |
 | POST /settings/catalog/media/{mediaId}/epg-binding/query、epg-candidates/query | 继承003绑定/候选查询 | Settings（013 起免当次密码） |
 | PUT /settings/catalog/media/{mediaId}/epg-binding | 继承003设置/解除 | Settings+CAS（013 起免当次密码） |

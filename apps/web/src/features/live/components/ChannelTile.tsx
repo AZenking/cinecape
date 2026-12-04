@@ -15,8 +15,7 @@ import { formatRangeInZone, formatTimeInZone } from '../live-format';
  * - 容器 = HeroUI v3 `Card`(唯一外壳;`render={<article />}` 保留 role=article,
  *   信息区用 Card.Header/Card.Content);Card 追加 p-0/overflow-hidden 让海报通栏。
  * - 2026-11-18 设计稿调整:节目有海报时优先用 16:9 节目剧照铺满底板,无海报才回退
- *   频道标识渐变底板;左上角频道台标、右上角状态角标(正在直播=直播 / 即将播放=
- *   开播时刻);信息区第一行频道名(+ 当前档时段),第二行节目名;即将播放卡在
+ *   频道标识渐变底板;左上角频道台标、右上角直播角标;信息区先展示节目名，再展示频道名与播出时段;即将播放卡在
  *   节目名右侧提供开播提醒铃铛。
  * - 台标回退链:posterRef 非空 → ChannelLogo(加载中/失败回退首字);null → 频道名。
  * - 播放入口:整块 16:9 底板是透明热区(current=播放;upcoming=节目详情);信息区
@@ -130,12 +129,12 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
     // render 成 <article> 保留可访问语义(role=article)与既有查询契约。
     <Card<"article">
       render={(props) => <article {...props} />}
-      className="group min-w-0 gap-0 overflow-hidden rounded-2xl border border-white/10 p-0 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-2xl hover:shadow-accent/10"
+      className="group min-w-0 gap-0 overflow-hidden rounded-xl border border-transparent bg-transparent p-0 shadow-none transition-colors hover:bg-surface focus-within:border-focus"
       aria-label={`频道 ${channelTitle}`}
     >
       {/* 16:9 底板:有节目海报用剧照铺满,无海报回退频道标识渐变底板(装饰层 aria-hidden) */}
       <div
-        className="relative aspect-video w-full overflow-hidden bg-surface-secondary"
+        className="relative aspect-video w-full overflow-hidden rounded-xl bg-surface-secondary"
         style={posterRef === null
           ? { background: `linear-gradient(${plateAngle}deg, var(--surface-secondary) 0%, var(--surface-tertiary) 55%, var(--surface) 100%)` }
           : undefined}
@@ -186,7 +185,7 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
         {/* 左上角频道台标(2026-11-18:按设计稿直接叠在剧照上,不加衬底) */}
         <div
           data-testid="tile-logo"
-          className="pointer-events-none absolute left-3 top-2.5 z-[1] flex h-9 w-24 items-center justify-start drop-shadow-lg"
+          className="pointer-events-none absolute left-3 top-2.5 z-[1] flex h-8 w-20 items-center justify-start drop-shadow-lg"
         >
           {row.media.posterRef !== null ? (
             <div className="relative h-full w-full">
@@ -207,21 +206,22 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
           )}
         </div>
 
-        {/* 右上角状态角标:正在直播=「直播」;即将播放=开播时刻(与分区语义一致) */}
-        <Chip
-          size="sm"
-          variant="soft"
-          className="pointer-events-none absolute right-2.5 top-2.5 z-[1] bg-surface-tertiary/90 text-xs text-foreground backdrop-blur-sm"
-        >
-          {slot === 'upcoming' ? (timeLabel ?? '即将开始') : '直播'}
-        </Chip>
+        {slot === 'current' && liveCurrent !== null ? (
+          <Chip
+            size="sm"
+            variant="soft"
+            className="pointer-events-none absolute right-2.5 top-2.5 z-[1] bg-surface-tertiary/90 text-xs text-foreground backdrop-blur-sm"
+          >
+            直播
+          </Chip>
+        ) : null}
 
         {/* 整块 16:9 底板是卡片的主点击区(无可见按钮/图标):
             current=播放该频道当前直播;upcoming=打开节目详情(未来节目不直接播放)。 */}
         <button
           type="button"
           aria-label={slot === 'upcoming' ? `查看 ${channelTitle} 节目详情` : `播放 ${channelTitle}`}
-          className="absolute inset-0 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="absolute inset-0 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
           onClick={() => {
             if (slot === 'upcoming') {
               onOpenProgramme({
@@ -255,25 +255,15 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
         ) : null}
       </div>
 
-      {/* 信息区(按 HeroUI Card 解剖):Header 承载「频道名 + 时段」,
-          Content 承载节目名(可交互按钮)+ 即将播放的开播提醒铃铛。 */}
-      <Card.Header className="min-w-0 gap-0 p-3 pb-1.5">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
-          <span className="hmp-truncate text-xs font-medium text-foreground/80">{channelTitle}</span>
-          {slot === 'current' && timeLabel !== null ? (
-            <span className="hmp-tabular-nums shrink-0 text-xs text-muted">{timeLabel}</span>
-          ) : null}
-        </div>
-      </Card.Header>
-      <Card.Content className="min-w-0 p-3 pt-0">
-        <div className="flex min-w-0 items-end justify-between gap-2">
+      <Card.Content className="min-w-0 gap-0 px-2.5 pb-2.5 pt-1">
+        <div className="flex min-w-0 items-center justify-between gap-2">
           {slotProgramme !== null ? (
-            <Card.Title className="min-w-0 text-sm font-semibold leading-snug">
+            <Card.Title className="min-w-0 text-base font-semibold leading-snug">
               <Tooltip>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal px-0 py-0.5 text-left text-sm font-semibold leading-snug"
+                  className="h-auto min-h-10 w-full min-w-0 justify-start whitespace-normal px-0 py-0.5 text-left text-base font-semibold leading-snug"
                   onPress={() => {
                     // 节目名点击统一交给宿主裁决:now → 直接播放;非直播 → 详情页
                     onOpenProgramme({
@@ -297,7 +287,7 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
             <button
               type="button"
               data-testid="no-programme"
-              className="block min-h-11 w-full min-w-0 rounded-sm p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="block min-h-11 w-full min-w-0 rounded-sm p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
               onClick={(event) => {
                 event.preventDefault();
                 onOpenProgramme({
@@ -326,6 +316,12 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
             >
               <Bell aria-hidden="true" className={`size-4 ${reminder.reminded ? 'fill-current' : ''}`} />
             </Button>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
+          <span className="hmp-truncate">{channelTitle}</span>
+          {timeLabel !== null ? (
+            <span className="hmp-tabular-nums shrink-0">{timeLabel}</span>
           ) : null}
         </div>
       </Card.Content>

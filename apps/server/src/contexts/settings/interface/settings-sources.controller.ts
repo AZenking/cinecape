@@ -182,6 +182,8 @@ const jobActionSchema = z.strictObject({
 const candidateQuerySchema = z.strictObject({
   q: z.string().max(100).optional(),
   type: z.enum(['channel', 'movie', 'series', 'episode', 'video']).optional(),
+  // 内容策略白名单/海报回填:可选 id 集合精确筛选(仍限本家庭;缺省不过滤)
+  ids: z.array(z.string().min(1).max(128)).max(1000).optional(),
   // 018 频道管理全量过滤修复:可选可见性切片,缺省 all(旧请求体不带该字段语义不变)
   visibility: z.enum(['all', 'visible', 'hidden']).default('all'),
   page: z.number().int().min(1).default(1),

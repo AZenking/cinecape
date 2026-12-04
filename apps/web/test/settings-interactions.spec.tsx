@@ -375,7 +375,9 @@ describe('T031 · 设置交互规则(ui.md §5.2/§5.4 / FR-026–FR-028)', () =
   it('FR-027:停用档案(删除 Profile 现状等价物)二次确认——确认前零变更请求,确认后携带当次密码执行', async () => {
     const user = userEvent.setup();
     renderSettingsRoutes('/settings/profiles');
-    expect(await screen.findByTestId('profile-list')).toBeVisible();
+    const bar = await screen.findByTestId('profile-avatar-bar');
+    // 详情动作只针对头像栏所选成员:先选中儿童档案
+    await user.click(within(bar).getByRole('button', { name: '小孩' }));
     expect(patchKidCalls()).toHaveLength(0);
     await user.click(screen.getByTestId('profile-disable-p-kid'));
     const dialog = await screen.findByRole('dialog', { name: '停用档案「小孩」' });

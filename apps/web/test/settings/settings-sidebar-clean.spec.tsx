@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PERSONAL_PREFS_ENABLED, VOD_ENABLED } from '../../src/shared/feature-flags';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -66,6 +66,7 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
         <Routes>
           <Route path="/settings" element={<SettingsLayout />}>
             <Route path="playback" element={<div data-testid="playback-page">播放体验页</div>} />
+            <Route path="profile" element={<div data-testid="profile-page">档案详情</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -75,7 +76,7 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
     expect(sidebar).toBeInTheDocument();
 
     // 1. 个人偏好在 v1 隐藏(偏好暂无消费方):普通成员没有可用分组,侧栏只剩身份与退出
-    //    「我的档案」入口已收敛到顶栏身份菜单,不进侧栏
+    //    「我的档案」通过头像链接访问，不占用模块选项。
     if (PERSONAL_PREFS_ENABLED) {
       expect(within(sidebar).getByTestId('settings-group-personal')).toBeInTheDocument();
       expect(within(sidebar).getByText('个人偏好')).toBeInTheDocument();
@@ -113,6 +114,13 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
     expect(within(sidebar).queryByText(/提权/)).toBeNull();
     expect(within(sidebar).queryByText(/解锁/)).toBeNull();
     expect(within(sidebar).queryByText(/锁定/)).toBeNull();
+
+    const profileLink = within(sidebar).getByRole('link', { name: '我的档案' });
+    expect(within(profileLink).queryByText('小明')).toBeNull();
+    expect(within(profileLink).queryByText('家庭成员')).toBeNull();
+    fireEvent.click(profileLink);
+    expect(screen.getByTestId('profile-page')).toBeInTheDocument();
+    expect(profileLink).toHaveAttribute('aria-current', 'page');
     expect(within(sidebar).queryByText(/升级权限/)).toBeNull();
     expect(within(sidebar).queryByTestId('settings-elevation-button')).toBeNull();
     expect(within(sidebar).queryByTestId('settings-lock-status')).toBeNull();

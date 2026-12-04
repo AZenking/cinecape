@@ -141,7 +141,6 @@ export function SettingsIptvPage(): ReactNode {
       ) : null}
 
       <Tabs
-        variant="secondary"
         selectedKey={activeTab}
         onSelectionChange={(key) => {
           // 缺省标签不带参数(地址整洁);其余标签写 ?tab= 供刷新/分享深链
@@ -154,23 +153,19 @@ export function SettingsIptvPage(): ReactNode {
         }}
         className="flex flex-1 flex-col gap-4"
       >
-        <Tabs.ListContainer className="w-fit max-w-full self-start border-b border-white/[0.06]">
+        <Tabs.ListContainer className="w-fit max-w-full self-start">
           <Tabs.List aria-label="IPTV 管理分区" className="w-fit max-w-full">
-            <Tabs.Tab id="iptv" className="whitespace-nowrap">
+            <Tabs.Tab id="iptv" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
               直播源
-              <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="epg" className="whitespace-nowrap">
+            <Tabs.Tab id="epg" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
               节目单
-              <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="matching" className="whitespace-nowrap">
+            <Tabs.Tab id="matching" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
               频道管理
-              <Tabs.Indicator />
             </Tabs.Tab>
-            <Tabs.Tab id="governance" className="whitespace-nowrap">
+            <Tabs.Tab id="governance" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
               数据治理
-              <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>

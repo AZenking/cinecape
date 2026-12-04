@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Alert, Button, Skeleton } from '@heroui/react';
+import { Alert, Button, EmptyState, Skeleton } from '@heroui/react';
 
 /**
  * 分区框架(T067/T071;ui.md §8「统一加载骨架/空状态/可重试 Alert」、FR-004):
@@ -135,7 +135,11 @@ export function SectionFrame(props: SectionFrameProps): ReactNode {
 
       {status !== 'loading' || hasStaleContent ? (
         <>
-          {isEmpty && status === 'ready' ? <p className="py-6 text-sm text-muted">{emptyText}</p> : null}
+          {isEmpty && status === 'ready' ? (
+            <EmptyState className="py-12 text-center">
+              <p className="text-base font-medium text-foreground">{emptyText}</p>
+            </EmptyState>
+          ) : null}
           {children}
         </>
       ) : null}

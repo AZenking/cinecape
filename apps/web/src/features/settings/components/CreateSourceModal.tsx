@@ -276,7 +276,7 @@ export function CreateSourceModal({
                     取消
                   </Button>
                   <Button type="submit" variant="primary" size="sm" data-testid="create-source-submit">
-                    {kind === 'vod' ? '创建(下一步测试连通性)' : '创建(下一步开始导入)'}
+                    {kind === 'vod' ? '创建(下一步测试连通性)' : '创建'}
                   </Button>
                 </div>
               </Form>

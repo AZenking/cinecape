@@ -288,40 +288,55 @@ describe('T012 · settings-policy-page 两处 Select(FR-001/002/003)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('目标档案 Select:选项=档案名(主档案/停用后缀),当前值回显,切换触发重读策略', async () => {
+  it('目标成员头像栏:姓名+主档案标记可读,当前项 aria-pressed,切换触发重读策略', async () => {
     const user = userEvent.setup();
     renderPage(<SettingsPolicyPage />, '/settings/policy');
-    const trigger = await screen.findByTestId('policy-profile-select');
-    await waitFor(() => expect(trigger).toHaveTextContent('张三')); // 当前值 = 活跃档案
-    await user.click(trigger);
-    const listbox = await screen.findByRole('listbox');
-    const labels = within(listbox)
-      .getAllByRole('option')
-      .map((option) => option.textContent);
-    expect(labels).toEqual(['张三(主档案)', '李四']); // 与原 option 文案逐字等价
-    await user.click(within(listbox).getByRole('option', { name: '李四' }));
+    const bar = await screen.findByTestId('profile-avatar-bar');
+    // 按钮可读名 = 姓名 + 身份后缀(主档案),当前项 aria-pressed=true
+    const mainButton = within(bar).getByRole('button', { name: '张三 · 主档案' });
+    await waitFor(() => expect(mainButton).toHaveAttribute('aria-pressed', 'true'));
+    expect(within(bar).getByRole('button', { name: '李四' })).toHaveAttribute('aria-pressed', 'false');
+    // 列表顺序与档案服务端顺序一致(不因选中重排)
+    expect(within(bar).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      '张三 · 主档案',
+      '李四',
+    ]);
+    await user.click(within(bar).getByRole('button', { name: '李四' }));
     await waitFor(() => {
       expect(fetchCalls.some((call) => call.path === '/api/settings/profiles/p-2/policy')).toBe(true);
     });
-    await waitFor(() => expect(trigger).toHaveTextContent('李四'));
+    await waitFor(() => expect(within(bar).getByRole('button', { name: '李四' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(mainButton).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('最高内容等级 Select:选项集合/当前值等价,键盘开合选档可见(焦点可见)', async () => {
+  it('最高内容等级为方形卡片:预设值累计高亮,选中项描边更强', async () => {
     const user = userEvent.setup();
     renderPage(<SettingsPolicyPage />, '/settings/policy');
-    const trigger = await screen.findByTestId('policy-level');
-    await waitFor(() => expect(trigger).toHaveTextContent('全年龄(0)'));
-    trigger.focus();
-    expect(trigger).toHaveFocus();
-    await user.keyboard('{Enter}');
-    const listbox = await screen.findByRole('listbox');
-    const labels = within(listbox)
-      .getAllByRole('option')
-      .map((option) => option.textContent);
-    expect(labels).toEqual(['全年龄(0)', '6+(0~6)', '12+(0~12)', '15+(0~15)', '18+(0~18,全部)']);
-    await user.keyboard('{ArrowDown}'); // → 6+(0~6)
-    await user.keyboard('{Enter}');
-    await waitFor(() => expect(screen.getByTestId('policy-level')).toHaveTextContent('6+(0~6)'));
+    const group = await screen.findByRole('group', { name: '最高内容等级' });
+    // 预设 5 档方卡(不再有 Select 触发器)
+    for (const level of [0, 6, 12, 15, 18]) {
+      expect(within(group).getByTestId(`policy-level-${level}`)).toBeVisible();
+    }
+    // 当前 0:0 选中(更强描边),其余未选中
+    expect(within(group).getByTestId('policy-level-0')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByTestId('policy-level-6')).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(within(group).getByTestId('policy-level-12'));
+    // 单选语义:仅 12 为选中态
+    expect(within(group).getByTestId('policy-level-12')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByTestId('policy-level-0')).toHaveAttribute('aria-pressed', 'false');
+    expect(within(group).getByTestId('policy-level-18')).toHaveAttribute('aria-pressed', 'false');
+    // 累计高亮:0/6/12 均为累计态(data-cumulative=true),15/18 不是
+    for (const level of [0, 6, 12]) {
+      expect(within(group).getByTestId(`policy-level-${level}`)).toHaveAttribute('data-cumulative', 'true');
+    }
+    for (const level of [15, 18]) {
+      expect(within(group).getByTestId(`policy-level-${level}`)).toHaveAttribute('data-cumulative', 'false');
+    }
+    // 再选 6:12 以上回退为未累计
+    await user.click(within(group).getByTestId('policy-level-6'));
+    expect(within(group).getByTestId('policy-level-6')).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByTestId('policy-level-12')).toHaveAttribute('data-cumulative', 'false');
   });
 });
 

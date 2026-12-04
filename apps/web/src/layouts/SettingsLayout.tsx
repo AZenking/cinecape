@@ -11,8 +11,11 @@
  * - 管理授权事实仍来自 SettingsAccessProvider，未保存提示与登出确认保留。
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
-import { LogOut, Menu } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import {
+  House, LogOut, Menu, Monitor, Palette, Play, Server, Shield, Tv, UserRound, Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { Alert, Button, Header, Label, ListBox, Modal, Surface } from '@heroui/react';
 import { useOptionalSession } from '../app/session-provider';
 import { IdentityMenu } from '../features/profiles/identity-menu';
@@ -33,6 +36,19 @@ export interface SettingsLayoutProps {
   /** 可选注入 isMainProfile 覆盖 (用于测试或显式指定) */
   readonly isMainProfile?: boolean;
 }
+
+const SETTINGS_MODULE_ICONS: Record<SettingsModuleKey, LucideIcon> = {
+  playback: Play,
+  appearance: Palette,
+  profile: UserRound,
+  iptv: Tv,
+  sources: Server,
+  profiles: Users,
+  devices: Monitor,
+  policy: Shield,
+  general: House,
+  account: UserRound,
+};
 
 function SettingsSubmenu({
   isMainProfile,
@@ -63,22 +79,27 @@ function SettingsSubmenu({
     <ListBox.Section
       key={group.key}
       aria-label={group.label}
+      className="flex flex-col gap-1"
       data-testid={`settings-group-${group.key}`}
     >
-      <Header className="flex w-full flex-col px-3 pb-2 pt-6">
-        <span className="text-2xs font-normal leading-4 text-muted">{group.label}</span>
+      <Header className="flex w-full flex-col px-3 pb-1 pt-2">
+        <span className="text-xs font-medium leading-4 tracking-wide text-muted">{group.label}</span>
       </Header>
-      {group.modules.map((module) => (
-        <ListBox.Item
-          key={module.key}
-          id={module.key}
-          textValue={module.title}
-          aria-label={module.title}
-          className="relative flex min-h-9 items-center rounded-lg px-3 text-sm text-muted outline-none transition-colors before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-transparent hover:bg-white/[0.04] data-[selected=true]:bg-white/[0.06] data-[selected=true]:font-medium data-[selected=true]:text-foreground data-[selected=true]:before:bg-accent"
-        >
-          <Label className="text-sm leading-6">{module.title}</Label>
-        </ListBox.Item>
-      ))}
+      {group.modules.map((module) => {
+        const Icon = SETTINGS_MODULE_ICONS[module.key];
+        return (
+          <ListBox.Item
+            key={module.key}
+            id={module.key}
+            textValue={module.title}
+            aria-label={module.title}
+            className="group flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 text-sm text-muted transition-colors hover:bg-white/5 hover:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-[-2px] data-[focus-visible=true]:outline-accent data-[selected=true]:border-accent/20 data-[selected=true]:bg-accent/10 data-[selected=true]:font-medium data-[selected=true]:text-foreground"
+          >
+            <Icon aria-hidden="true" className="size-[18px] shrink-0 group-data-[selected=true]:text-accent" />
+            <Label className="cursor-pointer text-sm leading-5">{module.title}</Label>
+          </ListBox.Item>
+        );
+      })}
     </ListBox.Section>
   );
 
@@ -98,34 +119,32 @@ function SettingsSubmenu({
     <Surface
       variant="default"
       className={`flex h-full min-h-0 flex-col rounded-none shadow-none ${
-        mobile ? 'bg-surface px-5 py-5' : 'border-r border-white/[0.06] bg-transparent px-5 py-6'
+        mobile ? 'bg-transparent px-4 py-4' : 'border-r border-white/[0.07] bg-white/[0.02] px-4 py-6'
       }`}
     >
       <nav aria-label="设置子菜单" className="flex min-h-0 flex-1 flex-col">
-{/* 品牌已上移到整屏 AppHeader(100% 宽),侧栏不再重复 logo;
-            这里只交代「这是设置」与当前档案。 */}
-        <div className="mb-6 flex min-w-0 flex-col gap-1 px-3">
-          <span className="text-sm font-semibold leading-5 text-foreground">设置</span>
-          <span className="flex min-w-0 items-center gap-2">
-            {activeProfile !== undefined && activeProfile !== null ? (
-              <ProfileAvatar
-                avatar={activeProfile.avatar}
-                name={activeProfile.name}
-                color={profileAvatarColor(activeProfile)}
-                size="xs"
-              />
-            ) : null}
-            <span className="truncate text-sm leading-4 text-muted" title={profileName}>
-              {profileName} · {isMainProfile ? '家庭主管理员' : '家庭成员'}
-            </span>
-          </span>
+        <div className="mb-5 shrink-0">
+          <span className="block px-3 text-xl font-semibold leading-7 tracking-tight text-foreground">设置</span>
+          <NavLink
+            to={settingsModulePath('profile')}
+            onClick={onNavigate}
+            aria-label="我的档案"
+            className="ml-2 mt-3 inline-flex size-11 items-center justify-center rounded-full border border-transparent hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:border-accent/50"
+          >
+            <ProfileAvatar
+              avatar={activeProfile?.avatar}
+              name={profileName}
+              color={activeProfile ? profileAvatarColor(activeProfile) : 'default'}
+              size="sm"
+            />
+          </NavLink>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
           {mainGroups.length > 0 ? (
             <ListBox
               aria-label="设置模块"
-              className="w-full"
+              className="flex w-full flex-col gap-4 p-0"
               selectionMode="single"
               disallowEmptySelection
               selectedKeys={[current.key]}
@@ -134,13 +153,10 @@ function SettingsSubmenu({
               {mainGroups.map(renderSection)}
             </ListBox>
           ) : null}
-        </div>
-
-        <div className="mt-4 flex flex-col border-t border-white/[0.06] pb-1 pt-3">
           {footerGroups.length > 0 ? (
             <ListBox
               aria-label="设置模块 · 账号"
-              className="w-full"
+              className="flex w-full flex-col gap-4 p-0"
               selectionMode="single"
               disallowEmptySelection
               selectedKeys={[current.key]}
@@ -149,13 +165,16 @@ function SettingsSubmenu({
               {footerGroups.map(renderSection)}
             </ListBox>
           ) : null}
+        </div>
+
+        <div className="mt-4 shrink-0 border-t border-white/[0.08] pt-3">
           <Button
             variant="ghost"
-            className="mt-2 w-fit justify-start rounded-lg px-3 text-sm text-muted hover:text-foreground"
+            className="min-h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm text-muted hover:bg-white/5 hover:text-foreground"
             onPress={() => setLogoutConfirmOpen(true)}
             data-testid="sidebar-logout"
           >
-            <LogOut aria-hidden="true" className="size-4" />
+            <LogOut aria-hidden="true" className="size-[18px]" />
             退出登录
           </Button>
         </div>

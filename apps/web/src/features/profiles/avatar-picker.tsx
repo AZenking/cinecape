@@ -29,6 +29,12 @@ import { uploadAvatar } from './avatar-api';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_MIME = 'image/png,image/jpeg,image/webp,image/gif';
 
+export interface AvatarPickerIdentity {
+  readonly name: string;
+  readonly badge?: ReactNode;
+  readonly subtitle?: string;
+}
+
 export interface AvatarPickerProps {
   /** 当前头像值（受控；调用方以服务端真值回填） */
   readonly value: string | null | undefined;
@@ -46,6 +52,11 @@ export interface AvatarPickerProps {
   readonly disabled?: boolean;
   /** 测试注入：替换默认上传实现 */
   readonly uploadFile?: (file: File) => Promise<string>;
+  /**
+   * 可选名片头部：传入时呈「个人名片 + 换头像」一体化布局（/settings/profile）；
+   * 未传时保留紧凑表单模式（管理端 Modal）。
+   */
+  readonly identity?: AvatarPickerIdentity;
 }
 
 async function defaultUpload(file: File): Promise<string> {
@@ -67,6 +78,7 @@ export function AvatarPicker({
   isSaving = false,
   disabled = false,
   uploadFile = defaultUpload,
+  identity,
 }: AvatarPickerProps): ReactNode {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -103,6 +115,118 @@ export function AvatarPicker({
     }
   };
 
+  /** 上传/清除操作按钮（两种模式复用同一套） */
+  const actionButtons = (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ACCEPTED_MIME}
+        className="hidden"
+        data-testid="avatar-file-input"
+        onChange={(event) => void handleFile(event)}
+      />
+      <Button
+        variant="secondary"
+        size="sm"
+        className="gap-1.5"
+        isDisabled={locked}
+        isPending={uploading}
+        onPress={() => inputRef.current?.click()}
+        data-testid="avatar-upload"
+      >
+        {uploading ? <Spinner size="sm" /> : <Upload className="size-3.5" aria-hidden="true" />}
+        上传本地图片
+      </Button>
+      {value !== null && value !== undefined ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 text-muted"
+          isDisabled={locked}
+          onPress={() => {
+            setError(null);
+            onChange(null);
+          }}
+          data-testid="avatar-clear"
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" />
+          清除头像
+        </Button>
+      ) : null}
+    </div>
+  );
+
+  /** 预置选择网格（两种模式复用同一套） */
+  const presetGrid = (
+    <ToggleButtonGroup
+      selectionMode="single"
+      isDisabled={locked}
+      isDetached
+      aria-label="预置头像"
+      className="flex flex-wrap gap-2"
+      selectedKeys={currentPreset === null ? new Set<string>() : new Set([currentPreset.key])}
+      onSelectionChange={(keys) => {
+        const key = [...keys][0];
+        if (typeof key !== 'string' || key === currentPreset?.key) {
+          return;
+        }
+        setError(null);
+        onChange(avatarValueOfPreset(key));
+      }}
+    >
+      {AVATAR_PRESETS.map((preset) => {
+        const Icon = preset.Icon;
+        const tone = AVATAR_COLOR_CLASS[preset.color];
+        return (
+          <ToggleButton
+            key={preset.key}
+            id={preset.key}
+            aria-label={`${preset.label}头像`}
+            className={`size-11 shrink-0 rounded-full p-0 ${tone.bg} ${tone.text} ${tone.hover} data-[selected=true]:ring-2 data-[selected=true]:ring-accent data-[selected=true]:ring-offset-2 data-[selected=true]:ring-offset-surface [&>svg]:!size-5`}
+          >
+            <Icon className="size-5" aria-hidden="true" />
+          </ToggleButton>
+        );
+      })}
+    </ToggleButtonGroup>
+  );
+
+  // 名片模式（/settings/profile 使用）
+  if (identity !== undefined) {
+    return (
+      <div className="flex flex-col gap-4" data-testid="avatar-picker">
+        {/* 名片头部：左大头像 + 右信息与操作 */}
+        <div className="flex flex-wrap items-center gap-5">
+          <ProfileAvatar avatar={value} name={name} color={color} size="lg" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-lg font-semibold text-foreground">{identity.name}</span>
+              {identity.badge !== undefined ? identity.badge : null}
+            </div>
+            {identity.subtitle !== undefined ? (
+              <p className="text-sm text-muted">{identity.subtitle}</p>
+            ) : null}
+            {actionButtons}
+          </div>
+        </div>
+
+        {/* 预置头像区 */}
+        <div className="rounded-xl bg-surface-secondary/60 p-3.5">
+          <span className="mb-3 block text-xs font-medium text-muted">预置头像</span>
+          {presetGrid}
+        </div>
+
+        {error !== null ? (
+          <p role="alert" className="text-sm text-danger" data-testid="avatar-picker-error">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  // 紧凑模式（管理端 Modal / 单测默认路径）
   return (
     <div className="flex flex-col gap-3" data-testid="avatar-picker">
       <div className="flex items-center gap-4">
@@ -110,77 +234,11 @@ export function AvatarPicker({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm font-medium text-foreground">头像</span>
           <span className="text-xs text-muted">选择下方预置，或上传本地图片；不选则显示姓名首字。</span>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <input
-              ref={inputRef}
-              type="file"
-              accept={ACCEPTED_MIME}
-              className="hidden"
-              data-testid="avatar-file-input"
-              onChange={(event) => void handleFile(event)}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              className="gap-1.5"
-              isDisabled={locked}
-              isPending={uploading}
-              onPress={() => inputRef.current?.click()}
-              data-testid="avatar-upload"
-            >
-              {uploading ? <Spinner size="sm" /> : <Upload className="size-3.5" aria-hidden="true" />}
-              上传本地图片
-            </Button>
-            {value !== null && value !== undefined ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-muted"
-                isDisabled={locked}
-                onPress={() => {
-                  setError(null);
-                  onChange(null);
-                }}
-                data-testid="avatar-clear"
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                清除头像
-              </Button>
-            ) : null}
-          </div>
+          <div className="pt-1">{actionButtons}</div>
         </div>
       </div>
 
-      <ToggleButtonGroup
-        selectionMode="single"
-        isDisabled={locked}
-        aria-label="预置头像"
-        className="flex flex-wrap gap-2"
-        selectedKeys={currentPreset === null ? new Set<string>() : new Set([currentPreset.key])}
-        onSelectionChange={(keys) => {
-          const key = [...keys][0];
-          if (typeof key !== 'string' || key === currentPreset?.key) {
-            return;
-          }
-          setError(null);
-          onChange(avatarValueOfPreset(key));
-        }}
-      >
-        {AVATAR_PRESETS.map((preset) => {
-          const Icon = preset.Icon;
-          const tone = AVATAR_COLOR_CLASS[preset.color];
-          return (
-            <ToggleButton
-              key={preset.key}
-              id={preset.key}
-              aria-label={`${preset.label}头像`}
-              className={`size-11 rounded-full p-0 ${tone.bg} ${tone.text} data-[selected=true]:ring-2 data-[selected=true]:ring-accent data-[selected=true]:ring-offset-2 data-[selected=true]:ring-offset-background`}
-            >
-              <Icon className="size-5" aria-hidden="true" />
-            </ToggleButton>
-          );
-        })}
-      </ToggleButtonGroup>
+      {presetGrid}
 
       {error !== null ? (
         <p role="alert" className="text-sm text-danger" data-testid="avatar-picker-error">

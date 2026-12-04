@@ -465,6 +465,8 @@ export interface components {
             q?: string;
             /** @enum {string} */
             type?: "channel" | "movie" | "series" | "episode" | "video";
+            /** @description 内容策略回填名单/海报卡片:可选 id 集合批量精确筛选,仍限会话 Household,与 q/type/visibility 组合;缺省不过滤。 */
+            ids?: string[];
             /**
              * @description 018 频道管理全量过滤修复:可选可见性切片;counts 恒为可见性过滤前统计,total 为过滤后总数;缺省 all(旧请求语义不变)。
              * @default all

@@ -28,6 +28,11 @@ import { applyChannelLogoChange } from '../infrastructure/catalog-admin.store';
 export interface CandidateQueryInput {
   q?: string;
   type?: MediaType;
+  /**
+   * 批量精确筛选(内容策略回填名单卡片):给定 id 集合时仅返回集合内候选,
+   * 与 q/type/visibility 组合;仍限当前 Household,分页语义不变。
+   */
+  ids?: string[];
   /** 可见性切片(缺省 all;018 频道管理全量过滤修复):counts 恒在可见性过滤前统计 */
   visibility?: 'all' | 'visible' | 'hidden';
   page: number;
@@ -75,7 +80,14 @@ function toCandidateDto(
   };
 }
 
-function matchesFilter(candidate: CatalogCandidateRow, query: { q?: string; type?: MediaType }): boolean {
+function matchesFilter(
+  candidate: CatalogCandidateRow,
+  query: { q?: string; type?: MediaType; ids?: Set<string> },
+): boolean {
+  // ids 批量精确筛选:集合外一律不命中(与 q/type 组合为 AND)
+  if (query.ids !== undefined && !query.ids.has(candidate.id)) {
+    return false;
+  }
   if (query.type !== undefined && candidate.type !== query.type) {
     return false;
   }
@@ -105,8 +117,9 @@ function compareVisibleThenTitleBinaryThenId(a: AdminCandidateRow, b: AdminCandi
 /**
  * POST /catalog/candidates/query:owner 管线候选分页(绕过观看策略,仅限会话家庭;013 免当次密码)。
  * 先装载家庭全集(含不可用与可用性布尔),再按固定次序:
- * 基础过滤(家庭 + 关键词 + 类型)→ counts 统计 → 可见性过滤 → 稳定排序(显示优先/
+ * 基础过滤(家庭 + 关键词 + 类型 + ids 批量精确)→ counts 统计 → 可见性过滤 → 稳定排序(显示优先/
  * 标题 UTF-8 字节序/id)→ 分页(不先分页后过滤)。
+ * - ids:内容策略回填名单卡片用,仅精确命中给定 id 集合(仍限本家庭),与 q/type 组合;
  * - counts.{all,visible,hidden} 恒为可见性过滤前的统计(前端三个切片的总数即真值);
  * - total 为可见性过滤后的总数(分页依据);visibility 缺省 all(向后兼容)。
  */
@@ -128,7 +141,13 @@ export async function queryCandidates(context: SessionContext, input: CandidateQ
     posterRef: row.posterRef ?? null,
   }));
 
-  const baseFiltered = candidates.filter((candidate) => matchesFilter(candidate, input));
+  const baseFiltered = candidates.filter((candidate) =>
+    matchesFilter(candidate, {
+      q: input.q,
+      type: input.type,
+      ids: input.ids === undefined ? undefined : new Set(input.ids),
+    }),
+  );
   const counts = {
     all: baseFiltered.length,
     visible: baseFiltered.filter((candidate) => candidate.visible).length,

@@ -863,7 +863,7 @@ test.describe.serial('016 T026 · 多源直播与多 EPG 走查(quickstart 场�
       '基线序:主源在前(priority ASC)',
     ).toBeVisible();
     const rowsBefore = await prioritiesList
-      .locator('li')
+      .getByTestId(/^epg-priority-row-/)
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''));
     expect(rowsBefore[0]).toBe(`epg-priority-row-${world.epgPrimary!.id}`);
     expect(rowsBefore[1]).toBe(`epg-priority-row-${world.epgBackup!.id}`);
@@ -877,7 +877,7 @@ test.describe.serial('016 T026 · 多源直播与多 EPG 走查(quickstart 场�
       timeout: 15_000,
     });
     const rowsAfter = await prioritiesList
-      .locator('li')
+      .getByTestId(/^epg-priority-row-/)
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''));
     expect(rowsAfter[0], '保存后列表应反映新序(备源在前)').toBe(`epg-priority-row-${world.epgBackup!.id}`);
     expect(rowsAfter[1]).toBe(`epg-priority-row-${world.epgPrimary!.id}`);

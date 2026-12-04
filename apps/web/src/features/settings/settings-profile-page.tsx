@@ -8,7 +8,7 @@
  *   `settings.profiles`（管理端列表随后进入即为真值）；
  * - 昵称仍为管理端专属（013/ADR-0017），本页保持只读，不做昵称自助编辑；
  * - 页内分区使用 SettingsSection（扁平分区，DESIGN.md）；
- * - 入口在顶栏身份菜单（头像 → 我的档案），不进设置侧栏导航（settings-modules inNav=false）。
+ * - 入口在设置侧栏顶部的档案卡片。
  */
 import { useState, type ReactNode } from 'react';
 import { Chip } from '@heroui/react';
@@ -16,11 +16,11 @@ import { useOptionalSession } from '../../app/session-provider';
 import { useAppMutation } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
 import { formatApiError } from '../../shared/query/error';
-import { AvatarPicker } from '../profiles/avatar-picker';
+import { AvatarPicker, type AvatarPickerIdentity } from '../profiles/avatar-picker';
 import { patchOwnAvatar } from '../profiles/avatar-api';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
-import { SettingsSection, SETTINGS_FORM_ROW_CLASS } from './shared/settings-section';
+import { SettingsSection } from './shared/settings-section';
 
 export function SettingsProfilePage(): ReactNode {
   const { title } = useSettingsPageMeta();
@@ -84,23 +84,30 @@ export function SettingsProfilePage(): ReactNode {
       });
   };
 
-  return (
-    <section aria-label={`设置 · ${title}`} className="flex flex-col gap-4" data-testid="settings-profile-page">
-      <SettingsPageHeader description="查看并自定义当前激活的个人档案。" />
-
-      <div className="w-full">
-        <SettingsSection
-          title={profile?.name ?? '个人档案'}
-          description="当前正在使用的个人身份档案，拥有独立的播放历史、视听偏好及界面定制。"
-          actions={
+  const identity: AvatarPickerIdentity | undefined =
+    profile !== null
+      ? {
+          name: profile.name,
+          badge: (
             <Chip color={roleColor} variant="soft" size="sm">
               {roleLabel}
             </Chip>
-          }
-          footer={
-            <p className="text-sm text-muted">如需切换到其他家庭成员档案，请点击右上角头像菜单并选择目标档案。</p>
-          }
-        >
+          ),
+          subtitle: profile.isMain
+            ? '主管理员档案，拥有全部管理权限'
+            : profile.type === 'child'
+              ? '受限儿童模式，仅可访问适龄内容'
+              : '独立保存个人播放历史与界面偏好',
+        }
+      : undefined;
+
+  return (
+    <section aria-label={`设置 · ${title}`} className="flex flex-col gap-6" data-testid="settings-profile-page">
+      <SettingsPageHeader description="查看并自定义当前激活的个人档案。" />
+
+      {/* 个人名片与头像区 */}
+      <div className="w-full">
+        <SettingsSection title="个人形象">
           {profile !== null ? (
             <AvatarPicker
               value={viewAvatar}
@@ -108,6 +115,7 @@ export function SettingsProfilePage(): ReactNode {
               color={roleColor}
               onChange={handleAvatarChange}
               isSaving={saveAvatar.isPending}
+              identity={identity}
             />
           ) : (
             <p className="text-sm text-muted">尚未选择档案。</p>
@@ -118,23 +126,42 @@ export function SettingsProfilePage(): ReactNode {
               {error}
             </p>
           ) : null}
+        </SettingsSection>
+      </div>
 
-          <div className={SETTINGS_FORM_ROW_CLASS}>
-            <span className="text-sm font-medium text-muted">档案标识</span>
-            <span className="text-sm font-mono text-foreground">{profile?.id ?? '—'}</span>
-          </div>
-          <div className={SETTINGS_FORM_ROW_CLASS}>
-            <span className="text-sm font-medium text-muted">档案类型</span>
-            <span className="text-sm text-foreground">
-              {profile?.isMain ? '主管理员档案' : profile?.type === 'child' ? '受限儿童模式' : '普通家庭成员'}
-            </span>
-          </div>
-          <div className={SETTINGS_FORM_ROW_CLASS}>
-            <span className="text-sm font-medium text-muted">内容分级过滤</span>
-            <span className="text-sm text-foreground">
-              {profile?.type === 'child' ? '已启用（仅呈现儿童与适龄内容）' : '未限制（全年龄向内容）'}
-            </span>
-          </div>
+      {/* 档案属性只读区 */}
+      <div className="w-full">
+        <SettingsSection
+          title="档案详情"
+          footer={
+            <p className="text-sm text-muted">
+              如需切换到其他家庭成员档案，请点击右上角头像菜单并选择目标档案。
+              {!profile?.isMain ? ' 昵称、PIN 码与档案角色由家庭主管理员在「家庭成员」中维护。' : ''}
+            </p>
+          }
+        >
+          {profile !== null ? (
+            <dl className="flex flex-col divide-y divide-separator text-sm">
+              <div className="flex items-center justify-between gap-8 py-3">
+                <dt className="text-sm text-muted">身份角色</dt>
+                <dd className="text-right font-medium text-foreground">
+                  {profile.isMain ? '主管理员档案' : profile.type === 'child' ? '受限儿童模式' : '普通家庭成员'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-8 py-3">
+                <dt className="text-sm text-muted">PIN 保护</dt>
+                <dd className="text-right font-medium text-foreground">
+                  {profile.pinProtected ? '已开启' : '未设置'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-8 py-3">
+                <dt className="text-sm text-muted">内容分级过滤</dt>
+                <dd className="text-right font-medium text-foreground">
+                  {profile.type === 'child' ? '已启用（仅呈现儿童与适龄内容）' : '未限制（全年龄向内容）'}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
         </SettingsSection>
       </div>
     </section>

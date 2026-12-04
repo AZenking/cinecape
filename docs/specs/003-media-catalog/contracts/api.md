@@ -36,7 +36,7 @@ MediaDto：id、type、title、description、contentLevel（null 或 0～18）�
 
 ## 家长候选与人工修正
 
-- POST /catalog/candidates/query：q、type、visibility（018 可选可见性切片 all/visible/hidden，缺省 all，向后兼容）、page、pageSize（013 起免当次密码，ADR-0017/FR-005）；绕过观看策略仅为家长管理候选，仍限制 Household；包含 unavailable 候选及 available 布尔。不返回位置或流地址。服务端固定次序：基础过滤（家庭+关键词+类型）→ counts 统计 → 可见性过滤 → 稳定排序（显示优先、title UTF-8 字节序、id）→ 分页；counts={all,visible,hidden} 恒为可见性过滤前三档计数，total 为可见性过滤后总数（分页依据）。
+- POST /catalog/candidates/query：q、type、ids（可选 id 集合批量精确筛选，≤1000 项、每项 1～128，仍限 Household，与 q/type/visibility 组合为 AND；内容策略按 ID 回填名单卡与海报卡）、visibility（018 可选可见性切片 all/visible/hidden，缺省 all，向后兼容）、page、pageSize（013 起免当次密码，ADR-0017/FR-005）；绕过观看策略仅为家长管理候选，仍限制 Household；包含 unavailable 候选及 available 布尔。不返回位置或流地址。服务端固定次序：基础过滤（家庭+关键词+类型+ids）→ counts 统计 → 可见性过滤 → 稳定排序（显示优先、title UTF-8 字节序、id）→ 分页；counts={all,visible,hidden} 恒为可见性过滤前三档计数，total 为可见性过滤后总数（分页依据）。
 - PATCH /catalog/media/{mediaId}：expectedVersion、至少一项 title/type/contentLevel（013 起免当次密码）。contentLevel=null 为恢复未评级；非频道可在 video/movie/series/episode 内改类型，禁止 channel 跨类别转换；不建立 Series/Episode 关系。成功 media.version+1、catalogRevision+1，原手动标题/类型不被普通刷新覆盖。
 - PUT /profiles/{profileId}/policy/lists：expectedVersion（策略版本）、allowedMediaIds、blockedMediaIds、allowedChannelIds（均必填数组，整体替换三名单；013 起免当次密码）；每名单去重后 ≤1000，每 ID 1～128，校验同 Household，频道名单仅 channel。允许/禁止交集保留。目标 Profile 归属 Household+Account，与是否 active 无关。成功返回阶段 2 PolicyDto，version+1。
 - 现有 PUT /profiles/{profileId}/policy（等级与未评级）不扩充名单字段，继续保持名单；两入口同一策略版本，NAS 自动清理也参与同一版本。旧版本请求不得覆盖自动清理结果。

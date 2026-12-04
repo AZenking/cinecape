@@ -313,6 +313,55 @@ describe('T048 家长候选与人工修正契约(POST /catalog/candidates/query 
     expect(beyond.body.total).toBe(10);
   });
 
+  it('ids 批量精确筛选(内容策略回填):仅命中集合内候选,与 q/type/visibility 组合,仍限本家庭与分页语义', async () => {
+    const f = await setupCandidates();
+
+    // 仅给定集合内的候选(按稳定排序返回,不按 ids 顺序)
+    const exact = await queryCandidates(f, { ids: ['m-zeta', 'm-alpha', 'm-delta'] });
+    expect(exact.status).toBe(200);
+    expect(exact.body.total).toBe(3);
+    expect(exact.body.items.map((item: { title: string }) => item.title)).toStrictEqual([
+      'Alpha 惊悚18',
+      'Zeta 少儿台',
+      'delta 未评级',
+    ]);
+    // counts 同样在 ids 过滤后统计
+    expect(exact.body.counts).toStrictEqual({ all: 3, visible: 3, hidden: 0 });
+
+    // 与 type/q 组合为 AND
+    const withType = await queryCandidates(f, { ids: ['m-zeta', 'm-alpha'], type: 'channel' });
+    expect(withType.body.total).toBe(1);
+    expect(withType.body.items.map((item: { title: string }) => item.title)).toStrictEqual(['Zeta 少儿台']);
+
+    // 跨家庭 id 不泄漏:不在本家庭集合内 → 空
+    const foreign = await queryCandidates(f, { ids: ['m-foreign'] });
+    expect(foreign.status).toBe(200);
+    expect(foreign.body.total).toBe(0);
+    expect(foreign.body.items).toStrictEqual([]);
+
+    // 不存在的 id 静默忽略
+    const mixed = await queryCandidates(f, { ids: ['m-alpha', 'missing-id'] });
+    expect(mixed.body.total).toBe(1);
+
+    // 空数组 = 空结果(不是「不过滤」)
+    const empty = await queryCandidates(f, { ids: [] });
+    expect(empty.body.total).toBe(0);
+    expect(empty.body.counts).toStrictEqual({ all: 0, visible: 0, hidden: 0 });
+
+    // 分页语义:ids 过滤后按稳定序分页
+    const paged = await queryCandidates(f, { ids: ['m-alpha', 'm-zeta', 'm-delta'], page: 2, pageSize: 1 });
+    expect(paged.body.total).toBe(3);
+    expect(paged.body.items.map((item: { title: string }) => item.title)).toStrictEqual(['Zeta 少儿台']);
+
+    // 边界校验:超长数组/空字符串/超长 id 均 400
+    const tooMany = await queryCandidates(f, { ids: Array.from({ length: 1001 }, (_, index) => `id-${index}`) });
+    expect(tooMany.status).toBe(400);
+    const emptyId = await queryCandidates(f, { ids: [''] });
+    expect(emptyId.status).toBe(400);
+    const longId = await queryCandidates(f, { ids: ['x'.repeat(129)] });
+    expect(longId.status).toBe(400);
+  });
+
   it('跨家庭媒体不可见:候选列表不含他家庭媒体;PATCH 跨家庭与不存在统一 404 同形', async () => {
     const f = await setupCandidates();
 

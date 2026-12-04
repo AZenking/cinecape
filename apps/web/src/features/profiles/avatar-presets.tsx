@@ -36,24 +36,44 @@ export interface AvatarPreset {
  * 语义色 → 静态工具类（Tailwind 需可静态分析，禁止 `text-${color}` 拼接）。
  * 供选择网格把每个预置渲染成「对应颜色的小圆钮」。
  */
-export const AVATAR_COLOR_CLASS: Record<AvatarColor, { bg: string; text: string }> = {
-  accent: { bg: 'bg-accent-soft', text: 'text-accent-soft-foreground' },
-  success: { bg: 'bg-success-soft', text: 'text-success-soft-foreground' },
-  warning: { bg: 'bg-warning-soft', text: 'text-warning-soft-foreground' },
-  danger: { bg: 'bg-danger-soft', text: 'text-danger-soft-foreground' },
-  default: { bg: 'bg-default-soft', text: 'text-default-soft-foreground' },
+export const AVATAR_COLOR_CLASS: Record<AvatarColor, { bg: string; text: string; hover: string }> = {
+  accent: {
+    bg: 'bg-accent-soft',
+    text: 'text-accent-soft-foreground',
+    hover: 'hover:bg-accent-soft-hover',
+  },
+  success: {
+    bg: 'bg-success-soft',
+    text: 'text-success-soft-foreground',
+    hover: 'hover:bg-success-soft-hover',
+  },
+  warning: {
+    bg: 'bg-warning-soft',
+    text: 'text-warning-soft-foreground',
+    hover: 'hover:bg-warning-soft-hover',
+  },
+  danger: {
+    bg: 'bg-danger-soft',
+    text: 'text-danger-soft-foreground',
+    hover: 'hover:bg-danger-soft-hover',
+  },
+  default: {
+    bg: 'bg-default-soft',
+    text: 'text-default-soft-foreground',
+    hover: 'hover:bg-default-soft-hover',
+  },
 };
 
 /** 预置目录（顺序即选择网格顺序） */
 export const AVATAR_PRESETS: readonly AvatarPreset[] = [
   { key: 'cat', label: '猫咪', Icon: Cat, color: 'warning' },
   { key: 'dog', label: '小狗', Icon: Dog, color: 'accent' },
-  { key: 'rabbit', label: '兔子', Icon: Rabbit, color: 'success' },
-  { key: 'bird', label: '小鸟', Icon: Bird, color: 'default' },
-  { key: 'fish', label: '小鱼', Icon: Fish, color: 'accent' },
+  { key: 'rabbit', label: '兔子', Icon: Rabbit, color: 'danger' },
+  { key: 'bird', label: '小鸟', Icon: Bird, color: 'success' },
+  { key: 'fish', label: '小鱼', Icon: Fish, color: 'default' },
   { key: 'gamepad', label: '游戏手柄', Icon: Gamepad2, color: 'success' },
-  { key: 'rocket', label: '火箭', Icon: Rocket, color: 'warning' },
-  { key: 'star', label: '星星', Icon: Star, color: 'default' },
+  { key: 'rocket', label: '火箭', Icon: Rocket, color: 'danger' },
+  { key: 'star', label: '星星', Icon: Star, color: 'accent' },
 ];
 
 const PRESET_PREFIX = 'preset:';

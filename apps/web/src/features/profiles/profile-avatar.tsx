@@ -109,7 +109,8 @@ export function ProfileAvatar({
   return (
     <Avatar
       aria-hidden="true"
-      className={`${SIZE_CLASS[size]} shrink-0 rounded-full ${className ?? ''}`}
+      variant="soft"
+      className={`${SIZE_CLASS[size]} shrink-0 rounded-full ring-1 ring-inset ring-border ${className ?? ''}`}
       data-testid="profile-avatar"
       data-avatar-kind={preset !== null ? 'preset' : imageSrc !== null ? 'image' : 'initial'}
     >

@@ -375,7 +375,9 @@ describe('T022 · 高危破坏操作单次密码确认保护 (013 US4 / T022~T02
 
       expect(await screen.findByTestId('profile-list')).toBeVisible();
 
-      // 点击次要成员的停用按钮
+      // 头像栏先选中次要成员(详情动作只针对所选成员),再点击停用
+      const bar = await screen.findByTestId('profile-avatar-bar');
+      await user.click(within(bar).getByRole('button', { name: '次要成员' }));
       const disableBtn = screen.getByTestId('profile-disable-prof-sub');
       await user.click(disableBtn);
 
@@ -403,7 +405,9 @@ describe('T022 · 高危破坏操作单次密码确认保护 (013 US4 / T022~T02
 
       expect(await screen.findByTestId('profile-list')).toBeVisible();
 
-      // 点击停用
+      // 头像栏先选中次要成员,再点击停用
+      const bar = await screen.findByTestId('profile-avatar-bar');
+      await user.click(within(bar).getByRole('button', { name: '次要成员' }));
       await user.click(screen.getByTestId('profile-disable-prof-sub'));
       const dialog = await screen.findByRole('dialog', { name: '停用档案「次要成员」' });
 
