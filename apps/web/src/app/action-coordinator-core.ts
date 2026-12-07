@@ -82,6 +82,11 @@ export interface PlaybackIntentState {
   readonly lines: readonly StreamLineDto[];
   /** 本次解析实际选中线路(016 api.md §2.1;null = 线路未定/无多线路语义) */
   readonly selectedLineId: string | null;
+  /**
+   * Phase 1B 起播容灾:已尝试过的线路 ID 集合(自动顺延不重试已失败的线路);
+   * 新 play 发起时清空,自动顺延每次追加;最多自动顺延 3 次后再失败落 unavailable。
+   */
+  readonly attemptedLineIds: readonly string[];
 }
 
 export interface CoordinatorState {
@@ -119,7 +124,13 @@ export type CoordinatorAction =
   | { type: 'autoOpen'; wantsInitialize: boolean }
   | { type: 'targetProfile'; profileId: string | null }
   /** 发起播放意图(authorize 起点;intentId 必须严格大于当前序号,保证仅最新意图有效) */
-  | { type: 'playStart'; intentId: number; target: PlayTarget }
+  | {
+      type: 'playStart';
+      intentId: number;
+      target: PlayTarget;
+      inheritedAttemptedLineIds?: readonly string[];
+      inheritedLines?: readonly StreamLineDto[];
+    }
   /** 播放意图阶段推进/结果写入;intentId 不匹配即整体忽略(旧回调不得改写新意图) */
   | { type: 'playPatch'; intentId: number; patch: Partial<Omit<PlaybackIntentState, 'intentId' | 'target'>> }
   /**
@@ -233,8 +244,9 @@ export function coordinatorReducer(state: CoordinatorState, action: CoordinatorA
           delivery: null,
           presentationStartSeconds: null,
           message: null,
-          lines: [],
+          lines: action.inheritedLines ?? [],
           selectedLineId: null,
+          attemptedLineIds: action.inheritedAttemptedLineIds ?? [],
         },
         pendingPlay: null,
       };

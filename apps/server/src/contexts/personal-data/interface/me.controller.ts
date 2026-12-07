@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query, Res, UseGua
 import type { Response } from 'express';
 import { z } from 'zod';
 import { CurrentProfile, type ProfileContext } from '@platform/http-common/profile-context/current-profile.decorator';
+import { CurrentSession, type SessionContext } from '@platform/http-common/current-session.decorator';
 import { SessionGuard } from '@platform/http-common/session.guard';
 import { CurrentProfileGuard } from '@platform/http-common/profile-context/current-profile.guard';
 import { SameOriginGuard } from '@platform/http-common/same-origin/same-origin.guard';
@@ -19,6 +20,16 @@ import {
   type HistoryItemDto,
   type HistoryPage,
 } from '@contexts/personal-data/application/history.service';
+import {
+  getQuickStart,
+  putQuickStart,
+  type QuickStartEntry,
+  type QuickStartSnapshot,
+} from '@contexts/personal-data/application/quick-start.service';
+import {
+  getCatalogPlayability,
+  type PlayabilityResult,
+} from '@contexts/personal-data/application/catalog-playability.service';
 
 /**
  * /me 个人边界路由(T098/T101,005 contracts/api.md §4):
@@ -41,6 +52,25 @@ const meListQuerySchema = strictObject({
 
 /** PUT 收藏请求体契约:必须为空对象 `{}`(api.md §4「PUT `{}`」) */
 const favoritePutBodySchema = strictObject({});
+
+/** Quick-start entry schema */
+const quickStartEntrySchema = strictObject({
+  type: z.enum(['channel', 'category', 'media']),
+  id: z.string().min(1),
+  label: z.string().min(1),
+  posterRef: z.string().nullable().optional(),
+});
+
+/** PUT quick-start 请求体契约 */
+const quickStartPutBodySchema = strictObject({
+  entries: z.array(quickStartEntrySchema).max(8),
+  expectedVersion: z.number().int().min(0),
+});
+
+/** playability 查询契约 */
+const playabilityQuerySchema = strictObject({
+  mediaIds: z.string().min(1),
+});
 
 @Controller('me')
 @UseGuards(SessionGuard, CurrentProfileGuard)
@@ -117,5 +147,36 @@ export class MeController {
       return null;
     }
     return item;
+  }
+
+  /** GET /me/quick-start:首页快速启动栏(无记录返回空数组 version=0) */
+  @Get('quick-start')
+  getQuickStartRoute(@CurrentProfile() profile: ProfileContext): QuickStartSnapshot {
+    return getQuickStart(profile.householdId, profile.id);
+  }
+
+  /** PUT /me/quick-start:CAS 更新快速启动栏 */
+  @Put('quick-start')
+  @UseGuards(SameOriginGuard)
+  putQuickStartRoute(
+    @Body(new StrictBodyPipe(quickStartPutBodySchema))
+    body: z.infer<typeof quickStartPutBodySchema>,
+    @CurrentProfile() profile: ProfileContext,
+  ): QuickStartSnapshot {
+    return putQuickStart(profile.householdId, profile.id, {
+      entries: body.entries as QuickStartEntry[],
+      expectedVersion: body.expectedVersion,
+    });
+  }
+
+  /** GET /me/catalog/playability:批量可播性判定 */
+  @Get('catalog/playability')
+  getPlayability(
+    @Query(new StrictQueryPipe(playabilityQuerySchema))
+    query: z.infer<typeof playabilityQuerySchema>,
+    @CurrentSession() session: SessionContext,
+    @CurrentProfile() profile: ProfileContext,
+  ): PlayabilityResult {
+    return getCatalogPlayability(session.session.id, profile.householdId, query.mediaIds);
   }
 }

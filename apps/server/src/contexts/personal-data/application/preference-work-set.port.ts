@@ -40,10 +40,11 @@ export interface PreferenceIdentitySnapshot {
   readonly expiresAt: string;
 }
 
-/** 偏好快照（api §1 Preferences；无持久行返回传输初值 true/true/version=0，不偷偷写公共状态） */
+/** 偏好快照（api §1 Preferences；无持久行返回传输初值 true/true/false/version=0，不偷偷写公共状态） */
 export interface VodPreferencesSnapshot {
   readonly autoplayNext: boolean;
   readonly switchCarryPosition: boolean;
+  readonly switchSilentMode: boolean;
   readonly version: number;
 }
 
@@ -54,6 +55,7 @@ export interface PreferenceUpdateValues {
   readonly expectedVersion: number;
   readonly autoplayNext: boolean | null;
   readonly switchCarryPosition: boolean | null;
+  readonly switchSilentMode: boolean | null;
 }
 
 /** 幂等成功响应写入值集（profile_vod_preference_operation 新行；仅成功操作占 key） */

@@ -3,6 +3,7 @@ import type * as fetchModule from '../src/shared/fetch';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { SessionProvider } from '../src/app/session-provider';
 import { VodCatalogPage } from '../src/features/catalog/VodCatalogPage';
 import { createQueryWrapper, createTestQueryClient } from './helpers/query-test-utils';
 import type { PublicMediaPageDto } from '@hmp/shared';
@@ -28,6 +29,9 @@ vi.mock('../src/shared/fetch', async (importOriginal) => {
   return {
     ...actual,
     publicFetch: (...args: Parameters<typeof actual.publicFetch>) => publicFetchMock(...args),
+    privateFetch: vi.fn().mockRejectedValue(new actual.FetchApiError({
+      type: 'about:blank', title: 'SESSION_INVALID', status: 401, code: 'SESSION_INVALID',
+    })),
   };
 });
 
@@ -74,11 +78,13 @@ function LocationProbe(): React.ReactElement {
 function renderCatalogAt(initialUrl: string): void {
   render(
     <MemoryRouter initialEntries={[initialUrl]}>
-      <Routes>
-        <Route path="/vod" element={<VodCatalogPage />} />
-        <Route path="*" element={<LocationProbe />} />
-      </Routes>
-      <LocationProbe />
+      <SessionProvider>
+        <Routes>
+          <Route path="/vod" element={<VodCatalogPage />} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+        <LocationProbe />
+      </SessionProvider>
     </MemoryRouter>,
     // T023:useAppQuery 需要 QueryClientProvider;每例新 client(retry:false)保证确定性
     { wrapper: createQueryWrapper(createTestQueryClient()) },

@@ -22,15 +22,21 @@ import type { ComponentProps, ReactNode } from 'react';
  * (success/danger 等 ToastContentValue['variant']),不传裸色值。
  */
 
-/**
- * Toast 区域(应用根部挂载一次)——
- * placement 固定「底部居中」(HeroUI `bottom` = `bottom-4 left-1/2 -translate-x-1/2`,
- * 与 `bottom start`/`bottom end` 角位变体相对;媒体界面底部有播放条等控件时依然最不遮挡
- * 视线;如需调整由 providers lane 决定,本组件不引入主题切换/布局分支)。
- * `data-testid="app-toast-region"`:测试统一经该区域断言 toast 文案。
- */
+/** 常规反馈位于底部居中，播放器换源反馈使用右上角队列。 */
+const topEndToastQueue = new Toast.Queue();
+
 export function AppToastRegion(): ReactNode {
-  return <Toast.Provider placement="bottom" data-testid="app-toast-region" />;
+  return (
+    <>
+      <Toast.Provider placement="bottom" data-testid="app-toast-region" />
+      <Toast.Provider
+        placement="top end"
+        queue={topEndToastQueue}
+        hotkey={['altKey', 'shiftKey', 'KeyT']}
+        data-testid="app-toast-region-top-end"
+      />
+    </>
+  );
 }
 
 /** useAppToast 返回的最小面:轻反馈语义 + 冲突类警示(不暴露队列管理细节) */
@@ -46,7 +52,7 @@ export interface AppToastWarningOptions {
 /** useAppToast 返回的最小面:仅轻反馈语义,不暴露队列管理细节 */
 export interface AppToast {
   /** 成功反馈(语义 success 变体) */
-  success: (message: string) => string;
+  success: (message: string, options?: { placement: 'top end' }) => string;
   /** 失败反馈(语义 danger 变体) */
   error: (message: string) => string;
   /** 警示反馈(语义 warning 变体;可携带次行说明与单一动作按钮) */
@@ -64,7 +70,10 @@ export interface AppToast {
 export function useAppToast(): AppToast {
   return useMemo<AppToast>(
     () => ({
-      success: (message) => Toast.toast.success(message),
+      success: (message, options) =>
+        options?.placement === 'top end'
+          ? topEndToastQueue.add({ title: message, variant: 'success' }, { timeout: 4000 })
+          : Toast.toast.success(message),
       error: (message) => Toast.toast.danger(message),
       warning: (message, options) => {
         if (options === undefined) {

@@ -397,17 +397,18 @@ export class DrizzlePersonalDataTxParticipants
   /* -------------------------------- PlaybackPersonalFactsReader(个人事实读取) -------------------------------- */
 
   findVodPreferences(householdId: string, profileId: string): VodPreferencesSnapshot {
-    // 无持久行返回传输初值 true/true/version=0(不偷偷落库)
-    const row = this.binding.get<{ autoplayNext: number; switchCarryPosition: number; version: number }>(
-      'SELECT autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition, version FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
+    // 无持久行返回传输初值 true/true/false/version=0(不偷偷落库)
+    const row = this.binding.get<{ autoplayNext: number; switchCarryPosition: number; switchSilentMode: number; version: number }>(
+      'SELECT autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition, switch_silent_mode AS switchSilentMode, version FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
       [householdId, profileId],
     );
     if (row === undefined) {
-      return { autoplayNext: true, switchCarryPosition: true, version: 0 };
+      return { autoplayNext: true, switchCarryPosition: true, switchSilentMode: false, version: 0 };
     }
     return {
       autoplayNext: row.autoplayNext === 1,
       switchCarryPosition: row.switchCarryPosition === 1,
+      switchSilentMode: row.switchSilentMode === 1,
       version: row.version,
     };
   }
@@ -452,8 +453,8 @@ export class DrizzlePersonalDataTxParticipants
     // CAS:expectedVersion 与持久行 version(无行约定 0)失配返回 undefined(用例判 409);
     // 至少一项偏好字段由 application 校验;version 服务端 +1(绝不写 0);
     // null 字段按「不覆盖」处理;同事务由工作集保证(先成功重放→CAS→写不可变响应)
-    const row = this.binding.get<{ version: number; autoplayNext: number; switchCarryPosition: number }>(
-      'SELECT version, autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
+    const row = this.binding.get<{ version: number; autoplayNext: number; switchCarryPosition: number; switchSilentMode: number }>(
+      'SELECT version, autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition, switch_silent_mode AS switchSilentMode FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
       [values.householdId, values.profileId],
     );
     if (row === undefined) {
@@ -462,23 +463,25 @@ export class DrizzlePersonalDataTxParticipants
       }
       const nextAutoplay = values.autoplayNext === null ? true : values.autoplayNext;
       const nextSwitch = values.switchCarryPosition === null ? true : values.switchCarryPosition;
+      const nextSilent = values.switchSilentMode === null ? false : values.switchSilentMode;
       this.binding.exec(
-        'INSERT INTO profile_vod_preferences (household_id, profile_id, autoplay_next, switch_carry_position, version) VALUES (?, ?, ?, ?, 1)',
-        [values.householdId, values.profileId, nextAutoplay ? 1 : 0, nextSwitch ? 1 : 0],
+        'INSERT INTO profile_vod_preferences (household_id, profile_id, autoplay_next, switch_carry_position, switch_silent_mode, version) VALUES (?, ?, ?, ?, ?, 1)',
+        [values.householdId, values.profileId, nextAutoplay ? 1 : 0, nextSwitch ? 1 : 0, nextSilent ? 1 : 0],
       );
-      return { autoplayNext: nextAutoplay, switchCarryPosition: nextSwitch, version: 1 };
+      return { autoplayNext: nextAutoplay, switchCarryPosition: nextSwitch, switchSilentMode: nextSilent, version: 1 };
     }
     if (row.version !== values.expectedVersion) {
       return undefined;
     }
     const nextAutoplay = values.autoplayNext === null ? row.autoplayNext === 1 : values.autoplayNext;
     const nextSwitch = values.switchCarryPosition === null ? row.switchCarryPosition === 1 : values.switchCarryPosition;
+    const nextSilent = values.switchSilentMode === null ? row.switchSilentMode === 1 : values.switchSilentMode;
     this.binding.exec(
-      `UPDATE profile_vod_preferences SET autoplay_next = ?, switch_carry_position = ?, version = version + 1
+      `UPDATE profile_vod_preferences SET autoplay_next = ?, switch_carry_position = ?, switch_silent_mode = ?, version = version + 1
        WHERE household_id = ? AND profile_id = ? AND version = ?`,
-      [nextAutoplay ? 1 : 0, nextSwitch ? 1 : 0, values.householdId, values.profileId, values.expectedVersion],
+      [nextAutoplay ? 1 : 0, nextSwitch ? 1 : 0, nextSilent ? 1 : 0, values.householdId, values.profileId, values.expectedVersion],
     );
-    return { autoplayNext: nextAutoplay, switchCarryPosition: nextSwitch, version: values.expectedVersion + 1 };
+    return { autoplayNext: nextAutoplay, switchCarryPosition: nextSwitch, switchSilentMode: nextSilent, version: values.expectedVersion + 1 };
   }
 
   /* -------------------------------- PreferenceOperationTx(偏好幂等操作) -------------------------------- */

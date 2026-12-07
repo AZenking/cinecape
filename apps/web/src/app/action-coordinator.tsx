@@ -34,7 +34,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Modal, Spinner } from '@heroui/react';
-import type { PlaybackDto, TicketReply } from '@hmp/shared';
+import type { PlaybackDto, StreamLineDto, TicketReply } from '@hmp/shared';
 import { LogIn, Maximize } from 'lucide-react';
 import { isFetchApiError, privateFetch, publicFetch } from '../shared/fetch';
 import { useSession } from './session-provider';
@@ -57,7 +57,7 @@ import { PinRecoveryStep } from '../features/auth/pin-recovery-step';
 import { ProfilePickerStep } from '../features/profiles/profile-picker-step';
 import { SelectionPinStep } from '../features/profiles/selection-pin-step';
 import { PlayerView } from '../features/playback/player-view';
-import { useVodTransition } from '../features/playback/use-vod-transition';
+import { useVodTransition, type VodSwitchSuccessor } from '../features/playback/use-vod-transition';
 import { VodSourceSwitcher } from '../features/playback/vod-source-switcher';
 import { ChannelLogo } from '../features/live/components/channel-logo';
 import { useAppToast } from '../shared/ui';
@@ -76,6 +76,14 @@ export interface AuthActionApi {
   /** 取消当前意图(清凭据、返回原页面、不自动重开) */
   cancel: () => void;
 }
+
+interface PlaybackRetry {
+  readonly inheritedAttemptedLineIds: readonly string[];
+  readonly inheritedLines: readonly StreamLineDto[];
+  readonly retryCount: number;
+}
+
+type RetryPlayback = (request: PlayActionRequest, retry: PlaybackRetry) => void;
 
 /** 统一播放动作面(T054;所有播放入口仅经此发起,禁止旁路第二个状态机) */
 export interface PlayActionRequest {
@@ -473,18 +481,48 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
    * 未变 —— 换目标/取消/身份变化后,旧链路的迟到结果既不改写状态(reducer 守卫),
    * 也不再发起后续请求;已被 resolve 接受的会话补发幂等 stop。
    */
+  const lineFailoverToast = useAppToast();
+
   const runPlayback = useCallback(
-    (intentId: number, target: PlayTarget): void => {
+    (
+      intentId: number,
+      target: PlayTarget,
+      retryPlayback: RetryPlayback,
+      retryCount = 0,
+      successor?: VodSwitchSuccessor,
+    ): void => {
       const capturedGeneration = stateRef.current.generation;
       const alive = (): boolean =>
         stateRef.current.playback?.intentId === intentId &&
         !isStaleIntent(stateRef.current, capturedGeneration);
+      const tryNextLine = (): boolean => {
+        const current = stateRef.current.playback;
+        if (successor !== undefined || retryCount >= 3 || current === null || current.lines.length < 2) {
+          return false;
+        }
+        const failedLineId = current.selectedLineId ?? target.lineId ?? null;
+        const attempted = new Set(current.attemptedLineIds);
+        if (failedLineId !== null) {
+          attempted.add(failedLineId);
+        }
+        const next = selectNextLine(current.lines, failedLineId, attempted);
+        if (next === null) {
+          return false;
+        }
+        lineFailoverToast.warning(`当前线路不可用,正在自动切换备用线路「${next.label}」`);
+        retryPlayback({ ...target, lineId: next.lineId }, {
+          inheritedAttemptedLineIds: [...attempted],
+          inheritedLines: current.lines,
+          retryCount: retryCount + 1,
+        });
+        return true;
+      };
       void (async () => {
         // 1. authorize:仅已选档会话才会走到这里(游客路径在 play() 内已进入登录意图)
         // 016 T020/T021:target.lineId(OSD 手动换线/容灾续接)透传 resolve 请求体
         let dto: PlaybackDto;
         try {
-          dto = await privateFetch<PlaybackDto>('/playback/resolve', {
+          dto = successor?.session ?? await privateFetch<PlaybackDto>('/playback/resolve', {
             method: 'POST',
             body: {
               mediaId: target.mediaId,
@@ -494,6 +532,9 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
           });
         } catch (error) {
           if (!alive()) {
+            return;
+          }
+          if (tryNextLine()) {
             return;
           }
           dispatchWithMirror({ type: 'playPatch', intentId, patch: { phase: 'unavailable', message: stableRejectMessage(error) } });
@@ -511,7 +552,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
             sessionId: dto.id,
             playbackGeneration: dto.generation,
             // 016 T020:多线路投影落 state(resolve 201;OSD 与容灾顺位的事实面)
-            lines: dto.lines ?? [],
+            lines: dto.lines ?? stateRef.current.playback?.lines ?? [],
             selectedLineId: dto.selectedLineId ?? null,
           },
         });
@@ -557,6 +598,13 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
                   presentationStartSeconds: status.presentationStartSeconds,
                 },
               });
+              if (successor?.silentCarry) {
+                const resumed = status.presentationStartSeconds > 0;
+                lineFailoverToast.success(
+                  `已切换至 ${successor.lineLabel}${resumed ? ' 并从当前位置续播' : ''}`,
+                  { placement: 'top end' },
+                );
+              }
             } catch (error) {
               if (!alive()) {
                 abandonSession(dto.id);
@@ -567,6 +615,9 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
             return;
           }
           if (status.state === 'failed') {
+            if (tryNextLine()) {
+              return;
+            }
             dispatchWithMirror({ type: 'playPatch', intentId, patch: { phase: 'unavailable', message: failureMessage(status.failureCode) } });
             return;
           }
@@ -584,7 +635,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
         dispatchWithMirror({ type: 'playPatch', intentId, patch: { phase: 'unavailable', message: '准备超时,请稍后重试。' } });
       })();
     },
-    [abandonSession],
+    [abandonSession, dispatchWithMirror, lineFailoverToast],
   );
 
   /**
@@ -593,7 +644,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
    * 目标 lineId 缺省时由服务端优选;携带时透传 resolve(新 session 契约语义)。
    */
   const launchPlayback = useCallback(
-    (request: PlayActionRequest): void => {
+    function launch(request: PlayActionRequest, retry?: PlaybackRetry): void {
       const target: PlayTarget = {
         mediaId: request.mediaId,
         title: request.title,
@@ -605,7 +656,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
       const current = session;
       const needsAuth =
         current.status !== 'authenticated' || current.session === null || current.session.activeProfile === null;
-      if (needsAuth) {
+      if (retry === undefined && needsAuth) {
         // 游客/未选档:登录选档完成前零 /playback/ 请求(FR-011;选档完成后由协调器续跑)
         dispatchWithMirror({ type: 'playDefer', intentId, target });
         if (current.status !== 'authenticated' || current.session === null) {
@@ -620,12 +671,37 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
         }
         return;
       }
-      dispatchWithMirror({ type: 'playStart', intentId, target });
+      dispatchWithMirror({
+        type: 'playStart',
+        intentId,
+        target,
+        ...(retry !== undefined ? {
+          inheritedAttemptedLineIds: retry.inheritedAttemptedLineIds,
+          inheritedLines: retry.inheritedLines,
+        } : {}),
+      });
       closeRecoverWindow(); // 新播放意图即撤销恢复窗口(T075;过期后唯一出路是显式重播)
-      runPlayback(intentId, target);
+      runPlayback(intentId, target, launch, retry?.retryCount);
     },
-    [session, runPlayback, startLogin, closeRecoverWindow],
+    [session, runPlayback, startLogin, closeRecoverWindow, dispatchWithMirror],
   );
+
+  const adoptVodSuccessor = useCallback((successor: VodSwitchSuccessor): void => {
+    const current = stateRef.current.playback;
+    if (current?.phase !== 'playing' || current.sessionId !== successor.sourceSessionId) {
+      abandonSession(successor.session.id);
+      return;
+    }
+    const intentId = stateRef.current.playbackIntentSeq + 1;
+    const target: PlayTarget = {
+      mediaId: successor.mediaId,
+      title: successor.title,
+      startMode: 'beginning',
+    };
+    dispatchWithMirror({ type: 'playStart', intentId, target });
+    resetLineFailoverTracking();
+    runPlayback(intentId, target, launchPlayback, 0, successor);
+  }, [abandonSession, dispatchWithMirror, resetLineFailoverTracking, runPlayback, launchPlayback]);
 
   // ---------------------------------------------------------------------------
   // 播放面自动容灾换线(016 T020;research.md R4 / data-model.md §3.1 Failover 状态机)
@@ -634,7 +710,6 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
   /**
    * 容灾致命错误入口所用的 Toast(单独声明于容灾小节;useAppToast 引用稳定)。
    */
-  const lineFailoverToast = useAppToast();
 
   /**
    * 播放面致命错误统一入口(016 T020 自动容灾;容灾优先裁决):
@@ -969,11 +1044,11 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
             return;
           }
           dispatchWithMirror({ type: 'playStart', intentId: pending.intentId, target: pending.target });
-          runPlayback(pending.intentId, pending.target);
+          runPlayback(pending.intentId, pending.target, launchPlayback);
         }, 0);
       }
     },
-    [session, navigate, runPlayback],
+    [session, navigate, runPlayback, launchPlayback, dispatchWithMirror],
   );
 
   const handlePick = useCallback(
@@ -1276,6 +1351,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
                   // 016 T020:致命错误统一经容灾入口(自动换线优先;全尽后落回
                   // recover 窗口/unavailable 既有通道,见 handlePlaybackFatalError 裁决)
                   onMediaFailure={() => handlePlaybackFatalError(null)}
+                  onVodSuccessor={adoptVodSuccessor}
                   onTerminated={handlePlaybackFatalError}
                   // 016 T021:线路清单与手动换线(控制栏内呈现;原地换装不重建播放器)
                   lines={playback.lines}

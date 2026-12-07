@@ -334,7 +334,7 @@ function buildConsumeTx(conn: DatabaseConstructor.Database): TransitionConsumeTx
               insertPreparingSession: (values) => bound.playback.insertPreparingSession(values),
             },
             personalData: {
-              findVodPreferences: (h, p) => ({ autoplayNext: bound.personalData.findVodPreferences(h, p).autoplayNext }),
+              findVodPreferences: (h, p) => ({ autoplayNext: bound.personalData.findVodPreferences(h, p).autoplayNext, switchCarryPosition: bound.personalData.findVodPreferences(h, p).switchCarryPosition, switchSilentMode: bound.personalData.findVodPreferences(h, p).switchSilentMode, version: bound.personalData.findVodPreferences(h, p).version }),
               allocateProgressEpoch: (h, p) => bound.personalData.allocateProgressEpoch(h, p),
               insertLedgerRow: (values) => bound.personalData.insertLedgerRow(values),
             },

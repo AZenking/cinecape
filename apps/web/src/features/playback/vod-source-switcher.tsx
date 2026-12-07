@@ -19,9 +19,10 @@
  *   vod-autoplay-overlay 同源词汇),HeroUI v3 Button/React Aria 键盘可达。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button, Label, Switch } from '@heroui/react';
 import type { Vod } from '@hmp/shared';
-import type { VodTransitionApi, VodTransitionState } from './use-vod-transition';
+import { useVodPreferencesMutation, useVodPreferencesQuery } from '../../shared/query/phase1a-hooks';
+import { newOperationKey, type VodTransitionApi, type VodTransitionState } from './use-vod-transition';
 
 type SwitchCandidateDto = Vod.components['schemas']['SwitchCandidate'];
 type ProbeResultDto = Vod.components['schemas']['ProbeResult'];
@@ -29,6 +30,7 @@ type ProbeResultDto = Vod.components['schemas']['ProbeResult'];
 export interface VodSourceSwitcherProps {
   /** use-vod-transition 状态机 API(状态面+动作回调) */
   readonly transition: VodTransitionApi;
+  readonly profileId?: string | null;
 }
 
 /** 媒体浮层面板样式:全部 token 派生(DESIGN.md 010 token 表;与 autoplay 浮层同源) */
@@ -111,7 +113,10 @@ function cursorSeconds(positionSeconds: number | null): string {
   return `${Math.floor(positionSeconds)} 秒`;
 }
 
-export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): ReactNode {
+export function VodSourceSwitcher({ transition, profileId = null }: VodSourceSwitcherProps): ReactNode {
+  const preferences = useVodPreferencesQuery(profileId);
+  const updatePreferences = useVodPreferencesMutation(profileId);
+  const switchSilentMode = preferences.data?.switchSilentMode === true;
   const state: VodTransitionState = transition.state;
   const selection = state.selection;
   const target = state.target;
@@ -120,7 +125,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
   const selectedConfidence = selection?.candidate.matchConfidence ?? null;
   const conflict = selectedConfidence === 'conflict';
   /** 显式确认面:非接受 checkpoint(含 409 后重新展示)—— carry 仅可经确认按钮提交 */
-  const explicitConfirm = choice !== null && choice.requiresExplicitConfirm;
+  const explicitConfirm = !conflict && choice !== null && choice.requiresExplicitConfirm;
   /**
    * 位置三选一面(ui.md §4 出现时机不钉):选中候选即呈现(carry/从头元数据即时可得,
    * 「继续目标记录」待目标历史查询落定)—— 串行流就绪前的位置点击由 hook 记为预选,
@@ -130,6 +135,7 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
    */
   const showChoiceFace =
     selection !== null &&
+    (!selection.silentCarry || explicitConfirm || failure !== null) &&
     (state.phase === 'pausing' ||
       state.phase === 'flushing' ||
       state.phase === 'materializing' ||
@@ -162,6 +168,26 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
       className="absolute bottom-16 end-3 z-10 flex max-h-[80%] w-80 flex-col gap-2 overflow-auto p-3 text-sm"
     >
       <p className="font-medium text-foreground">换源到其他线路/来源</p>
+      {profileId !== null ? (
+        <Switch
+          size="sm"
+          isSelected={switchSilentMode}
+          isDisabled={!preferences.isSuccess || updatePreferences.isPending || streamBusy}
+          onChange={(selected) => {
+            if (!preferences.isSuccess || updatePreferences.isPending) return;
+            updatePreferences.mutate({
+              expectedVersion: preferences.data.version,
+              switchSilentMode: selected,
+              operationKey: newOperationKey(),
+            });
+          }}
+        >
+          <Switch.Content>
+            <Switch.Control><Switch.Thumb /></Switch.Control>
+            <Label className="text-sm text-foreground">静默换源（默认接当前位置）</Label>
+          </Switch.Content>
+        </Switch>
+      ) : null}
 
       {/* 候选列表(容器先行呈现;加载/失败状态在其内表达) */}
       <div data-testid="vod-switch-candidates" className="flex flex-col gap-1">
@@ -174,9 +200,11 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
                 key={candidate.candidateRef}
                 candidate={candidate}
                 probe={state.probes[candidate.candidateRef] ?? null}
-                pickable={pickable}
+                pickable={pickable &&
+                  !(choice?.requiresExplicitConfirm && selection?.candidate.candidateRef === candidate.candidateRef) &&
+                  (profileId === null || !preferences.isPending) && !updatePreferences.isPending}
                 selected={selection?.candidate.candidateRef === candidate.candidateRef}
-                onPick={() => transition.selectCandidate(candidate)}
+                onPick={() => transition.selectCandidate(candidate, switchSilentMode)}
               />
             ))
           : null}

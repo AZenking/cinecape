@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Button, Input, Label, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, TextField } from '@heroui/react';
 import type { PublicMediaPageDto } from '@hmp/shared';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys, type CatalogFilters } from '../../shared/query/keys';
@@ -15,6 +15,8 @@ import {
   RetryableAlert,
 } from '../../shared/ui';
 import { OnlineSearchSection } from './online-search-section';
+import { useSession } from '../../app/session-provider';
+import { useCatalogPlayabilityQuery } from '../../shared/query/phase1a-hooks';
 
 /**
  * 点播入口页(T028 基础目录;010 T033 扩展媒体库/在线搜索切换,US1;
@@ -138,6 +140,26 @@ export function VodCatalogPage(): ReactNode {
     enabled: !isOnline,
   });
   const { data: pageData, isPending, isError, error, refetch } = catalogQuery;
+
+  // Phase 1A 目录可播性:仅已选 Profile 时查询;游客/未选档零请求
+  const session = useSession();
+  const profileId =
+    session.status === 'authenticated'
+      ? (session.session?.activeProfile?.id ?? null)
+      : null;
+  const mediaIds = useMemo(
+    () => (pageData?.items ?? []).map((m) => m.id),
+    [pageData?.items],
+  );
+  const playabilityQuery = useCatalogPlayabilityQuery(profileId, mediaIds);
+  const playabilityMap = useMemo(() => {
+    if (!playabilityQuery.data) return new Map<string, boolean>();
+    const map = new Map<string, boolean>();
+    for (const item of playabilityQuery.data.items) {
+      map.set(item.mediaId, item.isPlayable);
+    }
+    return map;
+  }, [playabilityQuery.data]);
 
   /** 写 URL:保持其余键;显式给值;page<=1 省略键 */
   function updateParams(next: Partial<CatalogParams>): void {
@@ -263,7 +285,9 @@ export function VodCatalogPage(): ReactNode {
       {!isPending && !isError && pageData !== undefined && total > 0 ? (
         <>
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {pageData.items.map((media) => (
+            {pageData.items.map((media) => {
+                const playable = playabilityMap.get(media.id);
+                return (
               <li key={media.id}>
                 <Link
                   to={`/media/${media.id}`}
@@ -273,16 +297,30 @@ export function VodCatalogPage(): ReactNode {
                   <div className="flex aspect-video w-full items-center justify-center rounded bg-surface-secondary text-xs text-muted">
                     {media.posterRef === null ? '无海报' : ''}
                   </div>
-                  <span className="truncate text-sm font-medium text-foreground group-hover:underline">
-                    {media.title}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium text-foreground group-hover:underline">
+                      {media.title}
+                    </span>
+                    {/* Phase 1A 可播/受限角标:仅已选 Profile 时显示;游客/未选档不渲染 */}
+                    {profileId !== null && playable !== undefined ? (
+                      <Chip
+                        size="sm"
+                        color={playable ? 'success' : 'default'}
+                        variant="soft"
+                        data-testid={playable ? 'playability-playable' : 'playability-restricted'}
+                      >
+                        {playable ? '可播' : '受限'}
+                      </Chip>
+                    ) : null}
+                  </div>
                   <span className="text-sm text-muted">
                     {MEDIA_TYPE_LABELS[media.type] ?? media.type}
                     {media.contentLevel !== null ? ` · ${media.contentLevel}` : ''}
                   </span>
                 </Link>
               </li>
-            ))}
+                );
+              })}
           </ul>
           <nav aria-label="分页" className="flex items-center justify-center gap-3">
             <Button

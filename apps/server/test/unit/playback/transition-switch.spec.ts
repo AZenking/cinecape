@@ -338,7 +338,7 @@ function createConsumeTx(rig: Rig): TransitionConsumeTxPort {
           },
         },
         personalData: {
-          findVodPreferences: () => ({ autoplayNext: true }),
+          findVodPreferences: () => ({ autoplayNext: true, switchCarryPosition: true, switchSilentMode: false, version: 1 }),
           allocateProgressEpoch: (householdId, profileId) => {
             const row = conn
               .prepare('SELECT next_epoch AS n FROM profile_progress_clock WHERE household_id = ? AND profile_id = ?')

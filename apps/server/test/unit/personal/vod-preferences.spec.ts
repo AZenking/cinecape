@@ -211,12 +211,12 @@ describe('T056 · 连播偏好 GET/PATCH(真实 DDL + 真实 UNIT_OF_WORK + Fake
     return scalarOf('SELECT COUNT(*) AS n FROM profile_vod_preference_operation');
   }
 
-  function preferenceRowOf(profileId: string = world.profileAId): { autoplayNext: number; switchCarryPosition: number; version: number } {
+  function preferenceRowOf(profileId: string = world.profileAId): { autoplayNext: number; switchCarryPosition: number; switchSilentMode: number; version: number } {
     const row = conn
       .prepare(
-        'SELECT autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition, version FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
+        'SELECT autoplay_next AS autoplayNext, switch_carry_position AS switchCarryPosition, switch_silent_mode AS switchSilentMode, version FROM profile_vod_preferences WHERE household_id = ? AND profile_id = ?',
       )
-      .get(world.householdId, profileId) as { autoplayNext: number; switchCarryPosition: number; version: number } | undefined;
+      .get(world.householdId, profileId) as { autoplayNext: number; switchCarryPosition: number; switchSilentMode: number; version: number } | undefined;
     expect(row, '夹具断言失败:偏好持久行不存在').toBeDefined();
     return row!;
   }
@@ -240,7 +240,7 @@ describe('T056 · 连播偏好 GET/PATCH(真实 DDL + 真实 UNIT_OF_WORK + Fake
 
   it('GET 未有行返回默认 true/true/version=0 且零写入(传输初值不落库)', () => {
     const snapshot = getVodPreferences(deps.uow, { householdId: world.householdId, profileId: world.profileAId });
-    expect(snapshot).toEqual({ autoplayNext: true, switchCarryPosition: true, version: 0 });
+    expect(snapshot).toEqual({ autoplayNext: true, switchCarryPosition: true, switchSilentMode: false, version: 0 });
     // 零写入:偏好表与幂等表都无行(「不偷偷写公共状态」)
     expect(preferenceRowCount()).toBe(0);
     expect(operationRowCount()).toBe(0);
@@ -250,41 +250,42 @@ describe('T056 · 连播偏好 GET/PATCH(真实 DDL + 真实 UNIT_OF_WORK + Fake
   });
 
   it('CAS 成功:未有行 version=0 基线写入持久 version=1,偏好与 operation 同事务落库(24h 保留)', () => {
-    const command: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
+    const command: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
     const result = runPatch(command);
-    expect(result, '未有行基线 CAS 成功返回新快照').toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    expect(result, '未有行基线 CAS 成功返回新快照').toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     // 持久行 version>=1(服务端绝不写 0);未提交字段保留默认 true
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     // operation 行同事务落库:scope/摘要/原响应/24h 保留逐字段
     const operation = operationRowOf(command.operationKey);
     expect(operation.requestDigest).toBe(digestVodPreferencesPatch(command));
-    expect(JSON.parse(operation.resultJson)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    expect(JSON.parse(operation.resultJson)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     expect(operation.committedAt).toBe(iso(CLOCK_START_MS));
     expect(operation.expiresAt).toBe(iso(CLOCK_START_MS + PREFERENCE_OPERATION_RETENTION_MS));
     expect(Date.parse(operation.expiresAt) - Date.parse(operation.committedAt)).toBe(PREFERENCE_OPERATION_RETENTION_MS);
     // GET 回读持久事实(version=1,不再是传输初值)
-    expect(getVodPreferences(deps.uow, context)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    expect(getVodPreferences(deps.uow, context)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
   });
 
   it('A 成功后 B 更新(version 2);重放 A 仅返回原值不覆盖 B、不续 24h TTL', () => {
-    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
+    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
     const snapshotA = runPatch(commandA);
     expect(isSnapshot(snapshotA) && snapshotA.version).toBe(1);
     const commandB: VodPreferencesPatchCommand = {
       expectedVersion: 1,
       autoplayNext: true,
       switchCarryPosition: false,
+      switchSilentMode: null,
       operationKey: randomUUID(),
     };
     const snapshotB = runPatch(commandB);
-    expect(snapshotB).toEqual({ autoplayNext: true, switchCarryPosition: false, version: 2 });
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 1, switchCarryPosition: 0, version: 2 });
+    expect(snapshotB).toEqual({ autoplayNext: true, switchCarryPosition: false, switchSilentMode: false, version: 2 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 1, switchCarryPosition: 0, switchSilentMode: 0, version: 2 });
 
     // 重放 A(同 key 同摘要):仅返回原响应,不覆盖 B 的更新、不增版本、不续 TTL
     const before = operationRowOf(commandA.operationKey);
     const replayed = runPatch(commandA);
     expect(replayed, '成功 key 重放返回原响应(不更新版本)').toEqual(snapshotA);
-    expect(preferenceRowOf(), '重放不得覆盖后来操作 B').toEqual({ autoplayNext: 1, switchCarryPosition: 0, version: 2 });
+    expect(preferenceRowOf(), '重放不得覆盖后来操作 B').toEqual({ autoplayNext: 1, switchCarryPosition: 0, switchSilentMode: 0, version: 2 });
     const after = operationRowOf(commandA.operationKey);
     expect(after.committedAt, '重放不续 TTL(committed_at 不变)').toBe(before.committedAt);
     expect(after.expiresAt, '重放不续 TTL(expires_at 不变)').toBe(before.expiresAt);
@@ -292,61 +293,62 @@ describe('T056 · 连播偏好 GET/PATCH(真实 DDL + 真实 UNIT_OF_WORK + Fake
   });
 
   it('同 key 异摘要 409 IDEMPOTENCY_CONFLICT,零写入', () => {
-    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
-    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
+    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     // 同 key 不同载荷(expectedVersion/字段集变化)→ 摘要失配
     const conflicting: VodPreferencesPatchCommand = {
       expectedVersion: 0,
       autoplayNext: false,
       switchCarryPosition: false,
+      switchSilentMode: null,
       operationKey: commandA.operationKey,
     };
     expect(digestVodPreferencesPatch(conflicting)).not.toBe(digestVodPreferencesPatch(commandA));
     expect(runPatch(conflicting)).toEqual({ status: 409, code: 'IDEMPOTENCY_CONFLICT' });
     // 零写入:偏好与 operation 都保持原状
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     expect(operationRowCount()).toBe(1);
   });
 
   it('24h 过期(FakeClock)后重放不可用(409),过期清理不删偏好', () => {
-    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
-    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
+    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     // 拨钟越过 24h 重放窗(过期 operation 尚未被清理任务触达)
     clockMs = CLOCK_START_MS + PREFERENCE_OPERATION_RETENTION_MS + 1000;
     expect(runPatch(commandA)).toEqual({ status: 409, code: 'IDEMPOTENCY_CONFLICT' });
     // 清理过期 operation 不删偏好:偏好行原样保留、operation 行在服务侧不删(交由清理任务)
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     expect(operationRowOf(commandA.operationKey).expiresAt).toBe(iso(CLOCK_START_MS + PREFERENCE_OPERATION_RETENTION_MS));
   });
 
   it('CAS 失败不占成功 key:409 VERSION_CONFLICT 零残留,同 key 修正后重试成功', () => {
-    const command: VodPreferencesPatchCommand = { expectedVersion: 5, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
+    const command: VodPreferencesPatchCommand = { expectedVersion: 5, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
     expect(runPatch(command)).toEqual({ status: 409, code: 'VERSION_CONFLICT' });
     // 失败整体回滚:两表零行(失败不占成功 key)
     expect(preferenceRowCount()).toBe(0);
     expect(operationRowCount()).toBe(0);
     // 同 key 修正 expectedVersion 重试:作为全新操作成功
     const retry: VodPreferencesPatchCommand = { ...command, expectedVersion: 0 };
-    expect(runPatch(retry)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(runPatch(retry)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     expect(operationRowCount()).toBe(1);
     expect(operationRowOf(command.operationKey).requestDigest).toBe(digestVodPreferencesPatch(retry));
   });
 
   it('不同 key 并发仅一者成功:CAS 裁决,后到者 409 且零写入', () => {
-    const winner: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
-    const loser: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
-    expect(runPatch(winner)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    const winner: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
+    const loser: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
+    expect(runPatch(winner)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     // BEGIN IMMEDIATE 串行化:后到者以同一 expectedVersion=0 CAS 落空
     expect(runPatch(loser)).toEqual({ status: 409, code: 'VERSION_CONFLICT' });
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     expect(operationRowCount(), '失败者不占成功 key').toBe(1);
     expect(operationRowOf(winner.operationKey)).toBeDefined();
   });
 
   it('身份重验:context 变化后旧 key 不跨上下文重放(拒绝而非返回旧结果)', () => {
-    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, operationKey: randomUUID() };
-    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, version: 1 });
+    const commandA: VodPreferencesPatchCommand = { expectedVersion: 0, autoplayNext: false, switchCarryPosition: null, switchSilentMode: null, operationKey: randomUUID() };
+    expect(runPatch(commandA)).toEqual({ autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 1 });
     // DB 直改注明:等价「切档/上下文失效回落」已递增 device_session.profile_context_version
     // (identity-access 应用层语义;此处只造存储事实)
     conn.prepare('UPDATE device_session SET profile_context_version = 2 WHERE id = ?').run(world.deviceSessionAId);
@@ -355,7 +357,7 @@ describe('T056 · 连播偏好 GET/PATCH(真实 DDL + 真实 UNIT_OF_WORK + Fake
     const replayed = runPatch(commandA);
     expect(replayed, '旧 key 不跨上下文重放旧结果').toEqual({ status: 409, code: 'VERSION_CONFLICT' });
     // 偏好未被旧 key 重放改写;context 1 的成功记录原样保留;context 2 无新 operation(回滚零残留)
-    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, version: 1 });
+    expect(preferenceRowOf()).toEqual({ autoplayNext: 0, switchCarryPosition: 1, switchSilentMode: 0, version: 1 });
     expect(operationRowOf(commandA.operationKey, 1)).toBeDefined();
     expect(scalarOf('SELECT COUNT(*) AS n FROM profile_vod_preference_operation WHERE profile_context_version = 2')).toBe(0);
   });

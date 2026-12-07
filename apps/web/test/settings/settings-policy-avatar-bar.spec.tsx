@@ -27,6 +27,12 @@ import type { PolicyDto, ProfileSummary } from '../../src/features/settings/shar
  *   现值(允许/禁止名单不丢失)。
  */
 
+// 这组用例覆盖关闭点播入口时的策略兼容行为。
+vi.mock('../../src/shared/feature-flags', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../src/shared/feature-flags')>(),
+  VOD_ENABLED: false,
+}));
+
 interface FetchCall {
   method: string;
   path: string;

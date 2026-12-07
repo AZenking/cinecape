@@ -99,6 +99,7 @@ export interface VodPreferencesPatchCommand {
   readonly expectedVersion: number;
   readonly autoplayNext: boolean | null;
   readonly switchCarryPosition: boolean | null;
+  readonly switchSilentMode: boolean | null;
   readonly operationKey: string;
 }
 
@@ -145,7 +146,7 @@ export function digestVodPreferencesPatch(command: VodPreferencesPatchCommand): 
   const flag = (value: boolean | null): string => (value === null ? '' : value ? '1' : '0');
   const canonical = `preferences\u0000${command.expectedVersion}\u0000${flag(command.autoplayNext)}\u0000${flag(
     command.switchCarryPosition,
-  )}`;
+  )}\u0000${flag(command.switchSilentMode)}`;
   return createHash('sha256').update(canonical).digest('hex');
 }
 
@@ -225,6 +226,7 @@ function runPreferenceWriteWorkSet(
     expectedVersion: command.expectedVersion,
     autoplayNext: command.autoplayNext,
     switchCarryPosition: command.switchCarryPosition,
+    switchSilentMode: command.switchSilentMode,
   });
   if (updated === undefined) {
     throw createDomainError('VERSION_CONFLICT');
@@ -310,6 +312,7 @@ function replayCommittedSnapshot(committed: { readonly resultJson: string }): Vo
     stored === null ||
     typeof (stored as VodPreferencesSnapshot).autoplayNext !== 'boolean' ||
     typeof (stored as VodPreferencesSnapshot).switchCarryPosition !== 'boolean' ||
+    typeof (stored as VodPreferencesSnapshot).switchSilentMode !== 'boolean' ||
     typeof (stored as VodPreferencesSnapshot).version !== 'number'
   ) {
     throw new DomainError(500, ProblemCode.INTERNAL, '幂等结果损坏,请重读偏好');

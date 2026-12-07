@@ -51,9 +51,10 @@ const preferencesPatchBodySchema = strictObject({
   expectedVersion: z.number().int().min(0),
   autoplayNext: z.boolean().optional(),
   switchCarryPosition: z.boolean().optional(),
+  switchSilentMode: z.boolean().optional(),
   operationKey: z.string().uuid(),
-}).refine((body) => body.autoplayNext !== undefined || body.switchCarryPosition !== undefined, {
-  message: '至少提交一项偏好字段(autoplayNext/switchCarryPosition)',
+}).refine((body) => body.autoplayNext !== undefined || body.switchCarryPosition !== undefined || body.switchSilentMode !== undefined, {
+  message: '至少提交一项偏好字段(autoplayNext/switchCarryPosition/switchSilentMode)',
 });
 
 @Controller('me/vod')
@@ -98,6 +99,7 @@ export class VodPersonalController {
         expectedVersion: body.expectedVersion,
         autoplayNext: body.autoplayNext ?? null,
         switchCarryPosition: body.switchCarryPosition ?? null,
+        switchSilentMode: body.switchSilentMode ?? null,
         operationKey: body.operationKey,
       },
       {

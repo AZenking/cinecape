@@ -48,7 +48,9 @@ import {
 } from '../src/features/playback/use-playback-progress';
 import { createQueryWrapper, createTestQueryClient } from './helpers/query-test-utils';
 import type { AccountSession } from '../src/app/session-types';
-import type { Vod } from '@hmp/shared';
+import type { StreamLineDto, Vod } from '@hmp/shared';
+import { AppToastRegion } from '../src/shared/ui';
+import { queryClient } from '../src/shared/query/client';
 
 /**
  * T069(010 US4 测试先行)—— 播放器内换源/过渡前端契约钉(vod-switch 面)。
@@ -435,6 +437,9 @@ function gatedResponse(): ResponseGate {
 function installDefaultWorld(): void {
   when('GET', /\/auth\/session$/, () => jsonResponse(sessionFixture()));
   when('GET', /\/setup\/status$/, () => jsonResponse({ initialized: true }));
+  when('GET', /\/me\/vod\/preferences$/, () => jsonResponse({
+    autoplayNext: false, switchCarryPosition: true, switchSilentMode: false, version: 0,
+  }));
   // 通用会话控制面(任意会话;用例级覆盖压过)
   when('POST', /\/playback\/sessions\/[^/]+\/renew$/, () =>
     jsonResponse({
@@ -556,6 +561,9 @@ function PlayProbe(): ReactNode {
     <div>
       <span data-testid="session-status">{sessionStatus}</span>
       <span data-testid="phase">{playback?.phase ?? '-'}</span>
+      <span data-testid="playback-session">{playback?.sessionId}</span>
+      <span data-testid="attempted-lines">{playback?.attemptedLineIds.join(',')}</span>
+      <span data-testid="known-lines">{playback?.lines.length}</span>
       <button type="button" data-testid="play-a" onClick={() => play({ mediaId: 'media-1', title: '例牌单集' })}>
         play-a
       </button>
@@ -564,14 +572,15 @@ function PlayProbe(): ReactNode {
 }
 
 /** 协调器完整基座(D/E3/F 组:关闭追查、迟到响应清理、recover 面挂在播放相位面) */
-function renderCoordinatorProbe(): void {
-  const client = createTestQueryClient();
+function renderCoordinatorProbe(extra?: ReactNode): void {
+  const client = extra === undefined ? createTestQueryClient() : queryClient;
   render(
     <MemoryRouter initialEntries={['/vod']}>
       <SessionProvider>
         <SettingsAccessProvider>
           <ActionCoordinator>
             <PlayProbe />
+            {extra}
           </ActionCoordinator>
         </SettingsAccessProvider>
       </SessionProvider>
@@ -698,6 +707,7 @@ function firstIndex(match: (call: RecordedCall) => boolean, label: string): numb
 }
 
 beforeEach(() => {
+  queryClient.clear();
   fetchMock = vi.fn();
   routes = [];
   terminated = vi.fn();
@@ -1493,5 +1503,141 @@ describe('010 T069 · F recover_switch 提示与过期(→T075)', () => {
     expect(switchProbeRequests(), '故障后自动测速').toHaveLength(0);
     expect(intentRequests(), '故障后自动建意图').toHaveLength(0);
     expect(resolveBodies(), '故障后自动重播').toHaveLength(resolvesAtFailure);
+  });
+});
+
+
+describe('Phase 1 静默换源', () => {
+  const switchLabel = '静默换源（默认接当前位置）';
+
+  async function openSilentSwitch(initialValue = true): Promise<void> {
+    vi.useFakeTimers();
+    let preferences = {
+      autoplayNext: true,
+      switchCarryPosition: true,
+      switchSilentMode: initialValue,
+      version: 1,
+    };
+    when('GET', /\/me\/vod\/preferences$/, () => jsonResponse(preferences));
+    when('PATCH', /\/me\/vod\/preferences$/, (body) => {
+      const command = body as { switchSilentMode: boolean; expectedVersion: number };
+      preferences = {
+        ...preferences,
+        switchSilentMode: command.switchSilentMode,
+        version: command.expectedVersion + 1,
+      };
+      return jsonResponse(preferences);
+    });
+    renderCoordinatorProbe(<AppToastRegion />);
+    await awaitUi(() => expect(screen.getByTestId('session-status')).toHaveTextContent('authenticated'));
+    fireEvent.click(screen.getByTestId('play-a'));
+    await awaitUi(() => expect(screen.getByTestId('phase')).toHaveTextContent('playing'));
+    await startPlayback(30);
+    await openSwitchDrawer();
+    await awaitUi(() => expect(screen.getByLabelText(switchLabel)).toBeEnabled());
+  }
+
+  it('保存开关后选目标直接 carry，后继会话换票成功后在右上角提示', async () => {
+    await openSilentSwitch(false);
+    expect(screen.getByLabelText(switchLabel)).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText(switchLabel));
+    await awaitUi(() => expect(screen.getByLabelText(switchLabel)).toBeChecked());
+    expect(bodiesEndingWith('/me/vod/preferences')).toEqual([
+      { switchSilentMode: true, expectedVersion: 1, operationKey: expect.stringMatching(UUID_PATTERN) },
+    ]);
+    when('GET', /\/playback\/sessions\/sess-next-1$/, () => jsonResponse(playbackDto({
+      id: 'sess-next-1',
+      startBasis: 'transition_carry',
+      resumeDisposition: 'resume',
+      presentationStartSeconds: 30,
+    })));
+    const intentGate = gatedResponse();
+    when('POST', /\/playback\/transition-intents$/, () => intentGate.promise);
+    await selectCandidate('同名剧集', '源甲');
+    await awaitUi(() => expect(intentRequests()).toHaveLength(1));
+    expect(intentRequests()[0]).toMatchObject({ positionMode: 'carry', sourceCheckpoint: { expectedGeneration: 1 } });
+    expect(screen.queryByRole('button', { name: /接当前播放位置|继续目标记录|从头播放/ })).toBeNull();
+    expect(screen.queryByText(/已切换至/)).toBeNull();
+    intentGate.release(jsonResponse(intentReply(), 201));
+
+    await awaitUi(() => {
+      expect(screen.getByTestId('playback-session')).toHaveTextContent('sess-next-1');
+      expect(screen.getByTestId('phase')).toHaveTextContent('playing');
+      expect(within(screen.getByTestId('app-toast-region-top-end')).getByText(/已切换至.+从当前位置续播/)).toBeInTheDocument();
+    });
+    expect(transitionResolveBodies()).toHaveLength(1);
+    expect(resolveBodies()).toHaveLength(2);
+    expect(stopCallsFor('sess-next-1')).toHaveLength(0);
+    await pumpTimers(4_500);
+  });
+
+  it('conflict 仍展示版本警告并禁用 carry，不自动发意图', async () => {
+    await openSilentSwitch();
+    expect(screen.getByLabelText(switchLabel)).toBeChecked();
+    await selectCandidate('同名剧集', '源丁');
+    await awaitUi(() => expect(screen.getByTestId('vod-switch-version-warning')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: '接当前播放位置' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '从头播放' })).toBeEnabled();
+    await pumpTimers(500);
+    expect(intentRequests()).toHaveLength(0);
+  });
+
+  it('409 SOURCE_PROGRESS_PENDING 后必须点击确认才会重发', async () => {
+    await openSilentSwitch();
+    let rejected = false;
+    when('POST', /\/playback\/transition-intents$/, () => {
+      if (!rejected) {
+        rejected = true;
+        return problemResponse(409, 'SOURCE_PROGRESS_PENDING');
+      }
+      return jsonResponse(intentReply(), 201);
+    });
+    await selectCandidate('同名剧集', '源甲');
+    await awaitUi(() => expect(screen.getByRole('button', { name: /使用已确认位置/ })).toBeEnabled());
+    expect(candidateRow('同名剧集', '源甲')).toBeDisabled();
+    await pumpTimers(500);
+    expect(intentRequests()).toHaveLength(1);
+    expect(transitionResolveBodies()).toHaveLength(0);
+    expect(screen.queryByText(/已切换至/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /使用已确认位置/ }));
+    await awaitUi(() => expect(intentRequests()).toHaveLength(2));
+    expect(intentRequests()[1]).toMatchObject({ positionMode: 'carry', allowEarlierAcceptedPosition: true });
+    expect(intentRequests()[1]?.operationKey).not.toBe(intentRequests()[0]?.operationKey);
+  });
+});
+
+describe('Phase 1 起播自动顺延', () => {
+  it.each([4, 5])('已知 %i 条线路时至多顺延 3 次，第四次失败后停止', async (count) => {
+    vi.useFakeTimers();
+    const lines: StreamLineDto[] = Array.from({ length: count }, (_, index) => ({
+      lineId: `line-${index + 1}`,
+      sourceId: `source-${index + 1}`,
+      sourceTitle: `来源 ${index + 1}`,
+      isDefault: index === 0,
+      label: `线路 ${index + 1}`,
+      priority: index + 1,
+      isEnabled: true,
+    }));
+    when('POST', /\/playback\/resolve$/, (body) => {
+      const requestedLine = (body as { lineId?: string }).lineId;
+      if (requestedLine !== undefined) return problemResponse(503, 'PLAYBACK_UNAVAILABLE');
+      return jsonResponse({ ...playbackDto({ state: 'preparing' }), lines, selectedLineId: 'line-1' }, 201);
+    });
+    when('GET', /\/playback\/sessions\/sess-vod-1$/, () => jsonResponse(playbackDto({ state: 'failed' })));
+    renderCoordinatorProbe();
+    await awaitUi(() => expect(screen.getByTestId('session-status')).toHaveTextContent('authenticated'));
+    fireEvent.click(screen.getByTestId('play-a'));
+
+    await awaitUi(() => expect(screen.getByTestId('phase')).toHaveTextContent('unavailable'));
+    expect(screen.getByTestId('attempted-lines')).toHaveTextContent('line-1,line-2,line-3');
+    expect(screen.getByTestId('known-lines')).toHaveTextContent(String(count));
+    await pumpTimers(5_000);
+    expect(resolveBodies().map(({ lineId }) => lineId)).toEqual([undefined, 'line-2', 'line-3', 'line-4']);
+    expect(screen.getByTestId('phase')).toHaveTextContent('unavailable');
+
+    fireEvent.click(screen.getByRole('button', { name: '重试播放' }));
+    await awaitUi(() => expect(resolveBodies()).toHaveLength(5));
+    expect(resolveBodies()[4]?.lineId).toBeUndefined();
+    expect(screen.getByTestId('attempted-lines')).toBeEmptyDOMElement();
   });
 });

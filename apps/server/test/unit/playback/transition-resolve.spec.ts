@@ -461,7 +461,7 @@ function openServiceRig(options: {
           insertPreparingSession: () => undefined,
         },
         personalData: {
-          findVodPreferences: () => ({ autoplayNext: true }),
+          findVodPreferences: () => ({ autoplayNext: true, switchCarryPosition: true, switchSilentMode: false, version: 1 }),
           allocateProgressEpoch: () => 1,
           insertLedgerRow: () => undefined,
         },

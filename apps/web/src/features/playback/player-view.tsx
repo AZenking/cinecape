@@ -49,6 +49,7 @@ import { flushSync } from 'react-dom';
 import { Button, Chip } from '@heroui/react';
 import { ArrowLeft, ListVideo } from 'lucide-react';
 import type { ExperienceProgrammesDto, StreamLineDto, Vod } from '@hmp/shared';
+import { useOptionalSession } from '../../app/session-provider';
 import { isFetchApiError, privateFetch } from '../../shared/fetch';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -60,7 +61,7 @@ import { usePlaybackProgress } from './use-playback-progress';
 import { usePlaybackTrackSelection } from './use-playback-track-selection';
 import { useVodAutoplay } from './use-vod-autoplay';
 import { useOptionalAutoplayNextEnabled } from './vod-autoplay-preference';
-import { useVodTransition } from './use-vod-transition';
+import { useVodTransition, type VodSwitchSuccessor } from './use-vod-transition';
 import { VodAutoplayOverlay } from './vod-autoplay-overlay';
 import { VodSourceSwitcher } from './vod-source-switcher';
 import { PlayerControls, type PlayerLiveWindow } from './player-controls';
@@ -127,6 +128,7 @@ export interface PlayerViewProps {
   /** 媒体致命故障(010 T075;引擎 error→onFatalError)通知:协调器据此注册 60s
    *  recover_switch 恢复窗口(过期收口为「重新播放」普通播放,api.md §5/§6) */
   readonly onMediaFailure?: () => void;
+  readonly onVodSuccessor?: (successor: VodSwitchSuccessor) => void;
   /** 续期成功换装(协调器更新意图面 → 新 URL props 重新安装,位置保持) */
   readonly onRenew: (url: string, expiresAt: string) => void;
   /** 010 I4 seek 能力(可选;缺省由状态探针补全 —— client=媒体 API 定位,
@@ -166,6 +168,7 @@ export function PlayerView({
   presentationStartSeconds = 0,
   onTerminated,
   onMediaFailure,
+  onVodSuccessor,
   onRenew,
   seekCapability: seekCapabilityProp,
   resumeReason: resumeReasonProp,
@@ -327,12 +330,14 @@ export function PlayerView({
   // 换源/过渡串行流(T074):复用上方既有进度泵(pauseAndFlush/stopOnce,勿建第二泵);
   // 状态机与网络编排见 use-vod-transition,UI 抽屉见 vod-source-switcher(播放器内,
   // 不退出播放器重搜)。入口按钮挂播放面内,与本连播 overlay 共存。
+  const profileId = useOptionalSession()?.session?.activeProfile?.id ?? null;
   const transition = useVodTransition({
     sessionId,
     generation,
     videoRef,
     pauseAndFlush: progress.pauseAndFlush,
     stopOnce: progress.stopOnce,
+    ...(onVodSuccessor !== undefined ? { onSuccessor: onVodSuccessor } : {}),
   });
 
   // 连播共存(010 T065×换源;ui.md 连播/换源语义):换源一旦开始(抽屉打开/候选面
@@ -792,7 +797,7 @@ export function PlayerView({
           onZapChannel?.(mediaId, title, posterRef);
         }}
       />
-      {transition.state.drawerOpen ? <VodSourceSwitcher transition={transition} /> : null}
+      {transition.state.drawerOpen ? <VodSourceSwitcher transition={transition} profileId={profileId} /> : null}
       {/* 续播落点面(T049):成功仅按实际落点承认;失败给显式出路,绝不显示成功语义 */}
       {landing === 'applied' && presentationStartSeconds > 0 ? (
         <p role="status" data-testid="resume-applied" className="absolute bottom-28 start-4 rounded bg-background/80 px-2 py-1 text-sm text-foreground">

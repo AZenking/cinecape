@@ -1,33 +1,29 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Button } from '@heroui/react';
 import type { HistoryItem } from './history-api';
 import { formatHistoryPosition, formatLastViewedAt, RESUME_CONFIDENCE_LABELS, RESUME_REASON_LABELS } from './history-api';
-import { PlayButton } from '../playback/use-play-action';
+import { usePlayAction } from '../playback/use-play-action';
 
 /**
- * 历史卡(T103,005 US4、ui.md §4;010 T049 在线扩展渲染):
+ * 历史卡(Phase 1B 一键续播):
  *
- * - 显示媒体标题、海报占位、最近观看时间及位置;点击进入详情,不自动播放
- *   (整卡为详情链接;播放入口是独立按钮);
- * - 详情有有效进度时展示「继续观看」(startMode=resume)与「从头播放」
- *   (startMode=beginning),二者都经统一受控播放重新授权;无有效进度/资源变化/
- *   已到结尾只从头(按钮语义由详情页按 canResume 决定,本卡仅承载快捷入口);
- * - 010 扩展(字段可选,静态历史缺省时零变化):分集记录展示线路/集名标签
- *   (ui.md §1「分集带父/线/集标签」);completed 完成形态徽标;resumeReason 降级
- *   原因徽标与 resumeConfidence 候选置信度徽标 —— 仅是候选资格展示,最终续播
- *   资格以本次 resolve/probe 后为准(api.md §1「资格区分」);
- * - 不可用项标注不可用,不提供可运行播放按钮(FR-020);
- * - 快捷继续观看仅在 canResume=true 时渲染;从头播放恒可(重新授权语义由
- *   统一播放流程保证,本组件不预取媒体、不持有任何播放凭据)。
+ * - 卡片主区域点击→ 直接调用 play() 发起一键续播(canResume 时走 resume,否则走 beginning);
+ * - 标题链接保留为次级入口(跳转 /media/:id 详情页);
+ * - 不可用项标注不可用,不提供播放入口;
+ * - 010 扩展(字段可选):分集标签/完成/原因/置信度徽标(文字承载,不只靠颜色)。
  */
 
 export interface HistoryCardProps {
   readonly item: HistoryItem;
-  /** 快捷播放入口(默认开启;窄列表可关闭仅保留详情链接) */
+  /** 快捷播放入口(默认开启) */
   readonly showPlayActions?: boolean;
 }
 
 export function HistoryCard({ item, showPlayActions = true }: HistoryCardProps): ReactNode {
+  const { play } = usePlayAction();
+  const navigate = useNavigate();
+  const detailPath = `/media/${encodeURIComponent(item.media.id)}`;
   const unavailable = item.media.availability !== 'available';
   const episodeLabel =
     item.lineLabel !== null && item.lineLabel !== undefined && item.lineLabel !== ''
@@ -40,32 +36,53 @@ export function HistoryCard({ item, showPlayActions = true }: HistoryCardProps):
     item.resumeConfidence !== undefined && item.resumeConfidence !== 'none'
       ? RESUME_CONFIDENCE_LABELS[item.resumeConfidence]
       : null;
+
+  const startMode = item.canResume ? 'resume' as const : 'beginning' as const;
+  const actionLabel = item.canResume ? '继续观看' : '从头播放';
+
   return (
     <article
       data-testid="history-card"
       aria-label={`观看历史:${item.media.title}`}
       className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
     >
-      {/* 海报占位(posterRef 仅同源认可资源,当前部署恒为 null;不渲染任意外部 URL) */}
-      <div
-        aria-hidden={true}
-        className="flex aspect-video w-full items-center justify-center rounded border border-border bg-surface-secondary text-xs text-muted"
+      {/* 海报占位:点按海报 → 一键续播 */}
+      <button
+        type="button"
+        data-testid="history-card-play"
+        className="flex aspect-video w-full items-center justify-center rounded bg-surface-secondary text-xs text-muted transition-colors hover:bg-surface-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label={`${actionLabel} ${item.media.title}`}
+        disabled={unavailable || !showPlayActions}
+        onClick={() => {
+          if (unavailable || !showPlayActions) return;
+          play({ mediaId: item.media.id, title: item.media.title, startMode });
+        }}
       >
-        {item.media.posterRef === null ? '暂无海报' : ''}
-      </div>
-      <h3 className="truncate text-sm font-medium text-foreground">
+        {unavailable ? '不可用' : actionLabel}
+      </button>
+      <div className="flex items-center justify-between gap-2">
         <Link
-          to={`/media/${encodeURIComponent(item.media.id)}`}
-          className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          to={detailPath}
+          data-testid="history-card-detail-link"
+          className="truncate text-sm font-medium text-foreground underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           {item.media.title}
-          {unavailable ? <span className="ms-2 text-xs font-normal text-muted">(不可用)</span> : null}
         </Link>
-      </h3>
+        {!unavailable && showPlayActions ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            data-testid="history-card-detail-btn"
+            aria-label={`查看 ${item.media.title} 详情`}
+            onPress={() => void navigate(detailPath)}
+          >
+            详情
+          </Button>
+        ) : null}
+      </div>
       <p className="text-sm text-muted">
         最近观看:{formatLastViewedAt(item.lastViewedAt)} · 位置:{formatHistoryPosition(item)}
       </p>
-      {/* 010 在线扩展(可选字段,静态历史不渲染):分集标签 + 完成/原因/置信度徽标(文字承载,不只靠颜色) */}
       {episodeLabel !== null || item.completed === true || reasonLabel !== null || confidenceLabel !== null ? (
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="history-card-summary">
           {episodeLabel !== null ? <span>{episodeLabel}</span> : null}
@@ -79,29 +96,6 @@ export function HistoryCard({ item, showPlayActions = true }: HistoryCardProps):
             <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-foreground">{confidenceLabel}</span>
           ) : null}
         </p>
-      ) : null}
-      {showPlayActions && !unavailable ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {item.canResume ? (
-            <PlayButton
-              mediaId={item.media.id}
-              title={item.media.title}
-              startMode="resume"
-              label="继续观看"
-              size="sm"
-              ariaLabel={`继续观看 ${item.media.title}`}
-            />
-          ) : null}
-          <PlayButton
-            mediaId={item.media.id}
-            title={item.media.title}
-            startMode="beginning"
-            label="从头播放"
-            size="sm"
-            variant="secondary"
-            ariaLabel={`从头播放 ${item.media.title}`}
-          />
-        </div>
       ) : null}
       {unavailable ? <p className="text-sm text-muted">该内容当前不可用,无法播放。</p> : null}
     </article>

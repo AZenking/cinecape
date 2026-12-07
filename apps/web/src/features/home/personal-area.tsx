@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@heroui/react';
-import { LoadingSpinner, RetryableAlert } from '../../shared/ui';
+import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useSession } from '../../app/session-provider';
 import { formatApiError } from '../../shared/query/error';
 import {
@@ -16,6 +16,12 @@ import { ChannelLogo } from '../live/components/channel-logo';
 import { VOD_ENABLED } from '../../shared/feature-flags';
 import { PlayButton } from '../playback/use-play-action';
 import { FavoriteStarButton } from '../favorites/favorite-star-button';
+import { QuickStartBar } from './quick-start-bar';
+import {
+  useQuickStartQuery,
+  useQuickStartMutation,
+  type QuickStartEntry,
+} from '../../shared/query/phase1a-hooks';
 
 /**
  * 首页个人区(T105/T024,005 US4、006 data-access.md、ui.md §4、FR-016/019/045):
@@ -94,8 +100,11 @@ function useCursorAppend<TItem>(
   return { items, nextCursor, appending, loadMore };
 }
 
+type RenderPin = (entry: QuickStartEntry, unavailable: boolean) => ReactNode;
+type PersonalSectionProps = { readonly profileId: string; readonly renderPin: RenderPin };
+
 /** 收藏频道分区(三态来自 useAppQuery;星标乐观更新由数据层收口) */
-function FavoritesSection({ profileId }: { readonly profileId: string }): ReactNode {
+function FavoritesSection({ profileId, renderPin }: PersonalSectionProps): ReactNode {
   const favoritesQuery = useFavoriteChannelsQuery(profileId, { limit: PAGE_SIZE });
   const { items, nextCursor, appending, loadMore } = useCursorAppend<FavoriteChannelItem>(
     (cursor) => fetchFavoriteChannels({ cursor, limit: PAGE_SIZE }),
@@ -195,6 +204,12 @@ function FavoritesSection({ profileId }: { readonly profileId: string }): ReactN
                         ariaLabel={`观看直播 ${item.media.title}`}
                       />
                     )}
+                    {renderPin({
+                      type: 'channel',
+                      id: item.media.id,
+                      label: item.media.title,
+                      posterRef: item.media.posterRef,
+                    }, unavailable)}
                   </article>
                 </li>
               );
@@ -211,8 +226,8 @@ function FavoritesSection({ profileId }: { readonly profileId: string }): ReactN
   );
 }
 
-/** 点播观看历史分区(三态来自 useAppQuery;历史卡进入详情,不自动播放) */
-function HistorySection({ profileId }: { readonly profileId: string }): ReactNode {
+/** 点播观看历史分区(三态来自 useAppQuery) */
+function HistorySection({ profileId, renderPin }: PersonalSectionProps): ReactNode {
   const historyQuery = useHistoryPageQuery(profileId, { limit: PAGE_SIZE });
   const { items, nextCursor, appending, loadMore } = useCursorAppend<HistoryItem>(
     (cursor) => fetchHistory({ cursor, limit: PAGE_SIZE }),
@@ -246,6 +261,12 @@ function HistorySection({ profileId }: { readonly profileId: string }): ReactNod
             {items.map((item) => (
               <li key={item.media.id}>
                 <HistoryCard item={item} />
+                {renderPin({
+                  type: 'media',
+                  id: item.media.id,
+                  label: item.media.title,
+                  posterRef: item.media.posterRef,
+                }, item.media.availability !== 'available')}
               </li>
             ))}
           </ul>
@@ -257,6 +278,67 @@ function HistorySection({ profileId }: { readonly profileId: string }): ReactNod
         </>
       ) : null}
     </section>
+  );
+}
+
+const QUICK_START_LIMIT = 8;
+
+/** 快速启动栏与卡片固定入口共用快照和写入状态。 */
+function ProfilePersonalArea({ profileId }: { readonly profileId: string }): ReactNode {
+  const qsQuery = useQuickStartQuery(profileId);
+  const qsMut = useQuickStartMutation(profileId);
+  const toast = useAppToast();
+  const snapshot = qsQuery.data;
+
+  const saveEntries = (entries: QuickStartEntry[]): void => {
+    if (snapshot === undefined || qsMut.isPending) return;
+    qsMut.mutate(
+      { entries, expectedVersion: snapshot.version },
+      {
+        onError: (err) => {
+          if (err.status === 409) {
+            toast.warning('快速启动栏已被修改，正在刷新…');
+          }
+        },
+      },
+    );
+  };
+
+  const renderPin: RenderPin = (entry, unavailable) => {
+    if (snapshot === undefined) return null;
+    const index = snapshot.entries.findIndex((current) => current.type === entry.type && current.id === entry.id);
+    const pinned = index >= 0;
+    const full = !pinned && snapshot.entries.length >= QUICK_START_LIMIT;
+    const label = pinned ? '取消固定' : '固定到快速启动';
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        className="self-start"
+        aria-label={`${label} ${entry.label}`}
+        isDisabled={qsMut.isPending || full || (!pinned && unavailable)}
+        onPress={() => saveEntries(pinned
+          ? snapshot.entries.filter((_, i) => i !== index)
+          : [...snapshot.entries, entry])}
+      >
+        {full ? '快速启动已满' : label}
+      </Button>
+    );
+  };
+
+  return (
+    <div data-testid="home-personal-area" className="flex flex-col gap-8">
+      {snapshot !== undefined ? (
+        <QuickStartBar
+          snapshot={snapshot}
+          onReorder={saveEntries}
+          onRemove={(index) => saveEntries(snapshot.entries.filter((_, i) => i !== index))}
+          disabled={qsMut.isPending}
+        />
+      ) : null}
+      <FavoritesSection profileId={profileId} renderPin={renderPin} />
+      {VOD_ENABLED ? <HistorySection profileId={profileId} renderPin={renderPin} /> : null}
+    </div>
   );
 }
 
@@ -272,14 +354,5 @@ export function HomePersonalArea(): ReactNode {
   if (session.status !== 'authenticated' || activeProfile === null) {
     return null; // 游客/未选档:不发个人请求,不占首屏
   }
-  return (
-    <div data-testid="home-personal-area" className="flex flex-col gap-8">
-      <FavoritesSection key={activeProfile.id} profileId={activeProfile.id} />
-      {/* v1 只做直播:点播观看历史分区隐藏(实现保留于同文件 HistorySection,
-          翻 feature-flags.ts 开关即恢复;此时也不发历史请求) */}
-      {VOD_ENABLED ? (
-        <HistorySection key={`history-${activeProfile.id}`} profileId={activeProfile.id} />
-      ) : null}
-    </div>
-  );
+  return <ProfilePersonalArea key={activeProfile.id} profileId={activeProfile.id} />;
 }

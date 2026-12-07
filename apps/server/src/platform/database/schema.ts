@@ -1769,7 +1769,7 @@ export const vodRegisteredCandidate = sqliteTable(
   ],
 );
 
-/** 个人连播偏好(010 T12/US3,§5):每 Profile 唯一;CAS;持久 version>=1(未有行读取为 0 是传输初值) */
+/** 个人连播偏好(010 T12/US3,§5;014 增补 switchSilentMode):每 Profile 唯一;CAS;持久 version>=1(未有行读取为 0 是传输初值) */
 export const profileVodPreferences = sqliteTable(
   'profile_vod_preferences',
   {
@@ -1779,12 +1779,14 @@ export const profileVodPreferences = sqliteTable(
     profileId: text('profile_id').notNull(),
     autoplayNext: integer('autoplay_next').notNull().default(1),
     switchCarryPosition: integer('switch_carry_position').notNull().default(1),
+    switchSilentMode: integer('switch_silent_mode').notNull().default(0),
     version: integer('version').notNull(),
   },
   (t) => [
     primaryKey({ name: 'profile_vod_preferences_pk', columns: [t.householdId, t.profileId] }),
     check('profile_vod_preferences_autoplay_next_check', sql`${t.autoplayNext} IN (0, 1)`),
     check('profile_vod_preferences_switch_carry_check', sql`${t.switchCarryPosition} IN (0, 1)`),
+    check('profile_vod_preferences_switch_silent_check', sql`${t.switchSilentMode} IN (0, 1)`),
     check('profile_vod_preferences_version_check', sql`${t.version} >= 1`),
     foreignKey({
       name: 'profile_vod_preferences_profile_composite_fk',
@@ -2555,3 +2557,33 @@ export const governanceCleanupRun = sqliteTable(
 
 export type GovernanceCleanupRunRow = typeof governanceCleanupRun.$inferSelect;
 export type NewGovernanceCleanupRun = typeof governanceCleanupRun.$inferInsert;
+
+/**
+ * 首页快速启动栏(Phase 1A):每 Profile 一行,entries_json 为 JSON 数组,
+ * version CAS 乐观锁;updated_at 为最后修改时间。
+ */
+export const profileQuickStart = sqliteTable(
+  'profile_quick_start',
+  {
+    householdId: text('household_id')
+      .notNull()
+      .references(() => household.id),
+    profileId: text('profile_id').notNull(),
+    entriesJson: text('entries_json').notNull().default('[]'),
+    version: integer('version').notNull().default(1),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'profile_quick_start_pk', columns: [t.householdId, t.profileId] }),
+    check('profile_quick_start_version_check', sql`${t.version} >= 1`),
+    check('profile_quick_start_entries_json_check', sql`json_valid(${t.entriesJson})`),
+    foreignKey({
+      name: 'profile_quick_start_profile_composite_fk',
+      columns: [t.householdId, t.profileId],
+      foreignColumns: [profile.householdId, profile.id],
+    }),
+  ],
+);
+
+export type ProfileQuickStartRow = typeof profileQuickStart.$inferSelect;
+export type NewProfileQuickStart = typeof profileQuickStart.$inferInsert;

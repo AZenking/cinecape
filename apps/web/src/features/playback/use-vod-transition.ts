@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { Vod } from '@hmp/shared';
+import type { PlaybackDto, Vod } from '@hmp/shared';
 import { FetchApiError, isAbortError, isFetchApiError, privateFetch } from '../../shared/fetch';
 import type { AcceptedCheckpoint } from './progress-controller';
 
@@ -107,6 +107,7 @@ export interface VodTransitionFailure {
 /** 已选候选(串行流主体;选中即冻结) */
 export interface VodTransitionSelection {
   readonly candidate: SwitchCandidateDto;
+  readonly silentCarry?: boolean;
 }
 
 /** 物化+历史事实(I1;registeredCandidateRef 是 intent 目标唯一合法值) */
@@ -147,7 +148,17 @@ export interface VodTransitionState {
   readonly successorSessionId: string | null;
 }
 
+export interface VodSwitchSuccessor {
+  readonly session: PlaybackDto;
+  readonly sourceSessionId: string;
+  readonly mediaId: string;
+  readonly title: string;
+  readonly lineLabel: string;
+  readonly silentCarry: boolean;
+}
+
 export interface UseVodTransitionOptions {
+  readonly onSuccessor?: (successor: VodSwitchSuccessor) => void;
   readonly sessionId: string;
   readonly generation: number;
   /** 当前媒体元素(保留接缝;本 hook 不直接操作引擎) */
@@ -172,7 +183,7 @@ export interface VodTransitionApi {
    *  (cancel 裁决/already_consumed 显式 stop 后继/失权 cleanup,T075 D1) */
   readonly closeDrawer: () => void;
   /** 选择候选(行点击;仅 selecting 相位可发起,进行中不重入) */
-  readonly selectCandidate: (candidate: SwitchCandidateDto) => void;
+  readonly selectCandidate: (candidate: SwitchCandidateDto, switchSilentMode?: boolean) => void;
   /** 位置三选一(选择即 positionMode;carry 仅接受 checkpoint 且非 conflict) */
   readonly choosePosition: (mode: VodTransitionPositionMode) => void;
   /** 显式确认已展示游标(新 key+该游标+allowEarlierAcceptedPosition=true) */
@@ -198,11 +209,16 @@ const IDLE_STATE: VodTransitionState = {
 };
 
 /** 网络层请求一次性 operationKey(UUID;api.md §5 IntentRequest/物化分支同语义) */
-function newOperationKey(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+export function newOperationKey(): string {
+  if (typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  // randomUUID 要求安全上下文，局域网 HTTP 仍可用 getRandomValues。
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 /** 网络层失败(TypeError 等;非服务端问题响应)→ 同 key 同载荷重放通道 */
@@ -238,6 +254,8 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
   stopRef.current = stopOnce;
   const actionRef = useRef(action);
   actionRef.current = action;
+  const onSuccessorRef = useRef(options.onSuccessor);
+  onSuccessorRef.current = options.onSuccessor;
 
   /** 串行流号(单调;选候选/取消/切档推进,旧流凭失配放弃) */
   const streamSeqRef = useRef(0);
@@ -575,7 +593,7 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
     },
   ): Promise<void> {
     const { selection, target, choice } = facts;
-    patch({ phase: 'creatingIntent', failure: null });
+    patch({ phase: 'creatingIntent', selection, failure: null });
     let payload = buildIntentPayload(stream, selection, target, choice, intentInput.mode, intentInput.explicitEarlier);
     let reply: IntentReplyDto | null = null;
     for (let attempt = 1; attempt <= MAX_OPERATION_ATTEMPTS; attempt += 1) {
@@ -678,11 +696,11 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
       // 恢复读失败:不阻断消费(服务端消费检查兜底);可经 resolve 失败面重试
     }
     patch({ phase: 'resolvingTarget', sourceTerminated });
-    await runResolve(stream);
+    await runResolve(stream, selection);
   }
 
   /** 过渡消费(严格 {mediaId,transitionIntentId};网络丢失同载荷重放;409 上失败面) */
-  async function runResolve(stream: TransitionStream): Promise<void> {
+  async function runResolve(stream: TransitionStream, selection: VodTransitionSelection): Promise<void> {
     const reply = intentRef.current;
     if (reply === null) {
       return;
@@ -690,7 +708,7 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
     const resolveBody = Object.freeze({ mediaId: reply.targetMediaId, transitionIntentId: reply.id });
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
-        const successor = await privateFetch<PlaybackStatusDto>('/playback/resolve', {
+        const successor = await privateFetch<PlaybackDto>('/playback/resolve', {
           method: 'POST',
           body: resolveBody,
           signal: stream.abort.signal,
@@ -702,7 +720,21 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
           void traceIntentLoss(stream, reply.id);
           return;
         }
-        patch({ phase: 'done', successorSessionId: typeof successor?.id === 'string' ? successor.id : null });
+        const successorSessionId = typeof successor?.id === 'string' ? successor.id : null;
+        patch({ phase: 'done', successorSessionId });
+        const onSuccessor = onSuccessorRef.current;
+        if (successorSessionId !== null && onSuccessor !== undefined) {
+          // The coordinator now owns the consumed session. Unmount must not cancel it.
+          intentRef.current = null;
+          onSuccessor({
+            session: successor,
+            sourceSessionId: stream.sessionId,
+            mediaId: reply.targetMediaId,
+            title: selection.candidate.title,
+            lineLabel: selection.candidate.lineLabel,
+            silentCarry: selection.silentCarry === true,
+          });
+        }
         return;
       } catch (error) {
         if (!streamAlive(stream) || isAbortError(error)) {
@@ -723,7 +755,7 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
 
   /** 选候选(行点击):开启串行流 暂停确认→必要物化→目标历史→三选一等待 */
   const selectCandidate = useCallback(
-    (candidate: SwitchCandidateDto): void => {
+    (candidate: SwitchCandidateDto, switchSilentMode = false): void => {
       const current = stateRef.current;
       if (!current.drawerOpen) {
         return;
@@ -735,6 +767,14 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
       if (current.phase !== 'selecting' && current.phase !== 'creatingIntent') {
         return;
       }
+      if (current.choice?.requiresExplicitConfirm &&
+          current.selection?.candidate.candidateRef === candidate.candidateRef) {
+        return;
+      }
+      const selection: VodTransitionSelection = {
+        candidate,
+        silentCarry: switchSilentMode && candidate.matchConfidence !== 'conflict',
+      };
       const stream: TransitionStream = {
         id: streamSeqRef.current + 1,
         sessionId: sessionIdRef.current,
@@ -748,20 +788,21 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
       pendingChoiceRef.current = null;
       patch({
         phase: 'pausing',
-        selection: { candidate },
+        selection,
         target: null,
         choice: null,
         failure: null,
         sourceTerminated: null,
         successorSessionId: null,
       });
-      void runSelectionStream(stream, candidate);
+      void runSelectionStream(stream, selection);
     },
     [patch],
   );
 
   /** 串行流前半:暂停确认 → 必要物化(I1)→ 目标历史 → 进入三选一等待 */
-  async function runSelectionStream(stream: TransitionStream, candidate: SwitchCandidateDto): Promise<void> {
+  async function runSelectionStream(stream: TransitionStream, selection: VodTransitionSelection): Promise<void> {
+    const { candidate } = selection;
     // 1. 串行暂停确认(carry checkpoint 唯一来源;周期样本不断、源播放保持)
     let checkpoint: AcceptedCheckpoint;
     try {
@@ -841,6 +882,10 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
       requiresExplicitConfirm: !checkpoint.sessionAccepted,
     };
     patch({ phase: 'selecting', target, choice });
+    if (selection.silentCarry && checkpoint.sessionAccepted) {
+      await runIntentChain(stream, { mode: 'carry', explicitEarlier: false }, { selection, target, choice });
+      return;
+    }
     applyPendingChoice(stream, target, choice);
   }
 
@@ -903,7 +948,7 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
           return;
         }
         void runIntentChain(stream, { mode, explicitEarlier: false }, {
-          selection: current.selection,
+          selection: { ...current.selection, silentCarry: false },
           target: current.target,
           choice: current.choice,
         });
@@ -932,7 +977,7 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
       return;
     }
     void runIntentChain(stream, { mode: 'carry', explicitEarlier: true }, {
-      selection: current.selection,
+      selection: { ...current.selection, silentCarry: false },
       target: current.target,
       choice: current.choice,
     });
@@ -965,11 +1010,11 @@ export function useVodTransition(options: UseVodTransitionOptions): VodTransitio
   const retryResolve = useCallback((): void => {
     const current = stateRef.current;
     const stream = streamRef.current;
-    if (stream === null || current.phase !== 'failed' || current.failure?.kind !== 'resolve') {
+    if (stream === null || current.selection === null || current.phase !== 'failed' || current.failure?.kind !== 'resolve') {
       return;
     }
     patch({ phase: 'resolvingTarget', failure: null });
-    void runResolve(stream);
+    void runResolve(stream, current.selection);
   }, []);
 
   return {
