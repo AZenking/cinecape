@@ -166,6 +166,16 @@ export function loadGuideWindow(householdId: string, request: GuideWindowRequest
   }
 
   // 4) 组装响应(catalog revision 同一同步块读取;公共字段白名单,无来源/XMLTV/个人数据)
+  // Phase 3(0016):批量取 categories 与 capabilities(最多一次查询)
+  const metadataByPair = new Map<string, { categories: string[]; capabilities: string[] }>();
+  if (pairKeys.length > 0) {
+    const metaRows = epgStore().listEpgChannelMetadataRows(householdId, pairKeys);
+    for (const row of metaRows) {
+      const cats: string[] = (() => { try { const v = JSON.parse(row.categories); return Array.isArray(v) ? v : []; } catch { return []; } })();
+      const caps: string[] = (() => { try { const v = JSON.parse(row.capabilities); return Array.isArray(v) ? v : []; } catch { return []; } })();
+      metadataByPair.set(row.pairKey, { categories: cats, capabilities: caps });
+    }
+  }
   const response: GuideWindowDto = {
     date,
     timezone,
@@ -177,18 +187,24 @@ export function loadGuideWindow(householdId: string, request: GuideWindowRequest
     pageSize,
     totalChannels,
     catalogRevision: readCatalogRevision(householdId),
-    channels: pageChannels.map((channel) => ({
-      media: {
-        id: channel.id,
-        type: 'channel',
-        title: channel.title,
-        description: channel.description,
-        posterRef: channel.posterRef,
-        contentLevel: channel.contentLevel,
-        availability: 'available',
-      },
-      programmes: programmesByMedia.get(channel.id) ?? [],
-    })),
+    channels: pageChannels.map((channel) => {
+      const pairKey = pairByMedia.get(channel.id) ?? null;
+      const meta = pairKey !== null ? (metadataByPair.get(pairKey) ?? null) : null;
+      return {
+        media: {
+          id: channel.id,
+          type: 'channel',
+          title: channel.title,
+          description: channel.description,
+          posterRef: channel.posterRef,
+          contentLevel: channel.contentLevel,
+          availability: 'available',
+        },
+        programmes: programmesByMedia.get(channel.id) ?? [],
+        categories: meta?.categories ?? [],
+        capabilities: meta?.capabilities ?? [],
+      };
+    }),
   };
 
   // 5) 负载上限(2 MiB):完整序列化计量,超限 422 不静默截断

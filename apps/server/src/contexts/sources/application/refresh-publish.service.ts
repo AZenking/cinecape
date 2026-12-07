@@ -643,10 +643,12 @@ export class RefreshPublishService {
       // 014 T033:icon_url 随窗口 upsert 同事务写入(解析层归一化,非法已在解析层归 null)
       const hasIconUrlColumn = db.epgChannelHasIconUrlColumn();
       for (const channel of params.channels) {
+        const catsJson = JSON.stringify(channel.categories ?? []);
+        const capsJson = JSON.stringify(channel.capabilities ?? []);
         if (hasIconUrlColumn) {
-          db.insertEpgChannelWithIcon(params.householdId, params.sourceId, channel.xmltvChannelId, channel.displayName ?? channel.xmltvChannelId, conflicted.has(channel.xmltvChannelId) ? 1 : 0, channel.iconUrl);
+          db.insertEpgChannelWithIcon(params.householdId, params.sourceId, channel.xmltvChannelId, channel.displayName ?? channel.xmltvChannelId, conflicted.has(channel.xmltvChannelId) ? 1 : 0, channel.iconUrl, catsJson, capsJson);
         } else {
-          db.insertEpgChannel(params.householdId, params.sourceId, channel.xmltvChannelId, channel.displayName ?? channel.xmltvChannelId, conflicted.has(channel.xmltvChannelId) ? 1 : 0);
+          db.insertEpgChannel(params.householdId, params.sourceId, channel.xmltvChannelId, channel.displayName ?? channel.xmltvChannelId, conflicted.has(channel.xmltvChannelId) ? 1 : 0, catsJson, capsJson);
         }
       }
 

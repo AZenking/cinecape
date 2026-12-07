@@ -744,12 +744,12 @@ class DrizzleRefreshTxStore implements RefreshTxStore {
     this.raw().prepare('DELETE FROM epg_channel WHERE household_id = ? AND source_id = ?').run(householdId, sourceId);
   }
 
-  insertEpgChannel(householdId: string, sourceId: string, xmltvChannelId: string, displayName: string, conflicted: number): void {
+  insertEpgChannel(householdId: string, sourceId: string, xmltvChannelId: string, displayName: string, conflicted: number, categories: string, capabilities: string): void {
     this.raw()
       .prepare(
-        'INSERT INTO epg_channel (household_id, source_id, xmltv_channel_id, display_name, conflicted) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO epg_channel (household_id, source_id, xmltv_channel_id, display_name, conflicted, categories, capabilities) VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(householdId, sourceId, xmltvChannelId, displayName, conflicted);
+      .run(householdId, sourceId, xmltvChannelId, displayName, conflicted, categories, capabilities);
   }
 
   /** 014 T033:icon_url 缺列容忍守卫(0009 原子增补;仅应用 0001~0008 的部分迁移库为 false) */
@@ -771,12 +771,14 @@ class DrizzleRefreshTxStore implements RefreshTxStore {
     displayName: string,
     conflicted: number,
     iconUrl: string | null,
+    categories: string,
+    capabilities: string,
   ): void {
     this.raw()
       .prepare(
-        'INSERT INTO epg_channel (household_id, source_id, xmltv_channel_id, display_name, conflicted, icon_url) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO epg_channel (household_id, source_id, xmltv_channel_id, display_name, conflicted, icon_url, categories, capabilities) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(householdId, sourceId, xmltvChannelId, displayName, conflicted, iconUrl);
+      .run(householdId, sourceId, xmltvChannelId, displayName, conflicted, iconUrl, categories, capabilities);
   }
 
   /** 014 T033:M2 epg 填补判定输入(单次集合查询;私有证据不进公共 DTO) */

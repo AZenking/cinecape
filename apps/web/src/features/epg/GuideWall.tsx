@@ -390,6 +390,12 @@ const GuideChannelRow = memo(function GuideChannelRow({
             {favorite ? <Star className="size-4 fill-current text-accent" /> : null}
           </span>
           {favorite ? <span className="hmp-sr-only">(已收藏)</span> : null}
+          {/* Phase 3(0016):能力角标(最多 2 个;无数据不渲染) */}
+          {((channel as Record<string, unknown>).capabilities as string[] | undefined ?? []).slice(0, 2).map((cap) => (
+            <Chip key={cap} size="sm" variant="soft" aria-label={`${channel.media.title} ${cap}`}>
+              {cap}
+            </Chip>
+          ))}
           {/* 右缘渐变阴影:区分频道列与时间轴,并暗示可横向滚动 */}
           <span
             aria-hidden="true"

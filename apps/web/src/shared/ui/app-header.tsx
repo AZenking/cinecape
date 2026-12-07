@@ -16,11 +16,11 @@ import { PublicNav } from './global-nav';
 import { GlobalSearchBar } from './global-search-bar';
 
 /**
- * 顶栏**可见下沿**(悬浮导航条底边)距视口顶部 = header py-2(8px) + 导航条 h-16(64px)。
+ * 顶栏**可见下沿**(悬浮导航条底边)距视口顶部 = 导航条高度 h-14(56px)。
  * 布局根节点必须挂上,`top-[var(--app-header-h)]` 才有值 —— 侧栏/抽屉据此吸在导航条
- * 下沿,而不是写死 72px;改 h-16 时同步这一个常量即可全站跟随。
+ * 下沿,而不是写死 56px;改 h-14 时同步这一个常量即可全站跟随。
  */
-export const APP_HEADER_HEIGHT_CLASS = '[--app-header-h:4.5rem]';
+export const APP_HEADER_HEIGHT_CLASS = '[--app-header-h:3.5rem]';
 
 export interface AppHeaderProps {
   /** 左区;缺省 = 品牌(映岬 Cinecape)回首页。 */
@@ -59,9 +59,9 @@ export function HeaderBrand(): ReactNode {
 export function AppHeader({ leading, nav, trailing }: AppHeaderProps = {}): ReactNode {
   return (
     /* 满宽 + 吸顶:整条只在视口坐标里定位,不受侧栏/内容区宽度影响 */
-    <header className="sticky top-0 z-40 w-full shrink-0 px-3 py-2 sm:px-4 lg:px-6">
+    <header className="sticky top-0 z-40 w-full shrink-0 px-3 sm:px-4 lg:px-6">
       {/* 悬浮圆角导航条:发丝描边 + 毛玻璃;三段网格保证菜单视口居中 */}
-      <div className="grid h-16 w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/10 bg-background/70 px-3 shadow-lg shadow-black/20 backdrop-blur-2xl sm:gap-4 sm:px-4">
+      <div className="grid h-14 w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/10 bg-background/70 px-3 shadow-lg shadow-black/20 backdrop-blur-2xl sm:gap-4 sm:px-4">
         <div className="flex min-w-0 items-center gap-1.5 justify-self-start">{leading ?? <HeaderBrand />}</div>
         {/* 中区不参与压缩:菜单宁可撑破(页面横向可滚动)也不截断/裁切 */}
         <div className="justify-self-center">{nav ?? <PublicNav />}</div>

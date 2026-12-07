@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ExperienceProgrammeDto, GuideWindowDto } from '@hmp/shared';
+import type { ExperienceProgrammeDto, GuideChannelDtoWithMeta, GuideWindowDtoWithMeta } from '@hmp/shared';
 import { Chip } from '@heroui/react';
 import { Star } from 'lucide-react';
 import { ChannelLogo } from '../live/components/channel-logo';
@@ -35,7 +35,7 @@ import { useServerNow } from '../../shared/time/use-server-now';
  */
 
 export interface GuideChannelListProps {
-  readonly data: GuideWindowDto;
+  readonly data: GuideWindowDtoWithMeta;
   readonly selectedKey: string | null;
   readonly onSelectProgramme: (ref: { mediaId: string; channelTitle: string; programme: ExperienceProgrammeDto }) => void;
   /** 点击当前节目(直播语义)直接起播该频道当前直播(015 §3.2.2 统一入口) */
@@ -127,6 +127,12 @@ export function GuideChannelList({
               <span className="hmp-truncate font-semibold" title={channel.media.title}>
                 {channel.media.title}
               </span>
+              {/* Phase 3(0016):能力角标(最多 2 个;无数据不渲染) */}
+              {(channel.capabilities ?? []).slice(0, 2).map((cap) => (
+                <Chip key={cap} size="sm" variant="soft" aria-label={`${channel.media.title} ${cap}`}>
+                  {cap}
+                </Chip>
+              ))}
               {favoriteIds.has(channel.media.id) ? (
                 <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-accent">
                   <Star aria-hidden="true" className="size-3.5 fill-current" />

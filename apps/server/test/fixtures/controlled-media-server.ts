@@ -368,6 +368,8 @@ export function buildM3u(entries: readonly M3uEntryInput[]): string {
 export interface XmltvChannelInput {
   id: string;
   displayName?: string;
+  /** Phase 3(0016):频道级 <category> 元素文本列表 */
+  categories?: readonly string[];
 }
 
 export interface XmltvProgrammeInput {
@@ -376,6 +378,12 @@ export interface XmltvProgrammeInput {
   start: string;
   stop: string;
   title: string;
+  /** Phase 3(0016):节目级 <category> 元素文本列表 */
+  categories?: readonly string[];
+  /** Phase 3(0016):<video><quality> 文本 */
+  quality?: string;
+  /** Phase 3(0016):是否有 <subtitles> 元素 */
+  hasSubtitles?: boolean;
 }
 
 function escapeXml(value: string): string {
@@ -393,6 +401,9 @@ export function buildXmltv(channels: readonly XmltvChannelInput[], programmes: r
   for (const channel of channels) {
     lines.push(`  <channel id="${escapeXml(channel.id)}">`);
     lines.push(`    <display-name>${escapeXml(channel.displayName ?? channel.id)}</display-name>`);
+    for (const cat of (channel.categories ?? [])) {
+      lines.push(`    <category>${escapeXml(cat)}</category>`);
+    }
     lines.push('  </channel>');
   }
   for (const programme of programmes) {
@@ -400,6 +411,15 @@ export function buildXmltv(channels: readonly XmltvChannelInput[], programmes: r
       `  <programme channel="${escapeXml(programme.channel)}" start="${escapeXml(programme.start)}" stop="${escapeXml(programme.stop)}">`,
     );
     lines.push(`    <title>${escapeXml(programme.title)}</title>`);
+    for (const cat of (programme.categories ?? [])) {
+      lines.push(`    <category>${escapeXml(cat)}</category>`);
+    }
+    if (programme.quality !== undefined) {
+      lines.push(`    <video><quality>${escapeXml(programme.quality)}</quality></video>`);
+    }
+    if (programme.hasSubtitles) {
+      lines.push('    <subtitles />');
+    }
     lines.push('  </programme>');
   }
   lines.push('</tv>');

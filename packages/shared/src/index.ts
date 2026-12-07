@@ -134,8 +134,17 @@ export type NowPlayingPageDto = experienceComponents['schemas']['NowPlayingPage'
 export type EpgSourcePriorityDto = experienceComponents['schemas']['EpgSourcePriority'];
 /** 005 contracts/openapi.yaml components/schemas/GuideChannel(EPG 墙频道行) */
 export type GuideChannelDto = experienceComponents['schemas']['GuideChannel'];
+/** Phase 3(0016):扩展 GuideChannel 包含 categories 与 capabilities(前端类型增强;后端已透出,OpenAPI 生成管线待同步) */
+export interface GuideChannelDtoWithMeta extends GuideChannelDto {
+  categories?: string[];
+  capabilities?: string[];
+}
 /** 005 contracts/openapi.yaml components/schemas/GuideWindow(EPG 墙节目窗口) */
 export type GuideWindowDto = experienceComponents['schemas']['GuideWindow'];
+/** Phase 3(0016):扩展 GuideWindow 中 channels 元素类型(前端消费用) */
+export interface GuideWindowDtoWithMeta extends Omit<GuideWindowDto, 'channels'> {
+  channels: GuideChannelDtoWithMeta[];
+}
 /** 005 contracts/openapi.yaml components/schemas/BootstrapProfileRequest(零档案首建) */
 export type BootstrapProfileRequest = experienceComponents['schemas']['BootstrapProfileRequest'];
 /** 005 contracts/openapi.yaml components/schemas/PinRecoveryRequest(主档案 PIN 窄用途恢复) */

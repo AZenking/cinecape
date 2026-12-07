@@ -76,6 +76,10 @@ export interface XMLTVChannel {
    * 值域与 0009 epg_channel.icon_url CHECK 一致,发布层永不写入会撞 CHECK 的地址。
    */
   iconUrl: string | null;
+  /** Phase 3(0016):频道与节目的 `<category>` 去重聚合;无则 `[]` */
+  categories: string[];
+  /** Phase 3(0016):清晰度/能力标签(HD/4K/字幕等)去重聚合;无则 `[]` */
+  capabilities: string[];
 }
 
 /** 单个节目(时间已归一 UTC;描述可选,缺省为 null)。 */
@@ -99,10 +103,61 @@ export interface XMLTVParseResult {
 }
 
 /**
- * 跨午夜 stop 同日期修正上限:23:59 → 00:04 这类生成器 bug 通常只跨几十分钟;
+/** 跨午夜 stop 同日期修正上限:23:59 → 00:04 这类生成器 bug 通常只跨几十分钟;
  * 超过 6 小时视为真实数据倒置(而不是午夜回卷),仍按非法时间整次失败。
  */
 const MAX_MIDNIGHT_ROLLOVER_MS = 6 * 60 * 60 * 1000;
+
+/** Phase 3(0016):quality 文本中能识别的清晰度关键词映射 */
+const QUALITY_CAPABILITIES: Record<string, string> = {
+  '4k': '4K',
+  'uhd': '4K',
+  'hd': 'HD',
+  'high definition': 'HD',
+  '1080p': 'HD',
+  '720p': 'HD',
+  '1080i': 'HD',
+};
+
+/** Phase 3(0016):频道名中包含的兜底能力标签(名中含关键词则标记对应 capability) */
+const NAME_CAPABILITY_HINTS: ReadonlyArray<{ pattern: RegExp; label: string }> = [
+  { pattern: /\b4k\b/i, label: '4K' },
+  { pattern: /\bhd\b/i, label: 'HD' },
+  { pattern: /\buhd\b/i, label: '4K' },
+];
+
+/**
+ * Phase 3(0016):从 quality 文本列表与 hasSubtitles 推导 capability 标签集合。
+ */
+function deriveCapabilities(qualityTexts: readonly string[], hasSubtitles: boolean): string[] {
+  const caps = new Set<string>();
+  for (const text of qualityTexts) {
+    const lower = text.toLowerCase().trim();
+    for (const [key, label] of Object.entries(QUALITY_CAPABILITIES)) {
+      if (lower.includes(key)) {
+        caps.add(label);
+      }
+    }
+  }
+  if (hasSubtitles) {
+    caps.add('字幕');
+  }
+  return [...caps];
+}
+
+/**
+ * Phase 3(0016):从频道名中兜底检测能力标签(4K/HD)。
+ */
+function nameCapabilityHints(displayName: string | null): string[] {
+  if (displayName === null) return [];
+  const caps = new Set<string>();
+  for (const hint of NAME_CAPABILITY_HINTS) {
+    if (hint.pattern.test(displayName)) {
+      caps.add(hint.label);
+    }
+  }
+  return [...caps];
+}
 
 /** 解析选项:窗口两端均可独立缺省;全部缺省 = 不过滤。 */
 export interface XMLTVParseOptions {
@@ -165,12 +220,12 @@ function loadSaxModule(): Promise<SaxModule> {
   return saxModulePromise;
 }
 
-/** 解析栈帧:channel/programme 载体帧与文本字段帧(title/desc/display-name)。 */
+/** 解析栈帧:channel/programme 载体帧与文本字段帧(title/desc/display-name/category/quality)。 */
 type Frame =
   | { kind: 'other' }
   | {
       kind: 'field';
-      field: 'display-name' | 'title' | 'desc';
+      field: 'display-name' | 'title' | 'desc' | 'category' | 'quality';
       textParts: string[];
       textBytes: number;
     }
@@ -183,6 +238,8 @@ type Frame =
       iconUrl: string | null;
       /** 首个 icon 已见(无论合法与否)即锁定:多 icon 只取首个 */
       iconLocked: boolean;
+      /** Phase 3(0016):频道级 category 去重集合 */
+      categories: Set<string>;
     }
   | {
       kind: 'programme';
@@ -193,6 +250,12 @@ type Frame =
       description: string | null;
       titleCommitted: boolean;
       descCommitted: boolean;
+      /** Phase 3(0016):节目级 category 去重集合(聚合到频道) */
+      categories: Set<string>;
+      /** Phase 3(0016):节目级 capability(HasSubtitles 标记) */
+      hasSubtitles: boolean;
+      /** Phase 3(0016):<video><quality> 文本收集(capability 检测用) */
+      qualityTexts: string[];
     };
 
 /** XMLTV 时间:YYYYMMDDHHmmss [+-]HHMM(或 Z);必须带时区,输出 UTC。 */
@@ -331,6 +394,8 @@ export async function parseXMLTV(
   const channelDisplayNames = new Map<string, string | null>();
   const collectedProgrammes: XMLTVProgramme[] = [];
   const conflictedChannelIds = new Set<string>();
+  /** Phase 3(0016):频道 ID → 聚合的 categories 与 capabilities(节目级数据晚于频道声明到达时补集) */
+  const channelMeta = new Map<string, { categories: Set<string>; capabilities: Set<string> }>();
   const stack: Frame[] = [];
   let depth = 0;
   let sawRoot = false;
@@ -382,7 +447,7 @@ export async function parseXMLTV(
         failOnce(REQUIRED_FIELD_MISSING, 'channel 缺少 id 属性');
         return;
       }
-      stack.push({ kind: 'channel', channelId, displayName: null, displayNameLocked: false, iconUrl: null, iconLocked: false });
+      stack.push({ kind: 'channel', channelId, displayName: null, displayNameLocked: false, iconUrl: null, iconLocked: false, categories: new Set() });
       return;
     }
 
@@ -435,6 +500,9 @@ export async function parseXMLTV(
         description: null,
         titleCommitted: false,
         descCommitted: false,
+        categories: new Set(),
+        hasSubtitles: false,
+        qualityTexts: [],
       });
       return;
     }
@@ -448,13 +516,27 @@ export async function parseXMLTV(
       parent.iconUrl = normalizeLogoUrl(tag.attributes['src'] ?? null);
     }
 
-    // 文本字段帧:仅 channel 下的 display-name、programme 下的 title/desc 参与收集与限额。
+    // Phase 3(0016):programme 帧内 <subtitles> 元素 → 标记 hasSubtitles
+    if (parent !== undefined && parent.kind === 'programme' && tag.name === 'subtitles') {
+      parent.hasSubtitles = true;
+    }
+
+    // 文本字段帧:channel 下的 display-name/category、programme 下的 title/desc/category、video 下的 quality。
     const field =
       parent !== undefined && parent.kind === 'channel' && tag.name === 'display-name'
         ? ('display-name' as const)
-        : parent !== undefined && parent.kind === 'programme' && (tag.name === 'title' || tag.name === 'desc')
-          ? (tag.name as 'title' | 'desc')
-          : null;
+        : parent !== undefined && parent.kind === 'channel' && tag.name === 'category'
+          ? ('category' as const)
+          : parent !== undefined && parent.kind === 'programme' && (tag.name === 'title' || tag.name === 'desc')
+            ? (tag.name as 'title' | 'desc')
+            : parent !== undefined && parent.kind === 'programme' && tag.name === 'category'
+              ? ('category' as const)
+              : parent !== undefined && parent.kind === 'other' && tag.name === 'quality'
+                ? // <video><quality> 嵌套:检查祖父是否为 programme
+                  stack.length >= 3 && stack[stack.length - 2]?.kind === 'programme'
+                  ? ('quality' as const)
+                  : null
+                : null;
     stack.push(
       field === null
         ? { kind: 'other' }
@@ -492,6 +574,19 @@ export async function parseXMLTV(
       } else if (frame.field === 'desc' && parent.kind === 'programme' && !parent.descCommitted) {
         parent.description = text;
         parent.descCommitted = true;
+      } else if (frame.field === 'category') {
+        // Phase 3(0016):channel 或 programme 下的 <category> 去重收集
+        if (parent.kind === 'channel' || parent.kind === 'programme') {
+          parent.categories.add(text);
+        }
+      } else if (frame.field === 'quality') {
+        // Phase 3(0016):<video><quality> 文本收集(祖父为 programme)
+        if (stack.length >= 2) {
+          const grandparent = stack[stack.length - 2];
+          if (grandparent?.kind === 'programme') {
+            (grandparent as Extract<typeof grandparent, { kind: 'programme' }>).qualityTexts.push(text);
+          }
+        }
       }
       return;
     }
@@ -500,7 +595,14 @@ export async function parseXMLTV(
       const existing = channelDisplayNames.get(frame.channelId);
       if (existing === undefined) {
         channelDisplayNames.set(frame.channelId, frame.displayName);
-        channels.push({ xmltvChannelId: frame.channelId, displayName: frame.displayName, iconUrl: frame.iconUrl });
+        // Phase 3(0016):记录频道级 category 供后聚合;capability 稍后由节目数据与名称兜底补齐
+        const meta = channelMeta.get(frame.channelId);
+        if (meta !== undefined) {
+          for (const cat of frame.categories) meta.categories.add(cat);
+        } else {
+          channelMeta.set(frame.channelId, { categories: new Set(frame.categories), capabilities: new Set() });
+        }
+        channels.push({ xmltvChannelId: frame.channelId, displayName: frame.displayName, iconUrl: frame.iconUrl, categories: [], capabilities: [] });
       } else {
         // 同一 id 重复声明(完全同名或别名):以首个声明为准并标记冲突频道,
         // 不整次失败——真实聚合源(如多台标合并)普遍如此;冲突频道不参与自动绑定,
@@ -514,6 +616,19 @@ export async function parseXMLTV(
       if (frame.title === null) {
         failOnce(REQUIRED_FIELD_MISSING, 'programme 缺少 title 字段');
         return;
+      }
+      // Phase 3(0016):将节目级 categories 与 capabilities 聚合到频道元数据
+      const meta = channelMeta.get(frame.channelId);
+      if (meta !== undefined) {
+        for (const cat of frame.categories) meta.categories.add(cat);
+        for (const cap of deriveCapabilities(frame.qualityTexts, frame.hasSubtitles)) {
+          meta.capabilities.add(cap);
+        }
+      } else {
+        channelMeta.set(frame.channelId, {
+          categories: new Set(frame.categories),
+          capabilities: new Set(deriveCapabilities(frame.qualityTexts, frame.hasSubtitles)),
+        });
       }
       collectedProgrammes.push({
         xmltvChannelId: frame.channelId,
@@ -696,6 +811,22 @@ export async function parseXMLTV(
     failOnce(TIME_INVALID, `XMLTV 节目时间非法条目过多(${invalidProgrammeWindows} 条)`);
   }
   if (failure !== null) throw failure;
+
+  // Phase 3(0016):后聚合——将节目级 categories/capabilities 并入频道,并补齐名称兜底 capability
+  for (const channel of channels) {
+    const meta = channelMeta.get(channel.xmltvChannelId);
+    if (meta !== undefined) {
+      channel.categories = [...meta.categories];
+      // 名称兜底(HD/4K)与解析能力合并去重
+      for (const hint of nameCapabilityHints(channel.displayName)) {
+        meta.capabilities.add(hint);
+      }
+      channel.capabilities = [...meta.capabilities];
+    } else {
+      channel.categories = [];
+      channel.capabilities = nameCapabilityHints(channel.displayName);
+    }
+  }
 
   return {
     channels,

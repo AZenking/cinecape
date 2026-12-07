@@ -485,6 +485,34 @@ class DrizzleEpgStore extends DrizzleEpgTxStore implements EpgStore {
       .all();
   }
 
+  /** Phase 3(0016):按关联对键批量取 categories 与 capabilities */
+  listEpgChannelMetadataRows(
+    householdId: string,
+    pairKeys: readonly string[],
+  ): Array<{ pairKey: string; categories: string; capabilities: string }> {
+    if (pairKeys.length === 0) return [];
+    const pairExpression = sql`(${epgChannel.sourceId} || char(0) || ${epgChannel.xmltvChannelId})`;
+    const rows = this.db()
+      .select({
+        pairKey: pairExpression,
+        categories: epgChannel.categories,
+        capabilities: epgChannel.capabilities,
+      })
+      .from(epgChannel)
+      .where(
+        and(
+          eq(epgChannel.householdId, householdId),
+          inArray(pairExpression, [...pairKeys]),
+        ),
+      )
+      .all();
+    return rows.map((row) => ({
+      pairKey: row.pairKey as string,
+      categories: row.categories as string,
+      capabilities: row.capabilities as string,
+    }));
+  }
+
   withTransaction<T>(fn: (tx: EpgTxStore) => T): T {
     return this.db().transaction((tx) => fn(new DrizzleEpgTxStore(tx)));
   }

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { parseDate } from '@internationalized/date';
 import type { ExperienceProgrammeDto } from '@hmp/shared';
-import { Alert, Button, Drawer, Label, ListBox, SearchField, Select, Skeleton } from '@heroui/react';
+import { Alert, Button, Chip, Drawer, Label, ListBox, SearchField, Select, Skeleton } from '@heroui/react';
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { RetryableAlert } from '../../shared/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -218,9 +218,11 @@ export function GuidePage(): ReactNode {
   const [channelToLocate, setChannelToLocate] = useState<string | null>(null);
   /** Phase 2B:本地关键词过滤(频道名) */
   const [localFilter, setLocalFilter] = useState('');
+  /** Phase 3(0016):节目类型筛选(来源频道 categories 去重聚合) */
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const filterFavorites = favoriteOnly && activeProfileId !== null;
   const localTerm = localFilter.trim().toLocaleLowerCase();
-  const customChannels = channelGroup !== null || filterFavorites || sortByName || localTerm !== '';
+  const customChannels = channelGroup !== null || filterFavorites || sortByName || localTerm !== '' || categoryFilter !== null;
   const directory = useAppQuery({
     domain: 'public',
     queryKey: queryKeys.public.guideChannels(),
@@ -284,10 +286,33 @@ export function GuidePage(): ReactNode {
   const data = resource.data;
   // 切换查询键时会保留旧窗口，只渲染当前关键词匹配的行。
   const visibleWindow = useMemo(() => {
-    if (data === null || localTerm === '' || channelIds === undefined) return data;
-    const visibleIds = new Set(channelIds.split(','));
-    return { ...data, channels: data.channels.filter((channel) => visibleIds.has(channel.media.id)) };
-  }, [data, localTerm, channelIds]);
+    if (data === null || (localTerm === '' && categoryFilter === null)) return data;
+    let result = data;
+    if (localTerm !== '' && channelIds !== undefined) {
+      const visibleIds = new Set(channelIds.split(','));
+      result = { ...result, channels: result.channels.filter((channel) => visibleIds.has(channel.media.id)) };
+    }
+    // Phase 3(0016):category 筛选 —— 仅保留 categories 匹配的频道(无 categories 的不匹配)
+    if (categoryFilter !== null) {
+      result = { ...result, channels: result.channels.filter((channel) => {
+        const cats = (channel as Record<string, unknown>).categories as string[] | undefined;
+        return Array.isArray(cats) && cats.includes(categoryFilter);
+      }) };
+    }
+    return result;
+  }, [data, localTerm, channelIds, categoryFilter]);
+  /** Phase 3(0016):从当前可见数据中提取去重 categories(用于渲染筛选条) */
+  const guideCategories = useMemo(() => {
+    if (data === null) return [];
+    const cats = new Set<string>();
+    for (const channel of data.channels) {
+      const channelCats = (channel as Record<string, unknown>).categories as string[] | undefined;
+      if (Array.isArray(channelCats)) {
+        for (const cat of channelCats) cats.add(cat);
+      }
+    }
+    return [...cats].sort((left, right) => channelNameOrder.compare(left, right));
+  }, [data]);
   const totalChannels = (customChannels ? selectedChannels?.length : data?.totalChannels) ?? 0;
 
   useEffect(() => {
@@ -780,6 +805,31 @@ export function GuidePage(): ReactNode {
           </Button>
         </div>
         </header>
+
+        {/* Phase 3(0016):节目类型筛选条(无分类时优雅隐藏不占位) */}
+        {guideCategories.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-border/40 px-3 py-1.5" data-testid="guide-category-filter">
+            <Chip
+              size="sm"
+              variant={categoryFilter === null ? 'primary' : 'soft'}
+              className="cursor-pointer"
+              onClick={() => { setCategoryFilter(null); resetChannelPage(); }}
+            >
+              全部
+            </Chip>
+            {guideCategories.map((cat) => (
+              <Chip
+                key={cat}
+                size="sm"
+                variant={categoryFilter === cat ? 'primary' : 'soft'}
+                className="cursor-pointer"
+                onClick={() => { setCategoryFilter(cat); resetChannelPage(); }}
+              >
+                {cat}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
 
         {/* 节目墙(同一 GuideWindow 响应);详情为右侧抽屉(portal,不影响排版) */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">

@@ -185,6 +185,11 @@ export interface EpgStore extends EpgTxStore {
     pairKeys: readonly string[],
     limit: number,
   ): GuideProgrammeWindowRow[];
+  /** Phase 3(0016):按关联对键批量取 categories 与 capabilities;每批最多 500 个键 */
+  listEpgChannelMetadataRows(
+    householdId: string,
+    pairKeys: readonly string[],
+  ): Array<{ pairKey: string; categories: string; capabilities: string }>;
 
   withTransaction<T>(fn: (tx: EpgTxStore) => T): T;
 }

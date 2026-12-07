@@ -413,6 +413,8 @@ export interface RefreshTxStore {
     xmltvChannelId: string,
     displayName: string,
     conflicted: number,
+    categories: string,
+    capabilities: string,
   ): void;
   /** 缺列容忍守卫（pragma_table_info）：仅应用 0001~0008 的部分迁移库为 false（0009 原子增补） */
   epgChannelHasIconUrlColumn(): boolean;
@@ -427,6 +429,8 @@ export interface RefreshTxStore {
     displayName: string,
     conflicted: number,
     iconUrl: string | null,
+    categories: string,
+    capabilities: string,
   ): void;
   /**
    * 家庭全部 EPG 频道证据行（icon_url + conflicted 投影；014 T033 M2 epg 填补的

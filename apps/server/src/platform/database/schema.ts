@@ -610,6 +610,10 @@ export const epgChannel = sqliteTable(
     xmltvChannelId: text('xmltv_channel_id').notNull(),
     displayName: text('display_name').notNull(),
     conflicted: integer('conflicted').notNull().default(0),
+    /** Phase 3(0016):JSON 字符串数组,如 '["电影","新闻"]';导入时聚合去重 */
+    categories: text('categories').notNull().default('[]'),
+    /** Phase 3(0016):JSON 字符串数组,如 '["HD","多音轨"]';导入时聚合去重 */
+    capabilities: text('capabilities').notNull().default('[]'),
   },
   (t) => [
     primaryKey({ name: 'epg_channel_pk', columns: [t.householdId, t.sourceId, t.xmltvChannelId] }),

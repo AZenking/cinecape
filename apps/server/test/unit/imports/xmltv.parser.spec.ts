@@ -101,8 +101,8 @@ describe('parseXMLTV 正常解析(T016/research R2/R6)', () => {
 
     // 014 T032:XMLTVChannel 扩展 iconUrl 字段(无 icon 文档 → null)
     expect(result.channels).toEqual([
-      { xmltvChannelId: 'cctv1', displayName: 'CCTV-1 综合', iconUrl: null },
-      { xmltvChannelId: 'cctv2', displayName: 'CCTV-2 财经', iconUrl: null },
+      { xmltvChannelId: 'cctv1', displayName: 'CCTV-1 综合', iconUrl: null, categories: [], capabilities: [] },
+      { xmltvChannelId: 'cctv2', displayName: 'CCTV-2 财经', iconUrl: null, categories: [], capabilities: [] },
     ]);
     expect(result.programmes).toHaveLength(2);
     expect(result.programmes[0]).toMatchObject({
@@ -157,7 +157,7 @@ describe('parseXMLTV 正常解析(T016/research R2/R6)', () => {
 
     const result = await parseXMLTV(tinyChunkIter(xml));
 
-    expect(result.channels).toEqual([{ xmltvChannelId: 'cctv1', displayName: '中文频道·新闻', iconUrl: null }]);
+    expect(result.channels).toEqual([{ xmltvChannelId: 'cctv1', displayName: '中文频道·新闻', iconUrl: null, categories: [], capabilities: [] }]);
     expect(result.programmes[0]?.title).toBe('新闻联播·特别报道');
   });
 
@@ -736,5 +736,105 @@ describe('裸 Buffer 输入(逐字节迭代防护;Buffer 是同步可迭代,禁�
     expect(result.channels.length).toBe(1);
     expect(result.programmes.length).toBe(1);
     expect(result.programmes[0]?.title).toBe('T');
+  });
+});
+
+describe('Phase 3(0016):XMLTV category 与 capability 解析', () => {
+  it('频道级 <category> 去重写入 channel.categories', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: 'C1', categories: ['电影', '新闻', '电影'] }],
+      [],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.categories).toEqual(['电影', '新闻']);
+    expect(result.channels[0]?.capabilities).toEqual([]);
+  });
+
+  it('节目级 <category> 聚合到频道 categories,去重', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: 'C1', categories: ['电影'] }],
+      [
+        { channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', categories: ['新闻', '体育'] },
+        { channel: 'c1', title: 'P2', start: '20260101090000 +0800', stop: '20260101100000 +0800', categories: ['体育', '综艺'] },
+      ],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.categories).toEqual(['电影', '新闻', '体育', '综艺']);
+  });
+
+  it('<video><quality> HD → capability "HD"', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1' }],
+      [{ channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', quality: 'HD' }],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['HD']);
+  });
+
+  it('<video><quality> 4K → capability "4K"', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1' }],
+      [{ channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', quality: '4K' }],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['4K']);
+  });
+
+  it('<subtitles> → capability "字幕"', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1' }],
+      [{ channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', hasSubtitles: true }],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['字幕']);
+  });
+
+  it('频道名含 "4K" 兜底 → capability "4K"', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: 'CCTV-4K 超清' }],
+      [],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['4K']);
+  });
+
+  it('频道名含 "HD" 兜底 → capability "HD"', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: '湖南卫视 HD' }],
+      [],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['HD']);
+  });
+
+  it('quality + 名称兜底合并去重', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: 'CCTV HD' }],
+      [{ channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', quality: 'HD' }],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.capabilities).toEqual(['HD']);
+  });
+
+  it('多能力组合:HD + 4K + 字幕', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1' }],
+      [
+        { channel: 'c1', title: 'P1', start: '20260101080000 +0800', stop: '20260101090000 +0800', quality: 'HD', hasSubtitles: true },
+        { channel: 'c1', title: 'P2', start: '20260101090000 +0800', stop: '20260101100000 +0800', quality: '4K' },
+      ],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(new Set(result.channels[0]?.capabilities)).toEqual(new Set(['HD', '4K', '字幕']));
+  });
+
+  it('无 category 无 capability 时返回空数组', async () => {
+    const xml = buildXmltv(
+      [{ id: 'c1', displayName: 'PlainC' }],
+      [{ channel: 'c1', title: 'T', start: '20260101080000 +0800', stop: '20260101090000 +0800' }],
+    );
+    const result = await parseXMLTV(streamOf(xml));
+    expect(result.channels[0]?.categories).toEqual([]);
+    expect(result.channels[0]?.capabilities).toEqual([]);
   });
 });
