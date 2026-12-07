@@ -15,6 +15,12 @@ import {
   type FavoriteChannelPage,
 } from '@contexts/personal-data/application/favorites.service';
 import {
+  addFavoriteMedia,
+  listFavoriteMedia,
+  removeFavoriteMedia,
+  type FavoriteMediaPage,
+} from '@contexts/personal-data/application/favorites.service';
+import {
   getHistoryItem,
   listHistory,
   type HistoryItemDto,
@@ -111,6 +117,46 @@ export class MeController {
     @CurrentProfile() profile: ProfileContext,
   ): void {
     removeFavoriteChannel({ householdId: profile.householdId, profileId: profile.id, mediaId });
+  }
+
+  /* ── 通用媒体收藏(Phase 2A:0015) ── */
+
+  /** GET /me/favorites/media:返回当前 Profile 收藏的媒体列表(created_at DESC) */
+  @Get('favorites/media')
+  listFavoriteMedia(
+    @Query(new StrictQueryPipe(meListQuerySchema))
+    query: z.infer<typeof meListQuerySchema>,
+    @CurrentProfile() profile: ProfileContext,
+  ): FavoriteMediaPage {
+    return listFavoriteMedia({
+      householdId: profile.householdId,
+      profileId: profile.id,
+      cursor: query.cursor,
+      limit: query.limit ?? 20,
+    });
+  }
+
+  /** PUT /me/favorites/media/:mediaId:幂等收藏(重复不更新 created_at)→ 204 */
+  @Put('favorites/media/:mediaId')
+  @HttpCode(204)
+  @UseGuards(SameOriginGuard)
+  addFavoriteMedia(
+    @Param('mediaId') mediaId: string,
+    @Body(new StrictBodyPipe(favoritePutBodySchema)) _body: Record<string, never>,
+    @CurrentProfile() profile: ProfileContext,
+  ): void {
+    addFavoriteMedia({ householdId: profile.householdId, profileId: profile.id, mediaId });
+  }
+
+  /** DELETE /me/favorites/media/:mediaId:幂等取消(已不存在仍 204) */
+  @Delete('favorites/media/:mediaId')
+  @HttpCode(204)
+  @UseGuards(SameOriginGuard)
+  removeFavoriteMedia(
+    @Param('mediaId') mediaId: string,
+    @CurrentProfile() profile: ProfileContext,
+  ): void {
+    removeFavoriteMedia({ householdId: profile.householdId, profileId: profile.id, mediaId });
   }
 
   /** GET /me/history:观看历史(服务端 last_viewed_at 倒序 + 游标分页) */

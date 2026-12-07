@@ -49,7 +49,7 @@ export {
   type ProgrammePosterRef,
   type ProgrammePosterService,
 } from './application/programme-poster.service';
-export { createTmdbClient, type TmdbClient } from './infrastructure/tmdb.client';
+export { createTmdbClient, type TmdbClient, type TmdbDiscoverTitle, type TmdbDiscoverPage, type TmdbGenre } from './infrastructure/tmdb.client';
 
 // T022a 补面：Nest 装配入口（sources.module `imports:` 消费；与 SourcesModule 惯例一致）
 export { EpgModule } from './epg.module';

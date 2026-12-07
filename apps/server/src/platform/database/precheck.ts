@@ -60,6 +60,7 @@ const ROLLBACKABLE_TAIL_MIGRATIONS: readonly string[] = Object.freeze([
   '0012_programme_posters',
   '0013_source_governance',
   '0014_quickstart_switchsilent',
+  '0015_media_favorites',
 ]);
 
 /** 代际 1 完整记录(0006 down 后的 _migrations 形态;与迁移目录 0001~0005 一致) */

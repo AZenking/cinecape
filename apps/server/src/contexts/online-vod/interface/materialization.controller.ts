@@ -25,7 +25,12 @@ import type {
   MaterializeCommand,
   MaterializeOutcome,
 } from '@contexts/online-vod/application/publication-work-set.port';
-import { VOD_MATERIALIZATION, type VodMaterializationAssembly } from '@contexts/online-vod/online-vod.tokens';
+import { VOD_MATERIALIZATION, VOD_CACHE, type VodMaterializationAssembly } from '@contexts/online-vod/online-vod.tokens';
+import type { VodCache } from '@contexts/online-vod/infrastructure/vod-cache';
+import { resolveTitleMaterialize } from '@contexts/online-vod/application/favorite-materialization.service';
+import type { VodTitlePayload } from '@contexts/online-vod/application/preview.service';
+import { profileMediaFavorite } from '@platform/database/schema';
+import { getDb } from '@platform/database/drizzle';
 
 /**
  * 010 T031 — 物化契约路由(POST /api/vod/materializations;api.md §3 + §7 I1)。
@@ -68,6 +73,12 @@ const candidateBranchSchema = z.strictObject({
 
 /** MaterializationRequest = strict oneOf(混带/缺字段/未知字段经 strictObject 整体 400) */
 const materializationRequestSchema = z.union([titleEpisodeBranchSchema, candidateBranchSchema]);
+
+/** Phase 2A:收藏物化请求(仅 titleRef + 可选 operationKey) */
+const favoriteRequestSchema = z.strictObject({
+  titleRef: z.string().min(1),
+  operationKey: z.string().min(1).optional(),
+});
 
 /**
  * wire DTO → MaterializeCommand 判别联合(api §3 请求体无 kind 字段;T031 装配修正:
@@ -165,7 +176,58 @@ export class VodMaterializationController {
   constructor(
     // @Inject 显式声明(esbuild/tsx 不发射 design:paramtypes;仓库既有惯例)
     @Inject(VOD_MATERIALIZATION) private readonly assembly: VodMaterializationAssembly,
+    @Inject(VOD_CACHE) private readonly cache: VodCache,
   ) {}
+
+  /** POST /vod/favorites:静默物化 titleRef 为 parentId 并加入通用媒体收藏(Phase 2A) */
+  @Post('favorites')
+  @UseGuards(RateLimitGuard)
+  @RateLimit('progress')
+  async favoriteMaterialize(
+    @Body(new StrictBodyPipe(favoriteRequestSchema)) body: z.infer<typeof favoriteRequestSchema>,
+    @CurrentSession() session: SessionContext,
+    @CurrentProfile() profile: ProfileContext,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ mediaId: string; favorited: true }> {
+    const householdId = session.session.householdId;
+
+    // 1) 从预览缓存反查 titleRef → upstream 事实
+    const cacheView = this.cache.get<VodTitlePayload>(body.titleRef);
+    if (cacheView === undefined || cacheView.householdId !== householdId || cacheView.kind !== 'preview') {
+      throw new DomainError(404, ProblemCode.NOT_FOUND, '媒体不存在或当前不可见');
+    }
+    if (cacheView.expired) {
+      throw new DomainError(410, ProblemCode.VOD_PREVIEW_EXPIRED, '预览已过期');
+    }
+
+    const payload = cacheView.payload;
+    if (payload.sourceId === undefined || payload.upstreamVodId === undefined) {
+      throw new DomainError(410, ProblemCode.VOD_PREVIEW_EXPIRED, '预览已过期');
+    }
+
+    // 2) 幂等物化父 media_item
+    const result = resolveTitleMaterialize(householdId, {
+      sourceId: payload.sourceId,
+      upstreamVodId: payload.upstreamVodId,
+      title: payload.title,
+      year: payload.year,
+    });
+
+    // 3) 写入 profile_media_favorite(幂等)
+    const db = getDb();
+    db.insert(profileMediaFavorite)
+      .values({
+        householdId,
+        profileId: profile.id,
+        mediaId: result.mediaId,
+        createdAt: new Date().toISOString(),
+      })
+      .onConflictDoNothing()
+      .run();
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return { mediaId: result.mediaId, favorited: true };
+  }
 
   /** POST /vod/materializations:首次 201;同成功 key 重放 200 replayed=true(api.md §3) */
   @Post('materializations')

@@ -25,10 +25,12 @@ import type {
   playbackProgressState,
   playbackSession,
   profileChannelFavorite,
+  profileMediaFavorite,
   profileViewingHistory,
 } from '@platform/database/schema';
 
 export type FavoriteRow = typeof profileChannelFavorite.$inferSelect;
+export type MediaFavoriteRow = typeof profileMediaFavorite.$inferSelect;
 export type HistoryRow = typeof profileViewingHistory.$inferSelect;
 export type ProgressStateRow = typeof playbackProgressState.$inferSelect;
 export type PlaybackSessionRow = typeof playbackSession.$inferSelect;
@@ -168,6 +170,11 @@ export interface PersonalDataStore extends PersonalDataTxStore {
   insertFavoriteRow(householdId: string, profileId: string, mediaId: string, createdAt: string): void;
   /** 按主键三元组删除（幂等；不校验可用性/类型） */
   deleteFavoriteRow(householdId: string, profileId: string, mediaId: string): void;
+
+  /** 通用媒体收藏(Phase 2A:0015)查询/写入;与频道收藏同形,表为 profile_media_favorite */
+  listMediaFavoriteRowsAfter(householdId: string, profileId: string, anchor: KeysetAnchor | null, limit: number): MediaFavoriteRow[];
+  insertMediaFavoriteRow(householdId: string, profileId: string, mediaId: string, createdAt: string): void;
+  deleteMediaFavoriteRow(householdId: string, profileId: string, mediaId: string): void;
   withTransaction<T>(fn: (tx: PersonalDataTxStore) => T): T;
 }
 

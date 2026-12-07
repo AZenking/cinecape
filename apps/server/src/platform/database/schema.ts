@@ -1188,6 +1188,44 @@ export const profileChannelFavorite = sqliteTable(
   ],
 );
 
+/**
+ * 通用媒体收藏(Phase 2A,0015):三元联合主键;支持收藏任意 media_item(电影/剧集/分集/频道),
+ * 不局限于 profile_channel_favorite。按 Profile 严格隔离。
+ */
+export const profileMediaFavorite = sqliteTable(
+  'profile_media_favorite',
+  {
+    householdId: text('household_id')
+      .notNull()
+      .references(() => household.id),
+    profileId: text('profile_id').notNull(),
+    mediaId: text('media_id').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: 'profile_media_favorite_pk',
+      columns: [t.householdId, t.profileId, t.mediaId],
+    }),
+    index('profile_media_favorite_profile_listed_key').on(
+      t.householdId,
+      t.profileId,
+      desc(t.createdAt),
+      desc(t.mediaId),
+    ),
+    foreignKey({
+      name: 'profile_media_favorite_profile_composite_fk',
+      columns: [t.householdId, t.profileId],
+      foreignColumns: [profile.householdId, profile.id],
+    }),
+    foreignKey({
+      name: 'profile_media_favorite_media_composite_fk',
+      columns: [t.householdId, t.mediaId],
+      foreignColumns: [mediaItem.householdId, mediaItem.id],
+    }),
+  ],
+);
+
 /** 点播写入权时钟(§5):每次点播 resolve 接受时短事务分配 epoch 并递增;直播不分配 */
 export const profileProgressClock = sqliteTable(
   'profile_progress_clock',
@@ -1383,6 +1421,7 @@ export const profileViewingHistory = sqliteTable(
 /** 数据代际 2 查询层类型(读取) */
 export type SettingsAccessGrant = typeof settingsAccessGrant.$inferSelect;
 export type ProfileChannelFavorite = typeof profileChannelFavorite.$inferSelect;
+export type ProfileMediaFavorite = typeof profileMediaFavorite.$inferSelect;
 export type ProfileProgressClock = typeof profileProgressClock.$inferSelect;
 export type PlaybackProgressState = typeof playbackProgressState.$inferSelect;
 export type ProfileViewingHistory = typeof profileViewingHistory.$inferSelect;
@@ -1390,6 +1429,7 @@ export type ProfileViewingHistory = typeof profileViewingHistory.$inferSelect;
 /** 数据代际 2 写入新行时的必填类型 */
 export type NewSettingsAccessGrant = typeof settingsAccessGrant.$inferInsert;
 export type NewProfileChannelFavorite = typeof profileChannelFavorite.$inferInsert;
+export type NewProfileMediaFavorite = typeof profileMediaFavorite.$inferInsert;
 export type NewProfileProgressClock = typeof profileProgressClock.$inferInsert;
 export type NewPlaybackProgressState = typeof playbackProgressState.$inferInsert;
 export type NewProfileViewingHistory = typeof profileViewingHistory.$inferInsert;

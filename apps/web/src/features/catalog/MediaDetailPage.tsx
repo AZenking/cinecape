@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { Button } from '@heroui/react';
 import type { PublicMediaDto } from '@hmp/shared';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -8,6 +9,8 @@ import { isFetchApiError, publicFetch } from '../../shared/fetch';
 import { LoadingSpinner, RetryableAlert } from '../../shared/ui';
 import { PlayButton } from '../playback/use-play-action';
 import { useSession } from '../../app/session-provider';
+import { useAuthAction } from '../../app/action-coordinator';
+import { useMediaFavoriteState, useMediaFavoriteToggleMutation } from '../../shared/query/phase2a-hooks';
 import { useHistoryItemQuery, useVodTitleProgressQuery } from '../history/use-history';
 import {
   RESUME_CONFIDENCE_LABELS,
@@ -187,6 +190,10 @@ export function MediaDetailPage(): ReactNode {
   // 续播面不等待公共元数据往返);失败(data undefined)静默回落为无进度展示,
   // 公共详情不受阻(与原直接 fetch 的 401/403/网络失败回落一致)。
   const profileId = session.session?.activeProfile?.id ?? null;
+  const hasActiveProfile = session.status === 'authenticated' && session.session?.activeProfile != null;
+  // Phase 2B:通用媒体收藏态与切换
+  const mediaFavorited = useMediaFavoriteState(profileId, hasMediaId ? id : null);
+  const mediaFavoriteToggle = useMediaFavoriteToggleMutation(profileId);
   const historyQuery = useHistoryItemQuery(profileId, hasMediaId ? id : null);
   const history = historyQuery.data;
 
@@ -306,6 +313,19 @@ export function MediaDetailPage(): ReactNode {
                   unavailable={media.availability !== 'available'}
                 />
               ) : null}
+              {/* Phase 2B:通用媒体收藏(全类型) */}
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={mediaFavorited ? '取消收藏' : '收藏'}
+                isDisabled={!hasActiveProfile || mediaFavoriteToggle.isPending}
+                onPress={() => {
+                  if (!hasActiveProfile) return;
+                  mediaFavoriteToggle.mutate({ mediaId: media.id, favorited: !mediaFavorited });
+                }}
+              >
+                {mediaFavorited ? '★ 已收藏' : '☆ 收藏'}
+              </Button>
               {media.type !== 'channel' && history?.canResume === true && media.availability === 'available' ? (
                 <PlayButton
                   mediaId={media.id}

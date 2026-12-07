@@ -8,6 +8,7 @@ import {
   personalDataStore,
   type FavoriteRow,
   type KeysetAnchor,
+  type MediaFavoriteRow,
   type MediaItemRow,
 } from '@contexts/personal-data/application/personal-data-store.port';
 
@@ -167,4 +168,118 @@ export function removeFavoriteChannel(input: {
   readonly mediaId: string;
 }): void {
   personalDataStore().deleteFavoriteRow(input.householdId, input.profileId, input.mediaId);
+}
+
+/* ── 通用媒体收藏(Phase 2A:0015) ── */
+
+/** 通用收藏列表页(契约 GET /me/favorites/media) */
+export interface FavoriteMediaItem {
+  readonly mediaId: string;
+  readonly type: string;
+  readonly title: string;
+  readonly posterRef: string | null;
+  readonly createdAt: string;
+  readonly available: boolean;
+}
+
+export interface FavoriteMediaPage {
+  readonly items: readonly FavoriteMediaItem[];
+  readonly nextCursor: string | null;
+}
+
+function keyOfMediaFavorite(row: MediaFavoriteRow): KeysetKey {
+  return { sortAt: row.createdAt, mediaId: row.mediaId };
+}
+
+function mediaNextCursorFor(
+  rows: readonly MediaFavoriteRow[],
+  limit: number,
+  identity: { readonly householdId: string; readonly profileId: string },
+): string | null {
+  if (rows.length < limit) {
+    return null;
+  }
+  const last = rows[rows.length - 1];
+  if (last === undefined) {
+    return null;
+  }
+  const key = keyOfMediaFavorite(last);
+  const payload: PersonalCursorPayload = {
+    type: 'favorites',
+    householdId: identity.householdId,
+    profileId: identity.profileId,
+    sortAt: key.sortAt,
+    mediaId: key.mediaId,
+  };
+  return encodePersonalCursor(payload);
+}
+
+/** GET /me/favorites/media:返回当前 Profile 收藏的媒体列表(按 created_at DESC 排序) */
+export function listFavoriteMedia(input: {
+  readonly householdId: string;
+  readonly profileId: string;
+  readonly cursor?: string;
+  readonly limit: number;
+}): FavoriteMediaPage {
+  const identity = { householdId: input.householdId, profileId: input.profileId };
+  const store = personalDataStore();
+  let anchor: KeysetAnchor | null = null;
+  if (input.cursor !== undefined) {
+    const payload = decodePersonalCursor(input.cursor, { type: 'favorites', ...identity });
+    anchor = { sortAt: payload.sortAt, mediaId: payload.mediaId };
+  }
+  const rows = store.listMediaFavoriteRowsAfter(identity.householdId, identity.profileId, anchor, input.limit);
+  if (rows.length === 0) {
+    return { items: [], nextCursor: null };
+  }
+
+  const mediaIds = rows.map((row) => row.mediaId);
+  const mediaRows = store.listMediaRowsByIds(identity.householdId, mediaIds);
+  const mediaById = new Map<string, MediaItemRow>(mediaRows.map((row) => [row.id, row] as const));
+  const availableIds = loadAvailableMediaIdSet(identity.householdId);
+
+  const items = rows.map((row) => {
+    const media = mediaById.get(row.mediaId);
+    return {
+      mediaId: row.mediaId,
+      type: media?.type ?? 'unknown',
+      title: media?.title ?? '',
+      posterRef: media?.posterRef ?? null,
+      createdAt: row.createdAt,
+      available: availableIds.has(row.mediaId),
+    } satisfies FavoriteMediaItem;
+  });
+  return { items, nextCursor: mediaNextCursorFor(rows, input.limit, identity) };
+}
+
+/**
+ * PUT /me/favorites/media/:mediaId:幂等收藏。
+ * - 不存在/跨家庭 → 404 MEDIA_NOT_FOUND;
+ * - INSERT OR IGNORE:重复 PUT 不更新 created_at。
+ */
+export function addFavoriteMedia(input: {
+  readonly householdId: string;
+  readonly profileId: string;
+  readonly mediaId: string;
+  readonly at?: string;
+}): void {
+  const store = personalDataStore();
+  const media = store.findMediaIdAndType(input.householdId, input.mediaId);
+  if (media === undefined) {
+    throw createDomainError('MEDIA_NOT_FOUND');
+  }
+  const createdAt = input.at ?? new Date().toISOString();
+  store.insertMediaFavoriteRow(input.householdId, input.profileId, input.mediaId, createdAt);
+}
+
+/**
+ * DELETE /me/favorites/media/:mediaId:幂等取消。
+ * 已不存在仍 204;不校验可用性/类型,仅按主键删除。
+ */
+export function removeFavoriteMedia(input: {
+  readonly householdId: string;
+  readonly profileId: string;
+  readonly mediaId: string;
+}): void {
+  personalDataStore().deleteMediaFavoriteRow(input.householdId, input.profileId, input.mediaId);
 }

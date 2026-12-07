@@ -19,9 +19,10 @@ import {
 } from '@contexts/online-vod/application/search.service';
 import type { VodPreviewValues } from '@contexts/online-vod/application/preview.service';
 import type { VodSearchPageSnapshot } from '@contexts/online-vod/application/publication-work-set.port';
-import { VOD_CACHE, VOD_POSTER_SERVICE, VOD_PREVIEW_SERVICE, VOD_SEARCH_SERVICE } from '@contexts/online-vod/online-vod.tokens';
+import { VOD_CACHE, VOD_POSTER_SERVICE, VOD_PREVIEW_SERVICE, VOD_SEARCH_SERVICE, VOD_TMDB_SERVICE } from '@contexts/online-vod/online-vod.tokens';
 import type { VodCache } from '@contexts/online-vod/infrastructure/vod-cache';
 import type { VodPosterContent } from '@contexts/online-vod/infrastructure/poster.service';
+import type { VodTmdbService } from '@contexts/online-vod/application/vod-tmdb.service';
 
 /**
  * 010 T031 — 公共搜索/预览契约路由(api.md §2;公共边界)。
@@ -72,6 +73,14 @@ const PUBLIC_EMPTY_BODY_SCHEMA = z.preprocess((value: unknown) => value ?? {}, s
 
 /** 预览路径参数外的 query 一律拒绝(未知字段 400) */
 const PUBLIC_EMPTY_QUERY_SCHEMA = strictObject({});
+
+/** 发现查询(Phase 2A):category/媒体类型/风格/页码;未知字段 400 */
+const discoverQuerySchema = strictObject({
+  category: z.enum(['trending', 'popular', 'top_rated', 'discover']).default('trending'),
+  mediaType: z.enum(['movie', 'tv']).default('tv'),
+  genre: z.coerce.number().int().min(1).optional(),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
 
 /**
  * 在线搜索控制桶(api.md §0「在线搜索另 20/min/IP」):与 public 总桶同 IP
@@ -176,6 +185,7 @@ export class PublicVodController {
       fetch(command: { readonly householdId: string; readonly posterRef: string }): Promise<VodPosterContent>;
     },
     @Inject(VOD_CACHE) private readonly cache: VodCache,
+    @Inject(VOD_TMDB_SERVICE) private readonly tmdb: VodTmdbService,
     @Inject(PublicContextService) private readonly publicContext: PublicContextService,
   ) {}
 
@@ -292,6 +302,38 @@ export class PublicVodController {
     res.setHeader('Content-Length', String(content.bytes.byteLength));
     res.status(200);
     res.end(content.bytes);
+  }
+
+  /**
+   * GET /public/vod/discover:TMDB 发现(Phase 2A;公共域,游客可用,不夹带 Profile 数据)。
+   * 未配置 TMDB Key 时优雅降级返回 tmdbUnavailable:true。
+   */
+  @Get('vod/discover')
+  async discover(
+    @Query(new StrictQueryPipe(discoverQuerySchema))
+    query: z.infer<typeof discoverQuerySchema>,
+    @Body(new StrictBodyPipe(PUBLIC_EMPTY_BODY_SCHEMA)) _body: Record<string, never>,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Record<string, unknown>> {
+    res.setHeader('Content-Type', RESPONSE_CONTENT_TYPE);
+    // 发现不需要家庭上下文(公共域),但仍需至少已初始化部署
+    const scope = this.publicContext.requireScope();
+    if (!scope.initialized) {
+      return {
+        tmdbUnavailable: true,
+        items: [],
+        genres: [],
+        page: query.page,
+        totalPages: 0,
+      };
+    }
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    return this.tmdb.discover({
+      category: query.category,
+      mediaType: query.mediaType,
+      genre: query.genre,
+      page: query.page,
+    }) as unknown as Record<string, unknown>;
   }
 }
 /* (010 T090 knip 清理:文件尾 VodSearchServiceDeps 类型再导出已删除——零消费;

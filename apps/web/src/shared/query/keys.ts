@@ -140,6 +140,13 @@ export const queryKeys = {
     /** 010 稳定父详情分集(修订绑定 cursor;缺 cursor=第一页) */
     vodEpisodes: (parentMediaId: string, query: VodEpisodesQuery) =>
       ['public', 'media', 'episodes', parentMediaId, query] as const,
+    /** Phase 2A:TMDB 发现流 */
+    discover: (params: { category: string; mediaType: string; genre?: number; page?: number }) =>
+      ['public', 'vod', 'discover', params] as const,
+    /** Phase 2A:全局搜索-目录 */
+    catalogSearch: (q: string) => ['public', 'catalog', 'search', q] as const,
+    /** Phase 2A:全局搜索-直播 */
+    liveSearch: (q: string) => ['public', 'live', 'search', q] as const,
   },
   // ── profile 域:个人数据,键必须携带 profileId(privateFetch) ──
   profile: (profileId: string) => ({
@@ -165,6 +172,9 @@ export const queryKeys = {
     /** Phase 1A 目录可播性批量查询 */
     playability: (mediaIds: readonly string[]) =>
       ['profile', profileId, 'playability', mediaIds] as const,
+    /** Phase 2A:通用媒体收藏(按 Profile 隔离) */
+    mediaFavorites: (cursor: string | null) =>
+      ['profile', profileId, 'media-favorites', cursor] as const,
   }),
   // ── settings 域:管理数据,每次进入请求最新(privateFetch) ──
   settings: {

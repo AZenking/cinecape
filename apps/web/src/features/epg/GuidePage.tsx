@@ -216,8 +216,11 @@ export function GuidePage(): ReactNode {
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [sortByName, setSortByName] = useState(false);
   const [channelToLocate, setChannelToLocate] = useState<string | null>(null);
+  /** Phase 2B:本地关键词过滤(频道名) */
+  const [localFilter, setLocalFilter] = useState('');
   const filterFavorites = favoriteOnly && activeProfileId !== null;
-  const customChannels = channelGroup !== null || filterFavorites || sortByName;
+  const localTerm = localFilter.trim().toLocaleLowerCase();
+  const customChannels = channelGroup !== null || filterFavorites || sortByName || localTerm !== '';
   const directory = useAppQuery({
     domain: 'public',
     queryKey: queryKeys.public.guideChannels(),
@@ -243,12 +246,16 @@ export function GuidePage(): ReactNode {
   const directoryChannels = directory.data?.channels;
   const selectedChannels = useMemo(() => {
     if (directoryChannels === undefined || (filterFavorites && guideFavorites.data === undefined)) return undefined;
-    const rows = directoryChannels.filter((channel) =>
+    let rows = directoryChannels.filter((channel) =>
       (channelGroup === null || (channel.group ?? '其他') === channelGroup) &&
       (!filterFavorites || guideFavorites.data?.has(channel.id)));
+    // Phase 2B:本地关键词过滤——匹配频道名
+    if (localTerm !== '') {
+      rows = rows.filter((channel) => channel.title.toLocaleLowerCase().includes(localTerm));
+    }
     if (sortByName) rows.sort((left, right) => channelNameOrder.compare(left.title, right.title));
     return rows;
-  }, [directoryChannels, channelGroup, filterFavorites, guideFavorites.data, sortByName]);
+  }, [directoryChannels, channelGroup, filterFavorites, guideFavorites.data, sortByName, localTerm]);
   const groups = useMemo(() => {
     const counts = new Map<string, number>();
     for (const channel of directoryChannels ?? []) {
@@ -275,6 +282,12 @@ export function GuidePage(): ReactNode {
     channelIds,
   });
   const data = resource.data;
+  // 切换查询键时会保留旧窗口，只渲染当前关键词匹配的行。
+  const visibleWindow = useMemo(() => {
+    if (data === null || localTerm === '' || channelIds === undefined) return data;
+    const visibleIds = new Set(channelIds.split(','));
+    return { ...data, channels: data.channels.filter((channel) => visibleIds.has(channel.media.id)) };
+  }, [data, localTerm, channelIds]);
   const totalChannels = (customChannels ? selectedChannels?.length : data?.totalChannels) ?? 0;
 
   useEffect(() => {
@@ -731,6 +744,21 @@ export function GuidePage(): ReactNode {
           )}
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
+          {/* Phase 2B:本地关键词过滤(频道名即时过滤;清空恢复全量) */}
+          <SearchField
+            className="w-40 lg:w-48"
+            value={localFilter}
+            onChange={(value) => {
+              setLocalFilter(value);
+              resetChannelPage();
+            }}
+            aria-label="过滤频道"
+          >
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input placeholder="过滤频道…" />
+            </SearchField.Group>
+          </SearchField>
           {url.view === 'wall' ? (
             <Button size="sm" variant="ghost" isIconOnly aria-label="前两小时" isDisabled={data === null} onPress={() => moveTimeline(-1)}>
               <ChevronLeft aria-hidden="true" className="size-4" />
@@ -771,7 +799,7 @@ export function GuidePage(): ReactNode {
             </div>
           ) : customChannels && selectedChannels?.length === 0 ? (
             <p role="status" className="p-6 text-center text-sm text-muted">没有符合条件的频道</p>
-          ) : data !== null ? (
+          ) : visibleWindow !== null ? (
             <GuideScrollContainer
               ariaLabel="节目墙"
               describedById="guide-window-title"
@@ -782,7 +810,7 @@ export function GuidePage(): ReactNode {
             >
               {url.view === 'wall' ? (
                 <GuideWall
-                  data={data}
+                  data={visibleWindow}
                   focusSignal={navSeq}
                   selectedKey={detail?.programme?.key ?? null}
                   onSelectProgramme={onOpenProgramme}
@@ -796,7 +824,7 @@ export function GuidePage(): ReactNode {
                 />
               ) : (
                 <GuideChannelList
-                  data={data}
+                  data={visibleWindow}
                   selectedKey={detail?.programme?.key ?? null}
                   onSelectProgramme={onOpenProgramme}
                   onPlayChannel={onPlayChannel}

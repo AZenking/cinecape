@@ -11,9 +11,9 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Search } from 'lucide-react';
 import { BrandLogo } from './brand-logo';
 import { PublicNav } from './global-nav';
+import { GlobalSearchBar } from './global-search-bar';
 
 /**
  * 顶栏**可见下沿**(悬浮导航条底边)距视口顶部 = header py-2(8px) + 导航条 h-16(64px)。
@@ -56,21 +56,6 @@ export function HeaderBrand(): ReactNode {
   );
 }
 
-/** 顶栏搜索入口:直达频道库的搜索框(/live/channels 的 ?q= 搜索)。 */
-function HeaderSearch(): ReactNode {
-  return (
-    <Link
-      to="/live/channels"
-      aria-label="搜索频道"
-      title="搜索频道"
-      /* <360px 让位给菜单与登录,搜索仍可从频道库页面进入 */
-      className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[359px]:hidden"
-    >
-      <Search aria-hidden="true" className="size-4" />
-    </Link>
-  );
-}
-
 export function AppHeader({ leading, nav, trailing }: AppHeaderProps = {}): ReactNode {
   return (
     /* 满宽 + 吸顶:整条只在视口坐标里定位,不受侧栏/内容区宽度影响 */
@@ -81,7 +66,7 @@ export function AppHeader({ leading, nav, trailing }: AppHeaderProps = {}): Reac
         {/* 中区不参与压缩:菜单宁可撑破(页面横向可滚动)也不截断/裁切 */}
         <div className="justify-self-center">{nav ?? <PublicNav />}</div>
         <div className="flex min-w-0 items-center justify-self-end gap-1">
-          <HeaderSearch />
+          <GlobalSearchBar />
           <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-white/10 sm:block" />
           {trailing}
         </div>

@@ -12,7 +12,7 @@ import type {
   ProgrammePosterRow,
   ProgrammeRekeyRow,
 } from '@contexts/epg/application/epg-store.port';
-import { TmdbError, type TmdbClient } from '@contexts/epg/infrastructure/tmdb.client';
+import { TmdbError, type TmdbClient, type TmdbDiscoverTitle, type TmdbDiscoverPage, type TmdbGenre } from '@contexts/epg/infrastructure/tmdb.client';
 import type { TmdbPosterCandidate } from '@contexts/epg/domain/programme-poster-match';
 
 const NOW = Date.UTC(2026, 10, 13, 4, 0, 0);
@@ -50,6 +50,12 @@ class FakeClient implements TmdbClient {
     this.calls += 1;
     return this.handler(input.query);
   }
+
+  async trending(): Promise<readonly TmdbDiscoverTitle[]> { return []; }
+  async popular(): Promise<TmdbDiscoverPage> { return { items: [], page: 1, totalPages: 0 }; }
+  async topRated(): Promise<TmdbDiscoverPage> { return { items: [], page: 1, totalPages: 0 }; }
+  async discover(): Promise<TmdbDiscoverPage> { return { items: [], page: 1, totalPages: 0 }; }
+  async genres(): Promise<readonly TmdbGenre[]> { return []; }
 }
 
 class FakeStore {

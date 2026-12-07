@@ -69,6 +69,18 @@ vi.mock('../src/shared/fetch', async (importOriginal) => {
   };
 });
 
+vi.mock('../src/app/action-coordinator', () => ({
+  useAuthAction: () => ({ startLogin: vi.fn() }),
+}));
+
+vi.mock('../src/shared/ui/toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/shared/ui/toast')>();
+  return {
+    ...actual,
+    useAppToast: () => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }),
+  };
+});
+
 /** operationKey 必须是 UUID(api.md §3 MaterializationRequest format:uuid) */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

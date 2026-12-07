@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Button, Chip, Input, Label, TextField } from '@heroui/react';
+import { Button, Chip, Input, Label, TextField, Skeleton } from '@heroui/react';
 import type { PublicMediaPageDto } from '@hmp/shared';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys, type CatalogFilters } from '../../shared/query/keys';
@@ -17,6 +17,8 @@ import {
 import { OnlineSearchSection } from './online-search-section';
 import { useSession } from '../../app/session-provider';
 import { useCatalogPlayabilityQuery } from '../../shared/query/phase1a-hooks';
+import { useDiscoverQuery } from '../../shared/query/phase2a-hooks';
+import type { DiscoverTitleDto } from '../../shared/query/phase2a-hooks';
 
 /**
  * 点播入口页(T028 基础目录;010 T033 扩展媒体库/在线搜索切换,US1;
@@ -74,18 +76,16 @@ function parseParams(searchParams: URLSearchParams): CatalogParams {
   };
 }
 
-/** 媒体库/在线搜索切换(ui.md §1:URL 保留 mode;缺省 = 媒体库) */
-function ModeSwitch({ online }: { online: boolean }): ReactNode {
+/** 媒体库/在线搜索/发现切换(Phase 2B:新增发现) */
+function ModeSwitch({ online, discover }: { online: boolean; discover: boolean }): ReactNode {
   const navigate = useNavigate();
   return (
     <div role="group" aria-label="浏览模式" className="flex flex-wrap items-center gap-1">
       <Button
         size="sm"
-        variant={online ? 'ghost' : 'primary'}
-        aria-pressed={!online}
-        onPress={() => {
-          void navigate('/vod');
-        }}
+        variant={!online && !discover ? 'primary' : 'ghost'}
+        aria-pressed={!online && !discover}
+        onPress={() => { void navigate('/vod'); }}
       >
         媒体库
       </Button>
@@ -93,11 +93,17 @@ function ModeSwitch({ online }: { online: boolean }): ReactNode {
         size="sm"
         variant={online ? 'primary' : 'ghost'}
         aria-pressed={online}
-        onPress={() => {
-          void navigate('/vod?mode=online');
-        }}
+        onPress={() => { void navigate('/vod?mode=online'); }}
       >
         在线搜索
+      </Button>
+      <Button
+        size="sm"
+        variant={discover ? 'primary' : 'ghost'}
+        aria-pressed={discover}
+        onPress={() => { void navigate('/vod?mode=discover'); }}
+      >
+        发现
       </Button>
     </div>
   );
@@ -105,8 +111,16 @@ function ModeSwitch({ online }: { online: boolean }): ReactNode {
 
 export function VodCatalogPage(): ReactNode {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const isOnline = searchParams.get('mode') === 'online';
+  const isDiscover = searchParams.get('mode') === 'discover';
   const params = parseParams(searchParams);
+
+  // Phase 2B:发现流状态
+  const [discoverCategory, setDiscoverCategory] = useState<'trending' | 'popular' | 'top_rated' | 'discover'>('trending');
+  const [discoverMediaType, setDiscoverMediaType] = useState<'movie' | 'tv'>('tv');
+  const [discoverGenre, setDiscoverGenre] = useState<number | undefined>(undefined);
+  const [discoverPage, setDiscoverPage] = useState(1);
 
   // 搜索输入草稿:受控于本地,提交时才写入 URL(避免每键一次请求)
   const [draft, setDraft] = useState(params.q);
@@ -137,9 +151,18 @@ export function VodCatalogPage(): ReactNode {
         signal,
       }),
     // 在线模式整页交给 OnlineSearchSection,库内目录不取数(两模式互不夹带)
-    enabled: !isOnline,
+    enabled: !isOnline && !isDiscover,
   });
   const { data: pageData, isPending, isError, error, refetch } = catalogQuery;
+
+  // Phase 2B:发现流查询(仅 discover 模式启用)
+  const discoverQuery = useDiscoverQuery({
+    category: discoverCategory,
+    mediaType: discoverMediaType,
+    genre: discoverGenre,
+    page: discoverPage,
+  });
+  const discoverData = isDiscover ? discoverQuery.data : undefined;
 
   // Phase 1A 目录可播性:仅已选 Profile 时查询;游客/未选档零请求
   const session = useSession();
@@ -202,9 +225,161 @@ export function VodCatalogPage(): ReactNode {
       <section className="flex flex-col gap-5">
         <header className="flex flex-col gap-3">
           <h1 className="text-xl font-semibold text-foreground">在线搜索</h1>
-          <ModeSwitch online />
+          <ModeSwitch online discover={false} />
         </header>
         <OnlineSearchSection />
+      </section>
+    );
+  }
+
+  // Phase 2B:?mode=discover 渲染 TMDB 发现流
+  if (isDiscover) {
+    const categoryLabels: Record<string, string> = { trending: '热门趋势', popular: '热门', top_rated: '高分' };
+    const genreChips = discoverData?.genres ?? [];
+    const items = discoverData?.items ?? [];
+    const tmdbUnavailable = discoverData?.tmdbUnavailable ?? false;
+    const isDiscovering = discoverQuery.isPending;
+
+    return (
+      <section className="flex flex-col gap-5">
+        <header className="flex flex-col gap-3">
+          <h1 className="text-xl font-semibold text-foreground">发现</h1>
+          <ModeSwitch online={false} discover />
+        </header>
+
+        {/* 分类/类型切换 */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="发现分类" className="flex flex-wrap items-center gap-1">
+            {(Object.keys(categoryLabels) as Array<'trending' | 'popular' | 'top_rated'>).map((cat) => (
+              <Button
+                key={cat}
+                size="sm"
+                variant={discoverCategory === cat ? 'primary' : 'ghost'}
+                aria-pressed={discoverCategory === cat}
+                onPress={() => { setDiscoverCategory(cat); setDiscoverPage(1); }}
+              >
+                {categoryLabels[cat]}
+              </Button>
+            ))}
+          </div>
+          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border/40" />
+          <div role="group" aria-label="媒体类型" className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant={discoverMediaType === 'tv' ? 'primary' : 'ghost'}
+              aria-pressed={discoverMediaType === 'tv'}
+              onPress={() => { setDiscoverMediaType('tv'); setDiscoverPage(1); setDiscoverGenre(undefined); }}
+            >
+              剧集
+            </Button>
+            <Button
+              size="sm"
+              variant={discoverMediaType === 'movie' ? 'primary' : 'ghost'}
+              aria-pressed={discoverMediaType === 'movie'}
+              onPress={() => { setDiscoverMediaType('movie'); setDiscoverPage(1); setDiscoverGenre(undefined); }}
+            >
+              电影
+            </Button>
+          </div>
+        </div>
+
+        {/* 风格筛选 */}
+        {genreChips.length > 0 ? (
+          <div role="group" aria-label="风格筛选" className="flex flex-wrap items-center gap-1">
+            {genreChips.map((genre) => (
+              <Button
+                key={genre.id}
+                size="sm"
+                variant={discoverGenre === genre.id ? 'primary' : 'ghost'}
+                onPress={() => {
+                  setDiscoverGenre(discoverGenre === genre.id ? undefined : genre.id);
+                  setDiscoverPage(1);
+                }}
+              >
+                {genre.name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+
+        {/* 优雅降级:无 TMDB Key */}
+        {tmdbUnavailable && !isDiscovering ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-border/50 bg-surface p-8 text-center">
+            <p className="text-lg font-semibold text-foreground">发现流暂不可用</p>
+            <p className="max-w-md text-sm text-muted">
+              配置 TMDB API Key 后即可启用发现流，浏览热门趋势、高分影片与分类推荐。
+            </p>
+          </div>
+        ) : null}
+
+        {/* 加载态 */}
+        {isDiscovering ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted">正在加载…</p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: 8 }, (_, i) => (
+                <Skeleton key={i} className="aspect-[2/3] w-full rounded-lg" />
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* 卡片流 */}
+        {!tmdbUnavailable && !isDiscovering && items.length > 0 ? (
+          <>
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map((item: DiscoverTitleDto) => (
+                <li key={`${item.mediaType}-${item.tmdbId}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigate(`/vod?mode=online&q=${encodeURIComponent(item.title)}`);
+                    }}
+                    className="group flex w-full flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  >
+                    <div className="flex aspect-[2/3] w-full items-center justify-center rounded bg-surface-secondary text-xs text-muted">
+                      {item.posterRef !== null ? '海报' : '无海报'}
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="truncate text-sm font-medium text-foreground group-hover:underline">
+                        {item.title}
+                      </span>
+                      <span className="text-2xs text-muted">
+                        {item.year ?? ''}
+                        {item.rating !== null ? ` · ★ ${item.rating.toFixed(1)}` : ''}
+                      </span>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {/* 分页 */}
+            <nav aria-label="分页" className="flex items-center justify-center gap-3">
+              <Button
+                size="sm"
+                variant="outline"
+                isDisabled={discoverPage <= 1 || discoverQuery.isPending}
+                onPress={() => setDiscoverPage((p) => Math.max(1, p - 1))}
+              >
+                上一页
+              </Button>
+              <span aria-live="polite" className="text-sm text-muted">
+                第 {discoverPage} / {Math.max(1, discoverData?.totalPages ?? 1)} 页
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                isDisabled={discoverPage >= (discoverData?.totalPages ?? 1) || discoverQuery.isPending}
+                onPress={() => setDiscoverPage((p) => p + 1)}
+              >
+                下一页
+              </Button>
+            </nav>
+          </>
+        ) : !tmdbUnavailable && !isDiscovering && items.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted">暂无发现内容</p>
+        ) : null}
       </section>
     );
   }
@@ -253,7 +428,7 @@ export function VodCatalogPage(): ReactNode {
               );
             })}
           </div>
-          <ModeSwitch online={false} />
+          <ModeSwitch online={false} discover={false} />
         </div>
       </header>
 

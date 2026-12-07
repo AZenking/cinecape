@@ -35,11 +35,45 @@ export interface TmdbSearchInput {
   readonly region: string;
 }
 
+export interface TmdbDiscoverTitle {
+  readonly id: number;
+  readonly mediaType: 'movie' | 'tv';
+  readonly title: string;
+  readonly originalTitle: string | null;
+  readonly overview: string;
+  readonly posterPath: string | null;
+  readonly backdropPath: string | null;
+  readonly releaseDate: string | null;
+  readonly voteAverage: number | null;
+  readonly genreIds: readonly number[];
+}
+
+export interface TmdbDiscoverPage {
+  readonly items: readonly TmdbDiscoverTitle[];
+  readonly page: number;
+  readonly totalPages: number;
+}
+
+export interface TmdbGenre {
+  readonly id: number;
+  readonly name: string;
+}
+
 export interface TmdbClient {
   /** 至少配置了 v3 Key/v4 Token 且允许网络时返回 true。 */
   isEnabled(): boolean;
   /** 检索并按最小结构过滤/映射；调用方负责匹配与缓存。 */
   searchMulti(input: TmdbSearchInput): Promise<readonly TmdbPosterCandidate[]>;
+  /** 趋势(Phase 2A) */
+  trending(mediaType: 'movie' | 'tv', window: 'day' | 'week'): Promise<readonly TmdbDiscoverTitle[]>;
+  /** 热门 */
+  popular(mediaType: 'movie' | 'tv', page: number): Promise<TmdbDiscoverPage>;
+  /** 高分 */
+  topRated(mediaType: 'movie' | 'tv', page: number): Promise<TmdbDiscoverPage>;
+  /** 按类型/风格发现 */
+  discover(mediaType: 'movie' | 'tv', params: { genre?: number; page?: number }): Promise<TmdbDiscoverPage>;
+  /** 风格列表 */
+  genres(mediaType: 'movie' | 'tv'): Promise<readonly TmdbGenre[]>;
 }
 
 export interface TmdbClientDeps {
@@ -111,6 +145,39 @@ function toCandidate(raw: unknown): TmdbPosterCandidate | null {
     popularity: numberOrNull(row['popularity']),
     adult: row['adult'] === true,
   };
+}
+
+function toDiscoverTitle(raw: unknown, mediaType: 'movie' | 'tv'): TmdbDiscoverTitle | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const row = raw as Record<string, unknown>;
+  const id = numberOrNull(row['id']);
+  if (id === null) return null;
+  const isMovie = mediaType === 'movie';
+  const title = isMovie ? stringOrNull(row['title']) : stringOrNull(row['name']);
+  if (title === null) return null;
+  return {
+    id,
+    mediaType,
+    title,
+    originalTitle: isMovie ? stringOrNull(row['original_title']) : stringOrNull(row['original_name']),
+    overview: stringOrNull(row['overview']) ?? '',
+    posterPath: stringOrNull(row['poster_path']),
+    backdropPath: stringOrNull(row['backdrop_path']),
+    releaseDate: isMovie ? stringOrNull(row['release_date']) : stringOrNull(row['first_air_date']),
+    voteAverage: numberOrNull(row['vote_average']),
+    genreIds: Array.isArray(row['genre_ids']) ? row['genre_ids'].filter((g: unknown): g is number => typeof g === 'number') : [],
+  };
+}
+
+function toGenre(raw: unknown): TmdbGenre | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const row = raw as Record<string, unknown>;
+  const id = numberOrNull(row['id']);
+  const name = stringOrNull(row['name']);
+  if (id === null || name === null) return null;
+  return { id, name };
 }
 
 /**
@@ -274,7 +341,169 @@ export function createTmdbClient(deps: TmdbClientDeps = {}): TmdbClient {
     throw lastError instanceof Error ? lastError : new TmdbError('network', 'TMDB 请求失败');
   }
 
-  return { isEnabled, searchMulti };
+  async function requestDiscoverPage(endpoint: string, mediaType: 'movie' | 'tv', queryParams: Record<string, string>): Promise<TmdbDiscoverPage> {
+    const config = getConfig();
+    if (!isEnabled()) {
+      throw new TmdbError('disabled', 'TMDB 客户端未启用');
+    }
+    if (circuitOpenUntil > now()) {
+      throw new TmdbError('circuit_open', 'TMDB 熔断中', circuitOpenUntil - now());
+    }
+    const base = config.TMDB_API_BASE_URL.replace(/\/+$/, '');
+    const url = new URL(`${base}/${endpoint}/${mediaType}`);
+    url.searchParams.set('language', config.TMDB_LANGUAGE);
+    url.searchParams.set('region', config.TMDB_REGION);
+    for (const [k, v] of Object.entries(queryParams)) {
+      if (v !== '') url.searchParams.set(k, v);
+    }
+    if (config.TMDB_API_KEY !== '' && config.TMDB_READ_ACCESS_TOKEN === '') {
+      url.searchParams.set('api_key', config.TMDB_API_KEY);
+    }
+
+    const headers = headersFor(config);
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+      try {
+        const fetcher = effectiveFetch();
+        if (fetcher === null) {
+          throw new TmdbError('disabled', 'TMDB 客户端未启用');
+        }
+        const response = await fetcher(url.toString(), {
+          method: 'GET',
+          headers,
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          redirect: 'error',
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          openCircuit(AUTH_CIRCUIT_MS);
+          throw new TmdbError('auth', 'TMDB 认证失败');
+        }
+        if (response.status === 429) {
+          noteFailure();
+          throw new TmdbError('rate_limit', 'TMDB 限频', parseRetryAfter(response.headers.get('retry-after'), now()));
+        }
+        if (response.status < 200 || response.status >= 300) {
+          noteFailure();
+          throw new TmdbError('http', `TMDB 上游状态异常(${response.status})`);
+        }
+
+        let payload: unknown;
+        try { payload = await response.json(); } catch { throw new TmdbError('json', 'TMDB 响应不是合法 JSON'); }
+        if (typeof payload !== 'object' || payload === null) throw new TmdbError('json', 'TMDB 响应结构非法');
+        const p = payload as { results?: unknown; page?: unknown; total_pages?: unknown };
+        if (!Array.isArray(p.results)) throw new TmdbError('json', 'TMDB 响应缺少 results');
+        const items: TmdbDiscoverTitle[] = [];
+        for (const item of p.results) {
+          const title = toDiscoverTitle(item, mediaType);
+          if (title !== null) items.push(title);
+        }
+        noteSuccess();
+        return {
+          items,
+          page: typeof p.page === 'number' ? p.page : 1,
+          totalPages: typeof p.total_pages === 'number' ? p.total_pages : 0,
+        };
+      } catch (error) {
+        lastError = error;
+        if (!(error instanceof TmdbError)) throw error;
+        const retryable = error.kind === 'rate_limit' || error.kind === 'timeout' || error.kind === 'network' || error.kind === 'http';
+        if (!retryable || attempt === MAX_RETRIES) throw error;
+        const backoff = error.retryAfterMs ?? Math.min(1000 * 2 ** attempt, 4000);
+        await sleep(backoff);
+      }
+    }
+    throw lastError instanceof Error ? lastError : new TmdbError('network', 'TMDB 请求失败');
+  }
+
+  async function trending(mediaType: 'movie' | 'tv', window: 'day' | 'week'): Promise<readonly TmdbDiscoverTitle[]> {
+    const config = getConfig();
+    if (!isEnabled()) throw new TmdbError('disabled', 'TMDB 客户端未启用');
+    if (circuitOpenUntil > now()) throw new TmdbError('circuit_open', 'TMDB 熔断中', circuitOpenUntil - now());
+
+    const base = config.TMDB_API_BASE_URL.replace(/\/+$/, '');
+    const url = new URL(`${base}/trending/${mediaType}/${window}`);
+    url.searchParams.set('language', config.TMDB_LANGUAGE);
+    if (config.TMDB_API_KEY !== '' && config.TMDB_READ_ACCESS_TOKEN === '') {
+      url.searchParams.set('api_key', config.TMDB_API_KEY);
+    }
+
+    const fetcher = effectiveFetch();
+    if (fetcher === null) throw new TmdbError('disabled', 'TMDB 客户端未启用');
+    const response = await fetcher(url.toString(), {
+      method: 'GET',
+      headers: headersFor(config),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      redirect: 'error',
+    });
+    if (response.status !== 200) throw new TmdbError('http', `TMDB 上游状态异常(${response.status})`);
+    let payload: unknown;
+    try { payload = await response.json(); } catch { throw new TmdbError('json', 'TMDB 响应不是合法 JSON'); }
+    if (typeof payload !== 'object' || payload === null) throw new TmdbError('json', 'TMDB 响应结构非法');
+    const p = payload as { results?: unknown };
+    if (!Array.isArray(p.results)) throw new TmdbError('json', 'TMDB 响应缺少 results');
+    const items: TmdbDiscoverTitle[] = [];
+    for (const item of p.results) {
+      const title = toDiscoverTitle(item, mediaType);
+      if (title !== null) items.push(title);
+    }
+    return items;
+  }
+
+  async function popular(mediaType: 'movie' | 'tv', page: number): Promise<TmdbDiscoverPage> {
+    return requestDiscoverPage('popular', mediaType, { page: String(page) });
+  }
+
+  async function topRated(mediaType: 'movie' | 'tv', page: number): Promise<TmdbDiscoverPage> {
+    return requestDiscoverPage('top_rated', mediaType, { page: String(page) });
+  }
+
+  async function discover(mediaType: 'movie' | 'tv', params: { genre?: number; page?: number }): Promise<TmdbDiscoverPage> {
+    const q: Record<string, string> = {
+      sort_by: 'popularity.desc',
+      page: String(params.page ?? 1),
+    };
+    if (params.genre !== undefined) {
+      q.with_genres = String(params.genre);
+    }
+    return requestDiscoverPage('discover', mediaType, q);
+  }
+
+  async function genres(mediaType: 'movie' | 'tv'): Promise<readonly TmdbGenre[]> {
+    const config = getConfig();
+    if (!isEnabled()) throw new TmdbError('disabled', 'TMDB 客户端未启用');
+    const base = config.TMDB_API_BASE_URL.replace(/\/+$/, '');
+    const url = new URL(`${base}/genre/${mediaType}/list`);
+    url.searchParams.set('language', config.TMDB_LANGUAGE);
+    if (config.TMDB_API_KEY !== '' && config.TMDB_READ_ACCESS_TOKEN === '') {
+      url.searchParams.set('api_key', config.TMDB_API_KEY);
+    }
+
+    const fetcher = effectiveFetch();
+    if (fetcher === null) throw new TmdbError('disabled', 'TMDB 客户端未启用');
+    const response = await fetcher(url.toString(), {
+      method: 'GET',
+      headers: headersFor(config),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      redirect: 'error',
+    });
+    if (response.status !== 200) {
+      throw new TmdbError('http', `TMDB 上游状态异常(${response.status})`);
+    }
+    let payload: unknown;
+    try { payload = await response.json(); } catch { throw new TmdbError('json', 'TMDB 响应不是合法 JSON'); }
+    if (typeof payload !== 'object' || payload === null) throw new TmdbError('json', 'TMDB 响应结构非法');
+    const p = payload as { genres?: unknown };
+    if (!Array.isArray(p.genres)) throw new TmdbError('json', 'TMDB 响应缺少 genres');
+    const result: TmdbGenre[] = [];
+    for (const item of p.genres) {
+      const g = toGenre(item);
+      if (g !== null) result.push(g);
+    }
+    return result;
+  }
+
+  return { isEnabled, searchMulti, trending, popular, topRated, discover, genres };
 }
 
 /**

@@ -25,6 +25,7 @@ import {
   playbackProgressState,
   playbackSession,
   profileChannelFavorite,
+  profileMediaFavorite,
   profileProgressClock,
   profileViewingHistory,
   vodEpisode,
@@ -36,6 +37,7 @@ import type {
   HistoryUpsertInput,
   KeysetAnchor,
   LedgerSampleApplySet,
+  MediaFavoriteRow,
   MediaItemRow,
   PersonalDataStore,
   PersonalDataTxStore,
@@ -375,6 +377,50 @@ class DrizzlePersonalDataStore extends DrizzlePersonalDataTxStore implements Per
           eq(profileChannelFavorite.householdId, householdId),
           eq(profileChannelFavorite.profileId, profileId),
           eq(profileChannelFavorite.mediaId, mediaId),
+        ),
+      )
+      .run();
+  }
+
+  // ── 通用媒体收藏(Phase 2A:0015) ──
+
+  listMediaFavoriteRowsAfter(householdId: string, profileId: string, anchor: KeysetAnchor | null, limit: number): MediaFavoriteRow[] {
+    const predicate = anchor === null
+      ? and(
+          eq(profileMediaFavorite.householdId, householdId),
+          eq(profileMediaFavorite.profileId, profileId),
+        )
+      : and(
+          eq(profileMediaFavorite.householdId, householdId),
+          eq(profileMediaFavorite.profileId, profileId),
+          sql`(${profileMediaFavorite.createdAt} < ${anchor.sortAt} OR (${profileMediaFavorite.createdAt} = ${anchor.sortAt} AND ${profileMediaFavorite.mediaId} < ${anchor.mediaId}))`,
+        );
+    return this.db()
+      .select()
+      .from(profileMediaFavorite)
+      .where(predicate)
+      .orderBy(desc(profileMediaFavorite.createdAt), desc(profileMediaFavorite.mediaId))
+      .limit(limit)
+      .all();
+  }
+
+  insertMediaFavoriteRow(householdId: string, profileId: string, mediaId: string, createdAt: string): void {
+    this.db().transaction((tx) => {
+      tx.insert(profileMediaFavorite)
+        .values({ householdId, profileId, mediaId, createdAt })
+        .onConflictDoNothing()
+        .run();
+    });
+  }
+
+  deleteMediaFavoriteRow(householdId: string, profileId: string, mediaId: string): void {
+    this.db()
+      .delete(profileMediaFavorite)
+      .where(
+        and(
+          eq(profileMediaFavorite.householdId, householdId),
+          eq(profileMediaFavorite.profileId, profileId),
+          eq(profileMediaFavorite.mediaId, mediaId),
         ),
       )
       .run();

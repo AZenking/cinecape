@@ -26,7 +26,7 @@ import {
   type EffectiveMediaPolicyInput,
   type ParentChildMediaFacts,
 } from '@contexts/policy';
-import { ONLINE_VOD_PUBLICATION_PARTICIPANT, ONLINE_VOD_STORE, VOD_CACHE, VOD_MATERIALIZATION, VOD_POSTER_SERVICE, VOD_PREVIEW_SERVICE, VOD_SEARCH_SERVICE, type VodMaterializationAssembly } from '@contexts/online-vod/online-vod.tokens';
+import { ONLINE_VOD_PUBLICATION_PARTICIPANT, ONLINE_VOD_STORE, VOD_CACHE, VOD_MATERIALIZATION, VOD_POSTER_SERVICE, VOD_PREVIEW_SERVICE, VOD_SEARCH_SERVICE, VOD_TMDB_SERVICE, type VodMaterializationAssembly } from '@contexts/online-vod/online-vod.tokens';
 import { createOnlineVodTxParticipants } from '@contexts/online-vod/infrastructure/transaction-participants';
 import { drizzleOnlineVodStore } from '@contexts/online-vod/infrastructure/online-vod-store.drizzle';
 import { type OnlineVodStore } from '@contexts/online-vod/application/online-vod-store.port';
@@ -44,6 +44,8 @@ import {
   type VodSearchUpstreamFn,
 } from '@contexts/online-vod/application/search.service';
 import { createVodPosterService } from '@contexts/online-vod/infrastructure/poster.service';
+import { createVodTmdbService } from '@contexts/online-vod/application/vod-tmdb.service';
+import { createTmdbClient } from '@contexts/epg/infrastructure/tmdb.client';
 import { createVodPreviewService, type VodDetailUpstreamFn } from '@contexts/online-vod/application/preview.service';
 import type { MaterializationServiceDeps } from '@contexts/online-vod/application/materialization.service';
 import type {
@@ -767,6 +769,11 @@ export class VodRetentionBootstrapper implements OnModuleInit {
       inject: [VOD_CACHE, SAFE_UPSTREAM_PORT],
       useFactory: (cache: VodCache, safeUpstream: SafeUpstreamPort) =>
         createVodPosterService({ cache, safeUpstream, allowedTargets: getConfig().LAN_ALLOWED_TARGETS }),
+    },
+    {
+      // Phase 2A:TMDB 发现服务(进程内 TmdbClient + TTL 缓存)
+      provide: VOD_TMDB_SERVICE,
+      useFactory: () => createVodTmdbService(createTmdbClient()),
     },
     {
       // 010 T029/T031:物化装配束(uow + 有效媒体策略端口 + 净配额 + 非事务预查 +

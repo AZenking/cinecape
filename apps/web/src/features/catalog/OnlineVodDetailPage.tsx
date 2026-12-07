@@ -10,6 +10,9 @@ import { formatApiError } from '../../shared/query/error';
 import { isFetchApiError, privateFetch, publicFetch } from '../../shared/fetch';
 import { LoadingSpinner, RetryableAlert } from '../../shared/ui';
 import { useSession } from '../../app/session-provider';
+import { useAuthAction } from '../../app/action-coordinator';
+import { useAppToast } from '../../shared/ui/toast';
+import { useVodFavoriteMutation } from '../../shared/query/phase2a-hooks';
 import { aggregateLines } from './aggregate-lines';
 
 type VodPreviewDto = Vod.components['schemas']['VodPreview'];
@@ -154,6 +157,11 @@ export function OnlineVodDetailPage(): ReactNode {
     onToast: () => undefined,
   });
 
+  // Phase 2B:VOD 收藏(静默物化 + 加入媒体收藏)
+  const toast = useAppToast();
+  const auth = useAuthAction();
+  const vodFavorite = useVodFavoriteMutation();
+
   // 幂等:同一选择在途期间忽略重复提交(D2:至多一次调用/重发同 key);
   // onSettled 复位,失败后的下一次明确点击换新 operationKey(E1 断言)
   const inFlightRef = useRef(false);
@@ -187,8 +195,8 @@ export function OnlineVodDetailPage(): ReactNode {
       },
       {
         onSuccess: (data) => {
-          // 物化成功才跳稳定详情;预览页不入库、不写历史(ui.md §1)
-          void navigate(`/media/${data.parentMediaId}`);
+          // Phase 2B:物化成功跳稳定详情;replace 替换历史避免返回过期预览页
+          void navigate(`/media/${data.parentMediaId}`, { replace: true });
         },
         onError: (mutationError) => {
           // 409 VOD_DETAIL_CHANGED / 410 VOD_PREVIEW_EXPIRED:清预览缓存重读;
@@ -252,6 +260,29 @@ export function OnlineVodDetailPage(): ReactNode {
         {preview.posterRef !== null ? <DetailPosterImage posterRef={preview.posterRef} /> : <DetailPosterPlaceholder />}
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="text-2xl font-semibold text-foreground">{preview.title}</h1>
+          {/* Phase 2B:收藏按钮(已选档调用 POST /vod/favorites;游客先引导登录) */}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="收藏此影片"
+            isDisabled={vodFavorite.isPending}
+            onPress={() => {
+              if (!hasActiveProfile) {
+                void auth.startLogin();
+                return;
+              }
+              vodFavorite.mutate(
+                { titleRef: preview.titleRef },
+                {
+                  onSuccess: () => {
+                    toast.success('已加入收藏');
+                  },
+                },
+              );
+            }}
+          >
+            {vodFavorite.isPending ? '…' : '☆ 收藏'}
+          </Button>
           <p className="text-sm text-muted">
             {preview.year ?? '年份未知'} · {preview.sourceLabel}
           </p>
