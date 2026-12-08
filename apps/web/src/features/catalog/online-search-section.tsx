@@ -223,7 +223,7 @@ export function OnlineSearchSection(): ReactNode {
         <p className="py-8 text-sm text-muted">输入关键字搜索已配置的在线资源。</p>
       ) : null}
 
-      {isPending ? (
+      {input !== null && isPending ? (
         <>
           <LoadingSpinner label="搜索中…" />
           <MediaGridSkeleton />

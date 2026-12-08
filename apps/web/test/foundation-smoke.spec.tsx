@@ -59,7 +59,7 @@ afterEach(() => {
 describe('T013 foundation 冒烟 · 游客公共壳(T010 骨架)', () => {
   // T042 接线后:布局右侧为 IdentityMenu,restoring 期间显示轻量恢复态,
   // 会话恢复(此处打桩 401=无会话)解析后游客呈现「登录」入口(ui.md §2)。
-  // v1 只做直播:/vod 不渲染点播页,而是重定向到 /live(feature-flags.ts)。
+  // 点播入口开放(feature-flags.ts):/vod 渲染点播页且地址保持,不重定向到 /live。
   it.each([
     { path: '/', heading: '首页' },
     { path: '/live', heading: '直播' },
@@ -85,14 +85,16 @@ describe('T013 foundation 冒烟 · 游客公共壳(T010 骨架)', () => {
     expect(screen.queryByText('404')).not.toBeInTheDocument();
   });
 
-  // v1 门禁显式断言:/vod 与 /media/:id 重定向到直播页(点播页面实现保留,仅入口关闭)
-  it('游客打开 /vod:重定向到 /live,不渲染点播页', async () => {
+  it('游客打开 /vod:渲染点播页且地址保持,不重定向到 /live', async () => {
     stubFetch(async () => problemResponse({ type: 'about:blank', title: 'SESSION_INVALID' }, 401));
     renderAppAt('/vod');
 
-    expect(await screen.findByRole('heading', { name: '直播' })).toBeVisible();
-    expect(window.location.pathname).toBe('/live');
-    expect(screen.queryByRole('heading', { name: '点播' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: '点播' })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: '公共导航' })).toContainElement(
+      screen.getByRole('link', { name: '点播' }),
+    );
+    expect(window.location.pathname).toBe('/vod');
+    expect(screen.queryByRole('heading', { name: '直播' })).toBeNull();
   });
 });
 

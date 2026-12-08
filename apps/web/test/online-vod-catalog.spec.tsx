@@ -303,6 +303,20 @@ beforeEach(() => {
 // ────────────────────────── A. 搜索:成功 / partial / 401 边界 / 410 过期 ──────────────────────────
 
 describe('在线搜索:提交/卡片渲染/partial/过期(ui.md §1 /vod?mode=online)', () => {
+  it('A0 /vod?mode=online 空态只显示提示文案,不渲染加载中转圈或骨架卡片', async () => {
+    installPublicRoutes({});
+    installPrivateRoutes({ authenticated: false });
+    const { client } = renderVodRoutes('/vod?mode=online');
+    await awaitSession(null);
+    await flushQueries(client);
+
+    const section = screen.getByRole('region', { name: '在线搜索' });
+    expect(within(section).getByText('输入关键字搜索已配置的在线资源。')).toBeVisible();
+    expect(within(section).queryByText('搜索中…')).not.toBeInTheDocument();
+    expect(section.querySelector('.grid[aria-hidden="true"]')).toBeNull();
+    expect(searchCalls()).toHaveLength(0);
+  });
+
   it('A1 提交 q:GET /public/vod/search 仅带 q;卡片渲染 title/year/sourceLabel,posterRef null 占位且无 img;URL 保留 mode/q/searchId 且不触发二次拉取', async () => {
     installPublicRoutes({
       '/public/vod/search': searchPage({

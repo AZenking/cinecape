@@ -58,7 +58,7 @@ function renderLayoutAt(path: string): void {
 }
 
 describe('PublicLayout 导航壳(T020)', () => {
-  it('品牌入口返回首页,导航项为真实路由链接(v1 只做直播:不含点播)', () => {
+  it('品牌入口返回首页,导航项为真实路由链接(点播入口开放:含点播)', () => {
     renderLayoutAt('/');
 
     const brand = screen.getByRole('link', { name: '映岬 Cinecape' });
@@ -73,8 +73,8 @@ describe('PublicLayout 导航壳(T020)', () => {
     for (const item of PUBLIC_NAV_ITEMS) {
       expect(within(nav).getByRole('link', { name: item.label })).toHaveAttribute('href', item.to);
     }
-    // v1 门禁:点播入口不可见
-    expect(within(nav).queryByRole('link', { name: '点播' })).toBeNull();
+    // 点播入口开放:导航含「点播」且指向 /vod
+    expect(within(nav).getByRole('link', { name: '点播' })).toHaveAttribute('href', '/vod');
   });
 
   it('游客右侧显示登录入口(IdentityMenu,经统一登录意图弹层)', async () => {

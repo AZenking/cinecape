@@ -1,3 +1,4 @@
+import { VOD_ENABLED } from '../../src/shared/feature-flags';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,8 +24,8 @@ import type { PolicyDto, ProfileSummary } from '../../src/features/settings/shar
  *   切换后新成员以 isPending 硬请求起始,绝不闪上一档案的缓存策略;
  * - 等级方卡累计高亮与单选语义;自定义值按数值插入;未评级(UR)独立开关;
  * - 频道白名单卡展示名称与移除、空名单按档案类型给子提示;目录选择器去重合并;
- * - VOD_ENABLED 关闭:隐藏海报分组与允许/禁止编辑器,但保存名单仍原样回传服务端
- *   现值(允许/禁止名单不丢失)。
+ * - VOD_ENABLED 关闭时:隐藏海报分组与允许/禁止编辑器,但保存名单仍原样回传服务端
+ *   现值(允许/禁止名单不丢失);开关开启时该用例跳过,开启态由 settings-policy-vod-enabled.spec.tsx 覆盖。
  */
 
 interface FetchCall {
@@ -617,7 +618,7 @@ describe('内容策略页:等级方卡 / 未评级 / 白名单 / 点播门控', 
     expect(screen.getByTestId('policy-channel-list')).toHaveTextContent('CCTV-1 综合');
   });
 
-  it('VOD_ENABLED 关闭:隐藏海报分组与允许/禁止编辑器,保存名单仍原样回传既有名单', async () => {
+  it.skipIf(VOD_ENABLED)('VOD_ENABLED 关闭:隐藏海报分组与允许/禁止编辑器,保存名单仍原样回传既有名单', async () => {
     policies.set(MAIN.id, {
       ...policyOf(MAIN.id),
       allowedMediaIds: ['series-1', 'legacy-vod'],
