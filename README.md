@@ -11,8 +11,8 @@
 - 021 来源归档与数据治理：IPTV/EPG 来源软删除（归档/恢复/永久清理）、过期节目/失效线路/原始快照/同步任务清理、M3U/XMLTV 原文预览与下载（[规格](docs/specs/021-source-governance/spec.md)、[ADR-0022](docs/adr/0022-source-governance.md)）
 - 实现状态：身份闭环可用（初始化向导 / 登录 / Profile 选择与切换含 PIN / 设备管理 / 会话生命周期）；内容策略可用（等级 / 未评级 / 名单 / 频道白名单 + 家长验证）；媒体目录与来源可用（IPTV/EPG、NAS 导入、手动 EPG 匹配）；播放解析与受控播放可用（统一授权网关 `POST /playback/resolve`、direct/remux/audio/video 四路径交付、转封装与按需转码、字幕/音轨、家长设备记录）
 - 证据档案：[`docs/specs/001-scaffold-identity-foundation/evidence.md`](docs/specs/001-scaffold-identity-foundation/evidence.md)（65 测试 + 真实进程/浏览器 + 迁移恢复 + ARM64/AMD64 容器）；[`docs/specs/002-profile-policy/evidence.md`](docs/specs/002-profile-policy/evidence.md)（109 用例 + 升级/回滚/恢复演练 + 容器内策略链路）；[`docs/specs/003-media-catalog/evidence.md`](docs/specs/003-media-catalog/evidence.md)（456 用例 + runtime 205 断言 + 真实浏览器 + 双架构容器 + 迁移演练）；[`docs/specs/004-playback-resolver/evidence.md`](docs/specs/004-playback-resolver/evidence.md)（961 用例 + runtime 445 断言 + 迁移/恢复演练 + FR/SC 终验核对；浏览器/硬件/镜像缺口如实保留）
-- 最高治理依据： [项目宪章](.specify/memory/constitution.md)（1.2.0，含 005/代际2 限定交付例外）
-- 当前领域规范：[`homeMediaDomainModel.md`](homeMediaDomainModel.md)
+- 最高治理依据： [项目宪章](docs/constitution.md)（1.2.0，含 005/代际2 限定交付例外）
+- 当前领域规范：[`docs/homeMediaDomainModel.md`](docs/homeMediaDomainModel.md)
 
 ## V1 目标
 
@@ -34,8 +34,8 @@ V1 采用一个 Household、一个主要 Account、多个 Profile 的模型。�
 | 文档 | 用途 | 状态 |
 | --- | --- | --- |
 | [`docs/project-brief.md`](docs/project-brief.md) | 产品目标、用户、MVP、范围和成功标准 | Accepted foundation |
-| [`homeMediaDomainModel.md`](homeMediaDomainModel.md) | 实体、边界、权限、流程、API 和验收基线 | Frozen V1.1 |
-| [项目宪章](.specify/memory/constitution.md) | 工程原则、技术约束与质量门禁 | Ratified 1.0.1 |
+| [`docs/homeMediaDomainModel.md`](docs/homeMediaDomainModel.md) | 实体、边界、权限、流程、API 和验收基线 | Frozen V1.1 |
+| [项目宪章](docs/constitution.md) | 工程原则、技术约束与质量门禁 | Ratified 1.0.1 |
 | [`docs/adr/0001-household-account-profile.md`](docs/adr/0001-household-account-profile.md) | 原身份模型，保留决策历史 | Superseded by ADR-0003 |
 | [`docs/adr/0003-constitution-alignment.md`](docs/adr/0003-constitution-alignment.md) | 按宪章统一身份归属、规格目录与 ADR 门禁 | Accepted |
 | [`docs/adr/0004-technology-stack.md`](docs/adr/0004-technology-stack.md) | 技术栈选型（TS 单体 + SQLite + HeroUI v3） | Accepted |
@@ -50,24 +50,6 @@ V1 采用一个 Household、一个主要 Account、多个 Profile 的模型。�
 | [`docs/roadmap.md`](docs/roadmap.md) | 阶段顺序、依赖和完成条件 | Living |
 
 发生冲突时以宪章为准；Accepted ADR 记录宪章下的具体决策，领域模型描述当前有效模型，功能规格与技术计划落实这些约束。Frozen/Accepted 状态不赋予文档覆盖宪章的权限。被替代 ADR 仅用于历史追溯；冲突必须在实现前同步修正。
-
-## Spec Kit 入口
-
-工作流以本地 Spec Kit skills 与项目宪章为准，不另维护自定义规格模板或流程规范：
-
-`speckit-specify → speckit-clarify（需要时）→ speckit-plan → speckit-tasks → speckit-analyze → speckit-implement`
-
-- [specify](.agents/skills/speckit-specify/SKILL.md)：用户场景、需求、成功标准与规格质量清单；
-- [plan](.agents/skills/speckit-plan/SKILL.md)：技术计划、研究、数据模型、契约与 quickstart；
-- [tasks](.agents/skills/speckit-tasks/SKILL.md)：按用户故事组织可执行任务；
-- [analyze](.agents/skills/speckit-analyze/SKILL.md)：跨产物一致性检查；
-- [implement](.agents/skills/speckit-implement/SKILL.md)：依据规格、计划和任务实施。
-
-按当前宪章，功能目录使用 `docs/specs/NNN-feature/`。调用 specify 时显式指定 `SPECIFY_FEATURE_DIRECTORY=docs/specs/NNN-feature`（NNN 使用下一个可用编号），使用其支持的目录覆盖能力；后续命令读取 `.specify/feature.json`。不得同时维护根目录 specs/ 的第二份规格。
-
-标准产物包括 `spec.md`、`plan.md`、`tasks.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 和 `checklists/`，按对应阶段生成，不能预先标记为已完成。
-
-项目简报、领域模型和路线图是项目背景与规划输入，不替代上述功能级产物。ADR 由宪章明确要求，保留决策与替代历史。规格状态及质量门禁以宪章为准。
 
 ## 本地启动
 
