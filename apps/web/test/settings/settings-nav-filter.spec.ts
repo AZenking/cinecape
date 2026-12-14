@@ -42,27 +42,29 @@ describe('T008 · 设置导航可见性过滤 (getVisibleSettingsGroups)', () =>
       expect(mod.title.length).toBeGreaterThan(0);
     }
 
-    // 负向断言：绝不泄漏任何家庭管理或系统管理模块
-    const forbiddenKeys = ['iptv', 'sources', 'profiles', 'devices', 'policy', 'general', 'account'];
+    // 负向断言：绝不泄漏任何内容与来源、家庭与成员或账号与安全模块
+    const forbiddenKeys = ['iptv', 'sources', 'governance', 'profiles', 'policy', 'general', 'account', 'devices'];
     for (const forbidden of forbiddenKeys) {
       expect(moduleKeys).not.toContain(forbidden);
     }
   });
 
-  it('主管理员 (isMainProfile === true) 返回可见分组;个人偏好关闭时只剩家庭管理与账号与安全', () => {
+  it('主管理员 (isMainProfile === true) 返回可见分组;个人偏好关闭时剩内容与来源、家庭与成员、账号与安全三组', () => {
     const groups: readonly SettingsModuleGroupView[] = getVisibleSettingsGroups(true);
 
     // 个人偏好在 v1 隐藏时不出现(空分组被过滤)
-    expect(groups).toHaveLength(PERSONAL_PREFS_ENABLED ? 3 : 2);
+    expect(groups).toHaveLength(PERSONAL_PREFS_ENABLED ? 4 : 3);
 
     const groupKeys = groups.map((g) => g.key);
-    expect(groupKeys).toEqual(PERSONAL_PREFS_ENABLED ? ['personal', 'household', 'system'] : ['household', 'system']);
+    expect(groupKeys).toEqual(
+      PERSONAL_PREFS_ENABLED ? ['personal', 'content', 'household', 'system'] : ['content', 'household', 'system'],
+    );
 
     const groupScopes = groups.map((g) => g.scope);
     expect(groupScopes).toEqual(
       PERSONAL_PREFS_ENABLED
-        ? ['personal', 'household_admin', 'system_admin']
-        : ['household_admin', 'system_admin'],
+        ? ['personal', 'household_admin', 'household_admin', 'system_admin']
+        : ['household_admin', 'household_admin', 'system_admin'],
     );
 
     // 个人偏好分组检查(profile 仅注册路由,inNav=false 不进导航视图)
@@ -73,27 +75,30 @@ describe('T008 · 设置导航可见性过滤 (getVisibleSettingsGroups)', () =>
       expect(groups.some((g) => g.key === 'personal')).toBe(false);
     }
 
-    // 家庭管理分组检查(菜单拆分:iptv 在首,sources 收窄为 NAS/点播;原 epg 键移除)
-    const householdGroup = groups.find((g) => g.key === 'household')!;
-    expect(householdGroup.label).toBe('家庭管理');
-    const householdModuleKeys = householdGroup.modules.map((m) => m.key);
-    // v1 只做直播:sources(NAS/点播)模块 inNav=false,不进侧栏(feature-flags.ts)
-    expect(householdModuleKeys).toEqual(
-      VOD_ENABLED
-        ? ['iptv', 'sources', 'profiles', 'policy', 'devices', 'general']
-        : ['iptv', 'profiles', 'policy', 'devices', 'general'],
+    // 内容与来源分组检查:IPTV 管理 + NAS/点播 + 数据治理
+    const contentGroup = groups.find((g) => g.key === 'content')!;
+    expect(contentGroup.label).toBe('内容与来源');
+    expect(contentGroup.modules.map((m) => m.key)).toEqual(
+      VOD_ENABLED ? ['iptv', 'sources', 'governance'] : ['iptv', 'governance'],
     );
+    for (const mod of contentGroup.modules) {
+      expect(mod.scope).toBe('household_admin');
+    }
+
+    // 家庭与成员分组检查:成员管理 + 内容策略 + 家庭设置
+    const householdGroup = groups.find((g) => g.key === 'household')!;
+    expect(householdGroup.label).toBe('家庭与成员');
+    expect(householdGroup.modules.map((m) => m.key)).toEqual(['profiles', 'policy', 'general']);
     for (const mod of householdGroup.modules) {
       expect(mod.scope).toBe('household_admin');
     }
 
-    // 账号与安全分组检查
+    // 账号与安全分组检查:账号信息 + 设备管理
     const systemGroup = groups.find((g) => g.key === 'system')!;
     expect(systemGroup.label).toBe('账号与安全');
-    expect(systemGroup.modules.map((m) => m.key)).toEqual(['account']);
-    for (const mod of systemGroup.modules) {
-      expect(mod.scope).toBe('system_admin');
-    }
+    expect(systemGroup.modules.map((m) => m.key)).toEqual(['account', 'devices']);
+    expect(systemGroup.modules.find((m) => m.key === 'account')?.scope).toBe('system_admin');
+    expect(systemGroup.modules.find((m) => m.key === 'devices')?.scope).toBe('household_admin');
   });
 
   it('支持传入对象参数 { isMainProfile: boolean }', () => {
@@ -104,16 +109,16 @@ describe('T008 · 设置导航可见性过滤 (getVisibleSettingsGroups)', () =>
       expect(memberGroups).toHaveLength(1);
       expect(memberGroups[0]!.key).toBe('personal');
       expect(memberGroups[0]!.modules.map((m) => m.key)).toEqual(['playback', 'appearance']);
-      expect(adminGroups).toHaveLength(3);
-      expect(adminGroups.map((g) => g.key)).toEqual(['personal', 'household', 'system']);
+      expect(adminGroups).toHaveLength(4);
+      expect(adminGroups.map((g) => g.key)).toEqual(['personal', 'content', 'household', 'system']);
     } else {
       expect(memberGroups).toHaveLength(0);
-      expect(adminGroups.map((g) => g.key)).toEqual(['household', 'system']);
+      expect(adminGroups.map((g) => g.key)).toEqual(['content', 'household', 'system']);
     }
   });
 
   it('模块全量注册表契约一致性校验', () => {
-    expect(SETTINGS_MODULES.length).toBe(10);
+    expect(SETTINGS_MODULES.length).toBe(11);
     for (const mod of SETTINGS_MODULES) {
       expect(['personal', 'household_admin', 'system_admin']).toContain(mod.scope);
       expect(mod.path).toBe(`/settings/${mod.key}`);

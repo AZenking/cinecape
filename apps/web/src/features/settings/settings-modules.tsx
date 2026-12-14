@@ -6,9 +6,10 @@
  * - 个人偏好组 (personal): playback(播放体验), appearance(界面外观), profile(我的档案)
  *   播放体验/界面外观的偏好字段暂无消费方,v1 由 feature-flags.PERSONAL_PREFS_ENABLED
  *   隐藏入口(inNav=false),路由重定向到「我的档案」;翻开关即恢复。
- * - 家庭管理组 (household_admin): iptv(IPTV 管理:直播源/EPG 来源/频道匹配),
- *   sources(NAS/点播), profiles(成员管理), devices, policy, general(家庭设置)
- * - 账号与安全组 (system_admin): account(账号信息)
+ * - 内容与来源组 (content): iptv(IPTV 管理:直播源/节目单/频道管理),
+ *   sources(NAS/点播), governance(数据治理)
+ * - 家庭与成员组 (household): profiles(成员管理), policy(内容策略), general(家庭设置)
+ * - 账号与安全组 (system): account(账号信息), devices(设备管理)
  * - 导出 getVisibleSettingsGroups(isMainProfile) 供 SettingsLayout 动态渲染
  * - profile(我的档案) 仅注册路由与元数据,不进侧栏导航(inNav=false):
  *   入口在设置侧栏顶部的档案卡片。
@@ -22,6 +23,7 @@ import { SettingsProfilesPage } from './settings-profiles-page';
 import { SettingsPolicyPage } from './settings-policy-page';
 import { SettingsNasVodSourcesPage } from './settings-sources-page';
 import { SettingsIptvPage } from './settings-iptv-page';
+import { SettingsDataGovernance } from './settings-data-governance';
 import { SettingsDevicesPage } from './settings-devices-page';
 import { SettingsGeneralPage } from './settings-general-page';
 import { SettingsPlaybackPage } from './settings-playback-page';
@@ -31,8 +33,8 @@ import { SettingsProfilePage } from './settings-profile-page';
 
 export type { SettingsScope };
 
-/** 左侧分组: 个人偏好 / 家庭管理 / 系统 */
-export type SettingsModuleGroup = 'personal' | 'household' | 'system';
+/** 左侧分组: 个人偏好 / 内容与来源 / 家庭与成员 / 账号与安全 */
+export type SettingsModuleGroup = 'personal' | 'content' | 'household' | 'system';
 
 export type SettingsModuleKey =
   | 'playback'
@@ -40,11 +42,12 @@ export type SettingsModuleKey =
   | 'profile'
   | 'iptv'
   | 'sources'
+  | 'governance'
   | 'profiles'
-  | 'devices'
   | 'policy'
   | 'general'
-  | 'account';
+  | 'account'
+  | 'devices';
 
 export interface SettingsModuleMeta {
   /** 唯一标识符 */
@@ -77,11 +80,12 @@ export interface SettingsModuleGroupMeta {
   readonly scopeLabel: string | null;
 }
 
-/** 组顺序 = 个人偏好 → 家庭管理 → 系统 */
+/** 组顺序 = 个人偏好 → 内容与来源 → 家庭与成员 → 账号与安全 */
 export const SETTINGS_GROUPS: readonly SettingsModuleGroupMeta[] = [
   { key: 'personal', label: '个人偏好', scope: 'personal', scopeLabel: '仅当前 Profile' },
-  { key: 'household', label: '家庭管理', scope: 'household_admin', scopeLabel: '需要管理授权' },
-  { key: 'system', label: '账号与安全', scope: 'system_admin', scopeLabel: '仅当前账号' },
+  { key: 'content', label: '内容与来源', scope: 'household_admin', scopeLabel: '需要管理授权' },
+  { key: 'household', label: '家庭与成员', scope: 'household_admin', scopeLabel: '需要管理授权' },
+  { key: 'system', label: '账号与安全', scope: 'system_admin', scopeLabel: '账号与设备安全' },
 ] as const;
 
 export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
@@ -126,14 +130,14 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     inNav: false,
   },
 
-  // ── 家庭管理分组 (scope: 'household_admin';组内顺序:直播/EPG 链路 → NAS/点播 → 档案/策略 → 设备 → 通用) ──
+  // ── 内容与来源分组 (group: 'content', scope: 'household_admin') ──
   {
     id: 'iptv',
     key: 'iptv',
     path: '/settings/iptv',
     title: 'IPTV 管理',
     scope: 'household_admin',
-    group: 'household',
+    group: 'content',
     scopeLabel: '需要管理授权',
     description: '直播源、节目单与频道管理',
     component: SettingsIptvPage,
@@ -144,7 +148,7 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     path: '/settings/sources',
     title: 'NAS/点播',
     scope: 'household_admin',
-    group: 'household',
+    group: 'content',
     scopeLabel: '需要管理授权',
     description: 'NAS 与在线点播来源及导入任务',
     component: SettingsNasVodSourcesPage,
@@ -152,6 +156,19 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     // 翻 feature-flags.ts 开关即恢复侧栏入口)
     inNav: VOD_ENABLED,
   },
+  {
+    id: 'governance',
+    key: 'governance',
+    path: '/settings/governance',
+    title: '数据治理',
+    scope: 'household_admin',
+    group: 'content',
+    scopeLabel: '需要管理授权',
+    description: '按保留期清理过期节目、失效线路、原始快照与归档来源',
+    component: SettingsDataGovernance,
+  },
+
+  // ── 家庭与成员分组 (group: 'household', scope: 'household_admin') ──
   {
     id: 'profiles',
     key: 'profiles',
@@ -175,17 +192,6 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     component: SettingsPolicyPage,
   },
   {
-    id: 'devices',
-    key: 'devices',
-    path: '/settings/devices',
-    title: '设备管理',
-    scope: 'household_admin',
-    group: 'household',
-    scopeLabel: '需要管理授权',
-    description: '设备、撤销与设备播放记录',
-    component: SettingsDevicesPage,
-  },
-  {
     id: 'general',
     key: 'general',
     path: '/settings/general',
@@ -197,7 +203,7 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     component: SettingsGeneralPage,
   },
 
-  // ── 账号与安全分组 (scope: 'system_admin') ──
+  // ── 账号与安全分组 (group: 'system') ──
   {
     id: 'account',
     key: 'account',
@@ -208,6 +214,17 @@ export const SETTINGS_MODULES: readonly SettingsModuleMeta[] = [
     scopeLabel: '仅当前账号',
     description: '登录账号信息与密码修改',
     component: SettingsAccountPage,
+  },
+  {
+    id: 'devices',
+    key: 'devices',
+    path: '/settings/devices',
+    title: '设备管理',
+    scope: 'household_admin',
+    group: 'system',
+    scopeLabel: '需要管理授权',
+    description: '设备、撤销与设备播放记录',
+    component: SettingsDevicesPage,
   },
 ] as const;
 

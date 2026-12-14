@@ -23,8 +23,8 @@ const LOGIN = { username: 'fixtureadmin', password: 'password-123' } as const;
 const MAIN_PIN = '135790';
 const CHILD_PIN = '246800';
 const PIN_FIELD = '设置 PIN(6 位数字)';
-// 菜单拆分:家庭管理组 = IPTV 管理(/settings/iptv)+ NAS/点播(/settings/sources),原「来源管理/EPG 管理」不再存在
-const SETTING_MODULE_TITLES = ['账号信息', '成员管理', '内容策略', 'IPTV 管理', 'NAS/点播', '设备管理', '家庭设置'];
+// 侧栏 3 组 8 项:内容与来源(IPTV 管理/NAS/点播/数据治理)+ 家庭与成员(成员管理/内容策略/家庭设置)+ 账号与安全(账号信息/设备管理)
+const SETTING_MODULE_TITLES = ['IPTV 管理', 'NAS/点播', '数据治理', '成员管理', '内容策略', '家庭设置', '账号信息', '设备管理'];
 
 interface ProfileSummaryDto {
   id: string;

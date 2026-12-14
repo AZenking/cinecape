@@ -1,9 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsDataGovernance } from '../../src/features/settings/settings-data-governance';
+import { SettingsIptvPage } from '../../src/features/settings/settings-iptv-page';
 import { SettingsAccessProvider } from '../../src/features/settings/settings-access-provider';
 import { queryClient as appQueryClient } from '../../src/shared/query/client';
 
@@ -74,12 +75,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPage(): void {
+function renderPage(initialEntry = '/settings/governance'): void {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <QueryClientProvider client={appQueryClient}>
         <SettingsAccessProvider>
-          <SettingsDataGovernance />
+          <Routes>
+            <Route path="/settings/governance" element={<SettingsDataGovernance />} />
+            <Route path="/settings/iptv" element={<SettingsIptvPage />} />
+          </Routes>
         </SettingsAccessProvider>
       </QueryClientProvider>
     </MemoryRouter>,
@@ -91,6 +95,7 @@ describe('021 · 数据治理页', () => {
     const user = userEvent.setup();
     renderPage();
 
+    expect(await screen.findByTestId('settings-current-module')).toHaveTextContent('数据治理');
     expect(await screen.findByText('旧直播源')).toBeVisible();
     expect(screen.getByText('3 条节目')).toBeVisible();
     expect(screen.getByText('2 条失效条目')).toBeVisible();
@@ -104,5 +109,11 @@ describe('021 · 数据治理页', () => {
     await user.click(screen.getByRole('button', { name: '确认清理' }));
     await waitFor(() => expect(cleanupCalls).toHaveLength(2));
     expect(cleanupCalls[1]).toMatchObject({ target: 'expired-programmes', dryRun: false });
+  });
+
+  it('旧深链 /settings/iptv?tab=governance 自动重定向到独立数据治理页', async () => {
+    renderPage('/settings/iptv?tab=governance');
+    expect(await screen.findByTestId('settings-current-module')).toHaveTextContent('数据治理');
+    expect(await screen.findByText('旧直播源')).toBeVisible();
   });
 });

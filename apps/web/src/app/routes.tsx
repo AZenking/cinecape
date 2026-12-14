@@ -36,6 +36,7 @@ import { AdminRouteGuard } from '../features/settings/components/AdminRouteGuard
 import { SettingsAccountPage } from '../features/settings/settings-account-page';
 import { SettingsAppearancePage } from '../features/settings/settings-appearance-page';
 import { SettingsDevicesPage } from '../features/settings/settings-devices-page';
+import { SettingsDataGovernance } from '../features/settings/settings-data-governance';
 import { SettingsIptvPage } from '../features/settings/settings-iptv-page';
 import { SettingsGeneralPage } from '../features/settings/settings-general-page';
 import { SettingsPlaybackPage } from '../features/settings/settings-playback-page';
@@ -104,6 +105,7 @@ export function AppRoutes(): ReactNode {
           {/* 旧 EPG 管理深链:重定向到 IPTV 管理的 EPG 来源标签(旧地址簿续) */}
           <Route path="epg" element={<Navigate to="/settings/iptv?tab=epg" replace />} />
           <Route path="sources" element={<SettingsNasVodSourcesPage />} />
+          <Route path="governance" element={<SettingsDataGovernance />} />
           <Route path="policy" element={<SettingsPolicyPage />} />
           <Route path="devices" element={<SettingsDevicesPage />} />
           <Route path="general" element={<SettingsGeneralPage />} />

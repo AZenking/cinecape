@@ -13,7 +13,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  House, LogOut, Menu, Monitor, Palette, Play, Server, Shield, Tv, UserRound, Users,
+  Database, House, LogOut, Menu, Monitor, Palette, Play, Server, Shield, Tv, UserRound, Users,
   type LucideIcon,
 } from 'lucide-react';
 import { Alert, Button, Header, Label, ListBox, Modal, Surface } from '@heroui/react';
@@ -43,6 +43,7 @@ const SETTINGS_MODULE_ICONS: Record<SettingsModuleKey, LucideIcon> = {
   profile: UserRound,
   iptv: Tv,
   sources: Server,
+  governance: Database,
   profiles: Users,
   devices: Monitor,
   policy: Shield,
@@ -64,8 +65,6 @@ function SettingsSubmenu({
   const current = useSettingsPageMeta();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const groups = getVisibleSettingsGroups(isMainProfile);
-  const mainGroups = groups.filter((group) => group.key !== 'system');
-  const footerGroups = groups.filter((group) => group.key === 'system');
 
   const handleLogout = (): void => {
     setLogoutConfirmOpen(false);
@@ -123,25 +122,24 @@ function SettingsSubmenu({
       }`}
     >
       <nav aria-label="设置子菜单" className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-5 shrink-0">
-          <span className="block px-3 text-xl font-semibold leading-7 tracking-tight text-foreground">设置</span>
+        <div className="mb-5 flex shrink-0 justify-center py-1">
           <NavLink
             to={settingsModulePath('profile')}
             onClick={onNavigate}
             aria-label="我的档案"
-            className="ml-2 mt-3 inline-flex size-11 items-center justify-center rounded-full border border-transparent hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:border-accent/50"
+            className="inline-flex items-center justify-center rounded-full border-2 border-transparent p-1 transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus aria-[current=page]:border-accent/60"
           >
             <ProfileAvatar
               avatar={activeProfile?.avatar}
               name={profileName}
               color={activeProfile ? profileAvatarColor(activeProfile) : 'default'}
-              size="sm"
+              size="lg"
             />
           </NavLink>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-          {mainGroups.length > 0 ? (
+          {groups.length > 0 ? (
             <ListBox
               aria-label="设置模块"
               className="flex w-full flex-col gap-4 p-0"
@@ -150,19 +148,7 @@ function SettingsSubmenu({
               selectedKeys={[current.key]}
               onSelectionChange={navigateOnSelection}
             >
-              {mainGroups.map(renderSection)}
-            </ListBox>
-          ) : null}
-          {footerGroups.length > 0 ? (
-            <ListBox
-              aria-label="设置模块 · 账号"
-              className="flex w-full flex-col gap-4 p-0"
-              selectionMode="single"
-              disallowEmptySelection
-              selectedKeys={[current.key]}
-              onSelectionChange={navigateOnSelection}
-            >
-              {footerGroups.map(renderSection)}
+              {groups.map(renderSection)}
             </ListBox>
           ) : null}
         </div>

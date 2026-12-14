@@ -40,7 +40,7 @@ const OWNER_PASSWORD_FIELD = '主账号密码(当次验证)';
 // 菜单拆分后侧栏名:IPTV 管理(/settings/iptv)+ NAS/点播(/settings/sources)
 // 侧栏模块名:模块清单以实际渲染的侧栏选项为准(VOD_ENABLED=false 时「NAS/点播」
 // 入口隐藏,模块与路由仍保留但不在导航中,遍历按实际侧栏选项走)
-const MODULE_TITLES = ['账号信息', '成员管理', '内容策略', 'IPTV 管理', 'NAS/点播', '设备管理', '家庭设置'] as const;
+const MODULE_TITLES = ['IPTV 管理', 'NAS/点播', '数据治理', '成员管理', '内容策略', '家庭设置', '账号信息', '设备管理'] as const;
 
 interface ProfileSummaryDto {
   id: string;
@@ -510,6 +510,9 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
             break;
           case 'NAS/点播':
             await expect(page.getByTestId('source-list')).toBeVisible();
+            break;
+          case '数据治理':
+            await expect(page.getByTestId('data-governance-panel')).toBeVisible();
             break;
           case '设备管理':
             await expect(page.getByTestId('device-list')).toBeVisible();

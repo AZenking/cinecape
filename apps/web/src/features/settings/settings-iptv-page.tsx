@@ -17,12 +17,11 @@
  *   react-query 按键去重;Tabs 非激活面板不挂载,互不干扰本地状态。
  */
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import { Button, Tabs } from '@heroui/react';
 import { SettingsSourcesPage } from './settings-sources-page';
 import { SettingsEpgPage } from './settings-epg-page';
 import { SettingsEpgPriorities } from './settings-epg-priorities';
-import { SettingsDataGovernance } from './settings-data-governance';
 import { SettingsPageHeader } from './shared/settings-page-header';
 import { CreateSourceModal, type SettingsSourceDto, type SettingsSourceKind } from './components/CreateSourceModal';
 import { useUnsavedGuard } from './shared/unsaved-guard';
@@ -33,7 +32,7 @@ import { privateFetch } from '../../shared/fetch';
 import type { RefreshDto } from './shared/settings-api';
 
 /** 标签键(同时是 URL ?tab= 的合法取值) */
-const IPTV_TAB_KEYS = ['iptv', 'epg', 'matching', 'governance'] as const;
+const IPTV_TAB_KEYS = ['iptv', 'epg', 'matching'] as const;
 type IptvTabKey = (typeof IPTV_TAB_KEYS)[number];
 
 const DEFAULT_TAB: IptvTabKey = 'iptv';
@@ -93,10 +92,11 @@ export function SettingsIptvPage(): ReactNode {
       ? '管理 IPTV 直播播放列表(M3U)来源与同步任务'
       : activeTab === 'epg'
       ? '管理 EPG 节目单来源(XMLTV)、同步任务与匹配优先级'
-      : activeTab === 'governance'
-      ? '清理过期节目、失效线路、原始快照与归档来源'
       : '维护频道资产、聚合线路与节目单绑定的前台呈现';
 
+  if (rawTab === 'governance') {
+    return <Navigate to="/settings/governance" replace />;
+  }
   return (
     <div className="flex flex-1 flex-col gap-4">
       <SettingsPageHeader
@@ -164,9 +164,6 @@ export function SettingsIptvPage(): ReactNode {
             <Tabs.Tab id="matching" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
               频道管理
             </Tabs.Tab>
-            <Tabs.Tab id="governance" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
-              数据治理
-            </Tabs.Tab>
           </Tabs.List>
         </Tabs.ListContainer>
 
@@ -182,9 +179,6 @@ export function SettingsIptvPage(): ReactNode {
         </Tabs.Panel>
         <Tabs.Panel id="matching" className="flex flex-1 flex-col">
           <SettingsEpgPage hideHeader />
-        </Tabs.Panel>
-        <Tabs.Panel id="governance" className="flex flex-1 flex-col">
-          <SettingsDataGovernance />
         </Tabs.Panel>
       </Tabs>
 

@@ -9,6 +9,7 @@ import { privateFetch } from '../../shared/fetch';
 import { formatDateTimeInZone } from '../../shared/time/format-datetime';
 import { useHouseholdTimezone } from './shared/use-household-timezone';
 import { useSettingsAccess } from './settings-access-provider';
+import { SettingsPageHeader } from './shared/settings-page-header';
 
 /**
  * 数据治理(021-source-governance):归档来源、过期节目、失效线路、原始快照、
@@ -187,20 +188,53 @@ export function SettingsDataGovernance(): ReactNode {
     }
   }, [overview, purgeTarget, toast]);
 
+  const retentionControl = (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted">保留期</span>
+      <Select
+        aria-label="清理保留期"
+        className="w-32"
+        value={String(retentionDays)}
+        onChange={(value) => setRetentionDays(Number(value ?? 30))}
+      >
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {RETENTION_OPTIONS.map((days) => (
+              <ListBox.Item key={String(days)} id={String(days)} textValue={`${days} 天`}>
+                {days} 天
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
+      </Select>
+    </div>
+  );
+
   if (overview.isPending) {
     return (
-      <div className="flex items-center gap-2 py-16 text-sm text-muted">
-        <Spinner size="sm" /> 正在统计可清理数据…
+      <div className="flex flex-col gap-5">
+        <SettingsPageHeader description={null} />
+        <div className="flex items-center gap-2 py-16 text-sm text-muted">
+          <Spinner size="sm" /> 正在统计可清理数据…
+        </div>
       </div>
     );
   }
   if (overview.isError) {
     return (
-      <RetryableAlert
-        title="数据治理加载失败"
-        description={formatApiError(overview.error)}
-        onRetry={() => void overview.refetch()}
-      />
+      <div className="flex flex-col gap-5">
+        <SettingsPageHeader description={null} />
+        <RetryableAlert
+          title="数据治理加载失败"
+          description={formatApiError(overview.error)}
+          onRetry={() => void overview.refetch()}
+        />
+      </div>
     );
   }
   const data = overview.data;
@@ -218,39 +252,11 @@ export function SettingsDataGovernance(): ReactNode {
   ];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold text-foreground">数据治理</h2>
-          <p className="text-sm text-muted">
-            按保留期清理过期节目、失效线路、原始快照与同步任务。清理前会先显示预计影响。
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">保留期</span>
-          <Select
-            aria-label="清理保留期"
-            className="w-32"
-            value={String(retentionDays)}
-            onChange={(value) => setRetentionDays(Number(value ?? 30))}
-          >
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {RETENTION_OPTIONS.map((days) => (
-                  <ListBox.Item key={String(days)} id={String(days)} textValue={`${days} 天`}>
-                    {days} 天
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5" data-testid="data-governance-panel">
+      <SettingsPageHeader
+        description="按保留期清理过期节目、失效线路、原始快照与同步任务。清理前会先显示预计影响。"
+        actions={retentionControl}
+      />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ target, count }) => {

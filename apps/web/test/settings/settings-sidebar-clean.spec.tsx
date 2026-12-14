@@ -91,14 +91,16 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
     }
     expect(within(sidebar).queryByRole('option', { name: '我的档案' })).toBeNull();
 
-    // 2. 验证严禁展示家庭管理和账号与安全分组
-    // (菜单拆分:家庭管理成员名 = IPTV 管理 / NAS/点播;原「来源管理/EPG 管理」已不复存在)
+    // 2. 验证严禁展示内容与来源、家庭与成员、账号与安全分组
+    expect(within(sidebar).queryByTestId('settings-group-content')).toBeNull();
     expect(within(sidebar).queryByTestId('settings-group-household')).toBeNull();
     expect(within(sidebar).queryByTestId('settings-group-system')).toBeNull();
-    expect(within(sidebar).queryByText('家庭管理')).toBeNull();
+    expect(within(sidebar).queryByText('内容与来源')).toBeNull();
+    expect(within(sidebar).queryByText('家庭与成员')).toBeNull();
     expect(within(sidebar).queryByText('账号与安全')).toBeNull();
     expect(within(sidebar).queryByRole('option', { name: 'IPTV 管理' })).toBeNull();
     expect(within(sidebar).queryByRole('option', { name: 'NAS/点播' })).toBeNull();
+    expect(within(sidebar).queryByRole('option', { name: '数据治理' })).toBeNull();
     expect(within(sidebar).queryByRole('option', { name: '内容策略' })).toBeNull();
     expect(within(sidebar).queryByRole('option', { name: '设备管理' })).toBeNull();
     expect(within(sidebar).queryByRole('option', { name: '家庭设置' })).toBeNull();
@@ -161,23 +163,26 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
       expect(within(sidebar).queryByRole('option', { name: '播放体验' })).toBeNull();
       expect(within(sidebar).queryByRole('option', { name: '界面外观' })).toBeNull();
     }
-    expect(within(sidebar).getByTestId('settings-group-household')).toBeInTheDocument();
-    expect(within(sidebar).getByTestId('settings-group-system')).toBeInTheDocument();
+    const contentGroup = within(sidebar).getByTestId('settings-group-content');
+    const householdGroup = within(sidebar).getByTestId('settings-group-household');
+    const systemGroup = within(sidebar).getByTestId('settings-group-system');
+    expect(contentGroup).toBeInTheDocument();
+    expect(householdGroup).toBeInTheDocument();
+    expect(systemGroup).toBeInTheDocument();
 
     expect(within(sidebar).queryByRole('option', { name: '我的档案' })).toBeNull();
-    expect(within(sidebar).getByRole('option', { name: '成员管理' })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('option', { name: '内容策略' })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('option', { name: 'IPTV 管理' })).toBeInTheDocument();
-    // v1 只做直播:NAS/点播 入口隐藏(模块与路由保留)
+    expect(within(contentGroup).getByRole('option', { name: 'IPTV 管理' })).toBeInTheDocument();
     if (VOD_ENABLED) {
-      expect(within(sidebar).getByRole('option', { name: 'NAS/点播' })).toBeInTheDocument();
+      expect(within(contentGroup).getByRole('option', { name: 'NAS/点播' })).toBeInTheDocument();
     } else {
-      expect(within(sidebar).queryByRole('option', { name: 'NAS/点播' })).toBeNull();
+      expect(within(contentGroup).queryByRole('option', { name: 'NAS/点播' })).toBeNull();
     }
-    expect(within(sidebar).getByRole('option', { name: '设备管理' })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('option', { name: '家庭设置' })).toBeInTheDocument();
-    expect(within(sidebar).getByRole('option', { name: '账号信息' })).toBeInTheDocument();
-
+    expect(within(contentGroup).getByRole('option', { name: '数据治理' })).toBeInTheDocument();
+    expect(within(householdGroup).getByRole('option', { name: '成员管理' })).toBeInTheDocument();
+    expect(within(householdGroup).getByRole('option', { name: '内容策略' })).toBeInTheDocument();
+    expect(within(householdGroup).getByRole('option', { name: '家庭设置' })).toBeInTheDocument();
+    expect(within(systemGroup).getByRole('option', { name: '账号信息' })).toBeInTheDocument();
+    expect(within(systemGroup).getByRole('option', { name: '设备管理' })).toBeInTheDocument();
     // 2. 侧栏底部纯粹性：全量管理员下底部同样无多余提权或切换按钮
     // 底部唯一交互 = 退出登录入口(维护者 2026-11-06 要求;仍无任何提权/解锁按钮)
     expect(within(sidebar).getAllByRole('button')).toHaveLength(1);
@@ -206,6 +211,7 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
       // 个人偏好隐藏后,普通成员没有任何设置分组
       expect(within(sidebar).queryByTestId('settings-group-personal')).toBeNull();
     }
+    expect(within(sidebar).queryByTestId('settings-group-content')).toBeNull();
     expect(within(sidebar).queryByTestId('settings-group-household')).toBeNull();
     // 底部唯一交互 = 退出登录入口(维护者 2026-11-06 要求;仍无任何提权/解锁按钮)
     expect(within(sidebar).getAllByRole('button')).toHaveLength(1);
@@ -223,6 +229,7 @@ describe('T019 · SettingsSidebarClean (013 US3)', () => {
     );
 
     sidebar = screen.getByTestId('settings-sidebar');
+    expect(within(sidebar).getByTestId('settings-group-content')).toBeInTheDocument();
     expect(within(sidebar).getByTestId('settings-group-household')).toBeInTheDocument();
     // 底部唯一交互 = 退出登录入口(维护者 2026-11-06 要求;仍无任何提权/解锁按钮)
     expect(within(sidebar).getAllByRole('button')).toHaveLength(1);

@@ -46,13 +46,14 @@ const PERSONAL_KEYS = ['playback', 'appearance', 'profile'] as const;
  * v1 暂未接入播放/主题偏好:playback/appearance 隐藏 → 个人偏好分组整体不出现。
  */
 const PERSONAL_NAV_KEYS = PERSONAL_PREFS_ENABLED ? (['playback', 'appearance'] as const) : ([] as const);
-const HOUSEHOLD_KEYS = ['iptv', 'sources', 'profiles', 'policy', 'devices', 'general'] as const;
-/** 侧栏可见的家庭管理键(v1 只做直播时 sources=NAS/点播 隐藏,inNav=false) */
-const HOUSEHOLD_NAV_KEYS = VOD_ENABLED ? HOUSEHOLD_KEYS : (['iptv', 'profiles', 'policy', 'devices', 'general'] as const);
-const SYSTEM_KEYS = ['account'] as const;
-const GROUP_ORDER: readonly SettingsModuleGroup[] = ['personal', 'household', 'system'];
+const CONTENT_KEYS = ['iptv', 'sources', 'governance'] as const;
+/** 侧栏可见的内容与来源键(v1 只做直播时 sources=NAS/点播 隐藏,inNav=false) */
+const CONTENT_NAV_KEYS = VOD_ENABLED ? CONTENT_KEYS : (['iptv', 'governance'] as const);
+const HOUSEHOLD_KEYS = ['profiles', 'policy', 'general'] as const;
+const SYSTEM_KEYS = ['account', 'devices'] as const;
+const GROUP_ORDER: readonly SettingsModuleGroup[] = ['personal', 'content', 'household', 'system'];
 /** 导航视图中出现分组的键顺序(个人偏好为空时整组被过滤) */
-const NAV_GROUP_ORDER = PERSONAL_PREFS_ENABLED ? GROUP_ORDER : (['household', 'system'] as const);
+const NAV_GROUP_ORDER = PERSONAL_PREFS_ENABLED ? GROUP_ORDER : (['content', 'household', 'system'] as const);
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -171,18 +172,19 @@ afterEach(() => {
 });
 
 describe('T030 · 设置分组渲染(ui.md §5 / FR-024 / FR-025 注记 / Q1)', () => {
-  it('注册表:十模块全部携带 group 与 scopeLabel;personal=playback/appearance/profile、household=iptv/sources/profiles/policy/devices/general、system=account', () => {
-    expect(SETTINGS_MODULES).toHaveLength(10);
+  it('注册表:十一模块全部携带 group 与 scopeLabel;personal=playback/appearance/profile、content=iptv/sources/governance、household=profiles/policy/general、system=account/devices', () => {
+    expect(SETTINGS_MODULES).toHaveLength(11);
     expect(new Set(SETTINGS_MODULES.map((module) => module.key))).toEqual(
-      new Set<string>([...PERSONAL_KEYS, ...HOUSEHOLD_KEYS, ...SYSTEM_KEYS]),
+      new Set<string>([...PERSONAL_KEYS, ...CONTENT_KEYS, ...HOUSEHOLD_KEYS, ...SYSTEM_KEYS]),
     );
     for (const module of SETTINGS_MODULES) {
-      expect(GROUP_ORDER).toContain(module.group); // 只允许三个既定分组
+      expect(GROUP_ORDER).toContain(module.group); // 只允许四个既定分组
       expect(module.scopeLabel.length).toBeGreaterThan(0); // FR-024:作用范围标注必备
     }
     const keysOf = (group: SettingsModuleGroup): string[] =>
       SETTINGS_MODULES.filter((module) => module.group === group).map((module) => module.key);
     expect(keysOf('personal')).toEqual([...PERSONAL_KEYS]); // 013 US1:个人偏好三模块
+    expect(keysOf('content')).toEqual([...CONTENT_KEYS]);
     expect(keysOf('household')).toEqual([...HOUSEHOLD_KEYS]);
     expect(keysOf('system')).toEqual([...SYSTEM_KEYS]);
     // general 键不变:家庭区域归 household 组展示,地址仍是 /settings/general
@@ -228,31 +230,36 @@ describe('T030 · 设置分组渲染(ui.md §5 / FR-024 / FR-025 注记 / Q1)', 
     expect(within(nav).queryByRole('option', { name: '我的档案' })).toBeNull();
   });
 
-  it('分组视图:按 个人偏好→家庭管理→账号与安全 顺序聚合(个人偏好隐藏时只剩后两组)', () => {
+  it('分组视图:按 个人偏好→内容与来源→家庭与成员→账号与安全 顺序聚合(个人偏好隐藏时只剩后三组)', () => {
     expect(SETTINGS_GROUPS.map((group) => group.key)).toEqual(GROUP_ORDER); // 既定组顺序
     const view = settingsModuleGroups();
     expect(view.map((group) => group.key)).toEqual([...NAV_GROUP_ORDER]);
-    const labels = PERSONAL_PREFS_ENABLED ? ['个人偏好', '家庭管理', '账号与安全'] : ['家庭管理', '账号与安全'];
+    const labels = PERSONAL_PREFS_ENABLED
+      ? ['个人偏好', '内容与来源', '家庭与成员', '账号与安全']
+      : ['内容与来源', '家庭与成员', '账号与安全'];
     expect(view.map((group) => group.label)).toEqual(labels);
     if (PERSONAL_PREFS_ENABLED) {
       expect(view[0]!.modules.map((module) => module.key)).toEqual([...PERSONAL_NAV_KEYS]);
-      expect(view[1]!.modules.map((module) => module.key)).toEqual([...HOUSEHOLD_NAV_KEYS]);
-      expect(view[2]!.modules.map((module) => module.key)).toEqual([...SYSTEM_KEYS]);
+      expect(view[1]!.modules.map((module) => module.key)).toEqual([...CONTENT_NAV_KEYS]);
+      expect(view[2]!.modules.map((module) => module.key)).toEqual([...HOUSEHOLD_KEYS]);
+      expect(view[3]!.modules.map((module) => module.key)).toEqual([...SYSTEM_KEYS]);
     } else {
-      expect(view[0]!.modules.map((module) => module.key)).toEqual([...HOUSEHOLD_NAV_KEYS]);
-      expect(view[1]!.modules.map((module) => module.key)).toEqual([...SYSTEM_KEYS]);
+      expect(view[0]!.modules.map((module) => module.key)).toEqual([...CONTENT_NAV_KEYS]);
+      expect(view[1]!.modules.map((module) => module.key)).toEqual([...HOUSEHOLD_KEYS]);
+      expect(view[2]!.modules.map((module) => module.key)).toEqual([...SYSTEM_KEYS]);
     }
   });
 
-  it('布局:左侧按组渲染,组头为加粗标题并标注作用范围,组顺序随开关;链接集合与注册表一致', async () => {
+  it('布局:左侧按组渲染,组头为标题,组顺序随开关;链接集合与注册表一致', async () => {
     renderSettingsRoutes('/settings/account');
     const nav = await screen.findByRole('navigation', { name: '设置子菜单' });
+    const content = screen.getByTestId('settings-group-content');
     const household = screen.getByTestId('settings-group-household');
     const system = screen.getByTestId('settings-group-system');
     if (PERSONAL_PREFS_ENABLED) {
       const personal = screen.getByTestId('settings-group-personal');
-      // 组顺序:个人偏好 → 家庭管理 → 账号与安全
-      expect(personal.compareDocumentPosition(household) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // 组顺序:个人偏好 → 内容与来源 → 家庭与成员 → 账号与安全
+      expect(personal.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(within(personal).getByText('个人偏好')).toBeVisible();
       expect(within(personal).queryByText('仅当前 Profile')).toBeNull();
     } else {
@@ -260,15 +267,17 @@ describe('T030 · 设置分组渲染(ui.md §5 / FR-024 / FR-025 注记 / Q1)', 
       expect(screen.queryByTestId('settings-group-personal')).toBeNull();
       expect(within(nav).queryByText('个人偏好')).toBeNull();
     }
+    expect(content.compareDocumentPosition(household) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(household.compareDocumentPosition(system) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // 组头仅呈现分组名(作用范围标注已按设计要求从侧栏移除)
-    expect(within(household).getByText('家庭管理')).toBeVisible();
+    expect(within(content).getByText('内容与来源')).toBeVisible();
+    expect(within(content).queryByText('需要管理授权')).toBeNull();
+    expect(within(household).getByText('家庭与成员')).toBeVisible();
     expect(within(household).queryByText('需要管理授权')).toBeNull();
-    // 账号与安全组头可见(无「仅当前账号」范围标注)
+    // 账号与安全组头可见(无范围标注)
     expect(within(system).getByText('账号与安全')).toBeVisible();
     expect(within(system).queryByText('仅当前账号')).toBeNull();
     // 分组不丢选项:导航选项(inNav=false 的 profile/隐藏模块除外)、顺序与注册表一致(= 渲染顺序);
-    // ListBox 选项 = 图标 + 模块标题(范围标注统一在组头,不再渲染模块级 Description)
     const navModules = SETTINGS_MODULES.filter((module) => module.inNav !== false);
     const options = within(nav).getAllByRole('option');
     expect(options).toHaveLength(navModules.length);
@@ -277,7 +286,7 @@ describe('T030 · 设置分组渲染(ui.md §5 / FR-024 / FR-025 注记 / Q1)', 
     );
   });
 
-  it('general 归属:家庭管理组内展示为「家庭设置」,范围标注与组头一致(无模块级 hint),键仍 general', async () => {
+  it('general 归属:家庭与成员组内展示为「家庭设置」,范围标注与组头一致(无模块级 hint),键仍 general', async () => {
     const general = SETTINGS_MODULES.find((module) => module.key === 'general');
     expect(general?.group).toBe('household');
     expect(general?.scopeLabel).toBe('需要管理授权');
@@ -290,7 +299,7 @@ describe('T030 · 设置分组渲染(ui.md §5 / FR-024 / FR-025 注记 / Q1)', 
     expect(await screen.findByTestId('settings-current-module')).toHaveTextContent('家庭设置');
   });
 
-  it('路由:十条 /settings/{key} 均注册且面包屑正确;个人偏好隐藏时深链回落「我的档案」;/settings 默认打开 account;未知子路径元数据回落 account', async () => {
+  it('路由:十一条 /settings/{key} 均注册且面包屑正确;个人偏好隐藏时深链回落「我的档案」;/settings 默认打开 account;未知子路径元数据回落 account', async () => {
     const HIDDEN_PERSONAL_KEYS = ['playback', 'appearance'];
     for (const module of SETTINGS_MODULES) {
       const view = renderSettingsRoutes(settingsModulePath(module.key));
