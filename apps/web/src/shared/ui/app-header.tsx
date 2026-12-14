@@ -63,8 +63,8 @@ function HeaderSearch(): ReactNode {
       to="/live/channels"
       aria-label="搜索频道"
       title="搜索频道"
-      /* <360px 让位给菜单与登录,搜索仍可从频道库页面进入 */
-      className="inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[359px]:hidden"
+      /* 窄屏收一档尺寸让位导航与身份区;<360px 隐藏,搜索仍可从频道库页面进入 */
+      className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[359px]:hidden sm:size-9"
     >
       <Search aria-hidden="true" className="size-4" />
     </Link>
@@ -74,13 +74,16 @@ function HeaderSearch(): ReactNode {
 export function AppHeader({ leading, nav, trailing }: AppHeaderProps = {}): ReactNode {
   return (
     /* 满宽 + 吸顶:整条只在视口坐标里定位,不受侧栏/内容区宽度影响 */
-    <header className="sticky top-0 z-40 w-full shrink-0 px-3 py-2 sm:px-4 lg:px-6">
-      {/* 悬浮圆角导航条:发丝描边 + 毛玻璃;三段网格保证菜单视口居中 */}
-      <div className="grid h-16 w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/10 bg-background/70 px-3 shadow-lg shadow-black/20 backdrop-blur-2xl sm:gap-4 sm:px-4">
-        <div className="flex min-w-0 items-center gap-1.5 justify-self-start">{leading ?? <HeaderBrand />}</div>
-        {/* 中区不参与压缩:菜单宁可撑破(页面横向可滚动)也不截断/裁切 */}
-        <div className="justify-self-center">{nav ?? <PublicNav />}</div>
-        <div className="flex min-w-0 items-center justify-self-end gap-1">
+    <header className="sticky top-0 z-40 w-full shrink-0 px-2 py-2 sm:px-4 lg:px-6">
+      {/* 悬浮圆角导航条:发丝描边 + 毛玻璃。
+          ≥sm:三段网格 [1fr auto 1fr] 保证菜单视口居中(桌面布局不变);
+          <sm:弹性横排 —— 等宽 1fr 侧栏在 360–640px 会挤占中区导致导航与搜索
+          边界盒重叠,改为「品牌/身份两侧按内容定宽 + 导航居中弹性填充」,
+          配合导航窄屏内边距收拢,360px 起零重叠、零页面横向溢出。 */}
+      <div className="flex h-16 w-full min-w-0 items-center gap-1.5 rounded-2xl border border-white/10 bg-background/70 px-2.5 shadow-lg shadow-black/20 backdrop-blur-2xl sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-4">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:justify-self-start">{leading ?? <HeaderBrand />}</div>
+        <div className="flex min-w-0 flex-1 items-center justify-center sm:flex-none sm:justify-self-center">{nav ?? <PublicNav />}</div>
+        <div className="flex min-w-0 shrink-0 items-center gap-1 sm:justify-self-end">
           <HeaderSearch />
           <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-white/10 sm:block" />
           {trailing}

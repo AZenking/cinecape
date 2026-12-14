@@ -46,8 +46,7 @@ import { useSettingsAccess } from './settings-access-provider';
 import { useSettingsPageMeta } from './settings-modules';
 import { SettingsPageHeader } from './shared/settings-page-header';
 import { CreateSourceModal, type SettingsSourceDto, type SettingsSourceKind } from './components/CreateSourceModal';
-import { ArchiveSourceButton } from './components/archive-source-button';
-import { SourceRawViewerButton } from './components/source-raw-viewer-button';
+import { SourceRowMoreMenu } from './components/source-row-more-menu';
 
 /** 来源类型(菜单拆分用:IPTV 管理/NAS/点播 各显示自己的子集) */
 export type { SettingsSourceKind };
@@ -70,7 +69,7 @@ function formatVodCapabilities(capabilities: Vod.components['schemas']['VodSourc
   return `resume:${capabilities.resume} · requiresCurrentProbe:${capabilities.requiresCurrentProbe}`;
 }
 
-/** 手动导入 operationKey:客户端生成 UUID(幂等键,服务端去重) */
+/** 手动同步 operationKey:客户端生成 UUID(幂等键,服务端去重) */
 function newOperationKey(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID();
@@ -117,15 +116,16 @@ export function SettingsSourcesPage({
   const access = useSettingsAccess();
   const { title } = useSettingsPageMeta();
   const toast = useAppToast();
-  /** 「上次导入」按家庭时区展示(服务端 lastSuccessAt 为 UTC ISO) */
+  /** 「上次同步」按家庭时区展示(服务端 lastSuccessAt 为 UTC ISO) */
   const timezone = useHouseholdTimezone();
-  // IPTV 专属视图(IPTV 管理页嵌入,单类型 iptv):kind 徽标冗余隐藏、手动导入改称
-  // 立即同步;NAS/点播与全量视图保持原词汇(混合类型下徽标仍有信息量)
+  // IPTV 专属视图(IPTV 管理页嵌入,单类型 iptv):kind 徽标冗余隐藏、表格呈现;
+  // NAS/点播与全量视图为卡片列表(混合类型下徽标仍有信息量)。
+  // 同步词汇全站统一「立即同步/上次同步」(A 级体验统一,不再按视图区分)
   const isIptvScopedView = kinds !== undefined && kinds.length > 0 && kinds.every((kind) => kind === 'iptv' || kind === 'epg');
   const [internalCreating, setInternalCreating] = useState(false);
   const creating = controlledCreating !== undefined ? controlledCreating : internalCreating;
   const setCreating = onCreatingChange ?? setInternalCreating;
-  const [createdSource, setCreatedSource] = useState<SettingsSourceDto | null>(null); // 创建成功 → 「开始导入」下一步
+  const [createdSource, setCreatedSource] = useState<SettingsSourceDto | null>(null); // 创建成功 → 「开始同步」下一步
   const [jobs, setJobs] = useState<Record<string, RefreshDto>>({});
   // 010 T034:连通性测试(仅 kind=vod 提供入口);每来源保留最近一次结果行内展示
   const [testResults, setTestResults] = useState<Record<string, SourceTestResultDto>>({});
@@ -191,7 +191,7 @@ export function SettingsSourcesPage({
   const isDirty = creating; // 创建表单打开即视为存在未保存编辑(FR-041 拦截)
   const guard = useUnsavedGuard(isDirty);
 
-  // 手动导入(含创建后「开始导入」):常规操作免当次密码(013/ADR-0017)+ 幂等 operationKey
+  // 手动同步(含创建后「开始同步」):常规操作免当次密码(013/ADR-0017)+ 幂等 operationKey
   const startRefresh = useAppMutation({
     domain: 'settings',
     feedback: 'confirmed',
@@ -267,13 +267,13 @@ export function SettingsSourcesPage({
     // formatApiError 文案,此处不再重复提示。
   };
 
-  /** 手动导入(含创建后「开始导入」):直接执行;每次调用生成新幂等 operationKey */
+  /** 手动同步(含创建后「开始同步」):直接执行;每次调用生成新幂等 operationKey */
   const runImport = (source: SettingsSourceDto): void => {
     void startRefresh
       .mutateAsync({ sourceId: source.id, expectedVersion: source.version, operationKey: newOperationKey() })
       .then((job) => {
         setJobs((current) => ({ ...current, [job.id]: job }));
-        toast.success(`导入任务已创建(状态 ${job.status}),正在轮询任务状态…`);
+        toast.success(`同步任务已创建(状态 ${job.status}),正在轮询任务状态…`);
         setCreatedSource(null); // 下一步动作已完成
       })
       .catch((cause: unknown) => {
@@ -367,12 +367,15 @@ export function SettingsSourcesPage({
           <span>·</span>
           <span>
             {source.lastSuccessAt !== null
-              ? `上次导入 ${formatDateTimeInZone(source.lastSuccessAt, timezone)}`
-              : '尚无成功导入'}
+              ? `上次同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone)}`
+              : '尚无成功同步'}
           </span>
         </div>
       </div>
     );
+    /* 操作列统一顺序(A1,与节目单看板同一肌肉记忆):
+       1 主同步控制(立即同步/测试)→ 2 启停开关 + 状态文字 →
+       3 次要入口(查看内容)与破坏性入口(原始数据/删除,收拢进更多操作菜单) */
     const actions = (
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         {source.kind === 'vod' ? (
@@ -384,44 +387,19 @@ export function SettingsSourcesPage({
           >
             测试
           </Button>
-        ) : null}
-        {source.kind !== 'vod' ? (
+        ) : (
           <Button
             variant="secondary"
             size="sm"
             onPress={() => runImport(source)}
             isDisabled={!source.enabled || jobActive}
-            className={isIptvScopedView ? 'text-foreground' : undefined}
+            className="text-foreground"
             data-testid={`source-import-${source.id}`}
           >
-            {isIptvScopedView ? '立即同步' : '手动导入'}
+            立即同步
           </Button>
-        ) : null}
-        {!hideViewContent && (source.kind === 'vod' || (source.kind !== 'epg' && source.lastSuccessAt !== null)) ? (
-          <Link
-            to={source.kind === 'iptv' ? '/live/channels' : '/vod'}
-            className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            data-testid={`source-view-${source.id}`}
-          >
-            查看内容
-          </Link>
-        ) : null}
-        {source.kind === 'iptv' || source.kind === 'epg' ? (
-          <SourceRawViewerButton
-            sourceId={source.id}
-            sourceName={source.name}
-            sourceKind={source.kind}
-          />
-        ) : null}
-        {source.kind === 'iptv' || source.kind === 'epg' ? (
-          <ArchiveSourceButton
-            sourceId={source.id}
-            sourceName={source.name}
-            sourceVersion={source.version}
-            sourceKind={source.kind}
-          />
-        ) : null}
-        <div className="ml-1 flex items-center">
+        )}
+        <div className="flex items-center">
           {/* 启停状态经开关旁文字标签表达(可读;不用整卡透明度弱化) */}
           <Switch
             isSelected={source.enabled}
@@ -438,6 +416,23 @@ export function SettingsSourcesPage({
             </Switch.Content>
           </Switch>
         </div>
+        {!hideViewContent && (source.kind === 'vod' || (source.kind !== 'epg' && source.lastSuccessAt !== null)) ? (
+          <Link
+            to={source.kind === 'iptv' ? '/live/channels' : '/vod'}
+            className="inline-flex h-8 items-center justify-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            data-testid={`source-view-${source.id}`}
+          >
+            查看内容
+          </Link>
+        ) : null}
+        {source.kind === 'iptv' || source.kind === 'epg' ? (
+          <SourceRowMoreMenu
+            sourceId={source.id}
+            sourceName={source.name}
+            sourceVersion={source.version}
+            sourceKind={source.kind}
+          />
+        ) : null}
       </div>
     );
     const details = (
@@ -497,7 +492,7 @@ export function SettingsSourcesPage({
             data-testid={`source-job-${source.id}`}
           >
             <span>
-              导入失败:上次成功目录已保留;可重试手动导入,不影响现有内容。
+              同步失败:上次成功目录已保留;可重试立即同步,不影响现有内容。
             </span>
           </div>
         ) : null}
@@ -515,7 +510,7 @@ export function SettingsSourcesPage({
               </ProgressBar.Track>
             </ProgressBar>
             <span>
-              正在导入…
+              正在同步…
               {job.counts != null
                 ? `（新增 ${job.counts.added} / 更新 ${job.counts.updated} / 缺失 ${job.counts.missing}）`
                 : ''}
@@ -524,7 +519,7 @@ export function SettingsSourcesPage({
         ) : null}
 
         {job !== null && job.status === 'succeeded' ? (
-          /* 最新一次导入的计数明细收纳为可展开条目(成功摘要常驻一行,明细按需查看);
+          /* 最新一次同步的计数明细收纳为可展开条目(成功摘要常驻一行,明细按需查看);
              失败/待确认仍保持常驻可见(上方两个分支) */
           <div className="border-t border-border/10 pt-2" data-testid={`source-job-${source.id}`}>
             <Disclosure>
@@ -532,19 +527,25 @@ export function SettingsSourcesPage({
                 <Disclosure.Trigger className="flex items-center gap-2 text-muted">
                   <span className="inline-block size-1.5 rounded-full bg-success" />
                   <span>
-                    {job.counts != null ? '上次导入完成,查看计数明细' : '导入发布成功'}
+                    {job.counts != null ? '上次同步完成,查看计数明细' : '同步发布成功'}
                   </span>
                   <Disclosure.Indicator />
                 </Disclosure.Trigger>
               </Disclosure.Heading>
               <Disclosure.Content>
                 {job.counts != null ? (
+                  /* 计数按来源类型呈现(A2):iptv/vod/nas 只有条目级计数,
+                     频道/节目仅 EPG 源适用 —— 不渲染恒 0 的误导字段 */
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-1 pt-1 text-sm text-muted sm:grid-cols-3" data-testid={`source-job-counts-${source.id}`}>
                     <div className="flex justify-between gap-2"><dt>新增</dt><dd className="text-foreground">{job.counts.added}</dd></div>
                     <div className="flex justify-between gap-2"><dt>更新</dt><dd className="text-foreground">{job.counts.updated}</dd></div>
                     <div className="flex justify-between gap-2"><dt>缺失</dt><dd className="text-foreground">{job.counts.missing}</dd></div>
-                    <div className="flex justify-between gap-2"><dt>频道</dt><dd className="text-foreground">{job.counts.channels}</dd></div>
-                    <div className="flex justify-between gap-2"><dt>节目</dt><dd className="text-foreground">{job.counts.programmes}</dd></div>
+                    {source.kind === 'epg' ? (
+                      <>
+                        <div className="flex justify-between gap-2"><dt>频道</dt><dd className="text-foreground">{job.counts.channels}</dd></div>
+                        <div className="flex justify-between gap-2"><dt>节目</dt><dd className="text-foreground">{job.counts.programmes}</dd></div>
+                      </>
+                    ) : null}
                     <div className="flex justify-between gap-2"><dt>失败</dt><dd className="text-foreground">{job.counts.failed}</dd></div>
                   </dl>
                 ) : (
@@ -615,10 +616,10 @@ export function SettingsSourcesPage({
         <div className="flex flex-col gap-2 rounded-2xl border border-success/50 bg-success-soft p-4 text-sm" data-testid="source-created-next-step">
           {createdSource.kind === 'vod' ? (
             <>
-              {/* 010:vod 无导入面(服务端对 vod refresh 稳定 400,目录按需拉取),
-                  下一步引导为连通性测试而非导入,避免必失败入口 */}
+              {/* 010:vod 无同步面(服务端对 vod refresh 稳定 400,目录按需拉取),
+                  下一步引导为连通性测试而非同步,避免必失败入口 */}
               <p className="text-success">
-                来源「{createdSource.name}」已创建。在线点播无需导入目录,可先「测试」验证连通性,再到点播页搜索拉取内容。
+                来源「{createdSource.name}」已创建。在线点播无需同步目录,可先「测试」验证连通性,再到点播页搜索拉取内容。
               </p>
               <div className="flex gap-2">
                 <Button
@@ -638,7 +639,7 @@ export function SettingsSourcesPage({
             </>
           ) : (
             <>
-              <p className="text-success">来源「{createdSource.name}」已创建。下一步:开始导入,拉取目录内容。</p>
+              <p className="text-success">来源「{createdSource.name}」已创建。下一步:立即同步,拉取目录内容。</p>
               <div className="flex gap-2">
                 <Button
                   variant="primary"
@@ -646,7 +647,7 @@ export function SettingsSourcesPage({
                   data-testid="source-start-import"
                   onPress={() => runImport(createdSource)}
                 >
-                  开始导入
+                  开始同步
                 </Button>
                 <Button variant="ghost" size="sm" onPress={() => setCreatedSource(null)}>
                   稍后再说
@@ -658,20 +659,24 @@ export function SettingsSourcesPage({
       ) : null}
 
       {sources !== null && isIptvScopedView ? (
-        <Table data-testid="source-list">
-          <Table.ScrollContainer>
-            <Table.Content aria-label="直播来源" className="min-w-[720px]">
-              <Table.Header>
-                <Table.Column isRowHeader>来源</Table.Column>
-                <Table.Column>同步状态</Table.Column>
-                <Table.Column className="text-right">操作</Table.Column>
-              </Table.Header>
-              <Table.Body renderEmptyState={() => <EmptyState>暂无直播来源</EmptyState>}>
-                {sources.map(renderSource)}
-              </Table.Body>
-            </Table.Content>
-          </Table.ScrollContainer>
-        </Table>
+        <>
+          {/* 窄屏横向滚动提示(与频道管理同一视觉约定;表格在 ScrollContainer 内滚动,页面不溢出) */}
+          <p className="text-sm text-muted md:hidden">左右滑动查看同步状态与更多操作</p>
+          <Table data-testid="source-list">
+            <Table.ScrollContainer>
+              <Table.Content aria-label="直播来源" className="min-w-[720px]">
+                <Table.Header>
+                  <Table.Column isRowHeader>来源</Table.Column>
+                  <Table.Column>同步状态</Table.Column>
+                  <Table.Column className="text-right">操作</Table.Column>
+                </Table.Header>
+                <Table.Body renderEmptyState={() => <EmptyState>暂无直播来源</EmptyState>}>
+                  {sources.map(renderSource)}
+                </Table.Body>
+              </Table.Content>
+            </Table.ScrollContainer>
+          </Table>
+        </>
       ) : sources !== null ? (
         <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="source-list">
           {sources.map(renderSource)}
@@ -699,7 +704,7 @@ export function SettingsNasVodSourcesPage(): ReactNode {
   return (
     <SettingsSourcesPage
       kinds={['nas', 'vod'] satisfies readonly SettingsSourceKind[]}
-      description="管理 NAS 影库与在线点播来源及导入任务"
+      description="管理 NAS 影库与在线点播来源及同步任务"
     />
   );
 }

@@ -190,8 +190,9 @@ describe('018 · 频道管理全量过滤修复(服务端可见性切片/计数/
     expect(screen.getByTestId('visibility-filter-all')).toHaveTextContent('全部 (60)');
     expect(screen.getByTestId('visibility-filter-visible')).toHaveTextContent('前台显示 (41)');
     expect(screen.getByTestId('visibility-filter-hidden')).toHaveTextContent('已隐藏 (19)');
-    // 结果计数 = 当前切片 total
-    expect(screen.getByTestId('channel-result-count')).toHaveTextContent('共 60 个频道');
+    // 结果总数只在表底分页栏呈现一次(A5:工具栏不再重复计数)
+    expect(screen.queryByTestId('channel-result-count')).not.toBeInTheDocument();
+    expect(screen.getByTestId('channel-range')).toHaveTextContent('显示第 1 - 50 条 · 共 60 条');
     // 服务端稳定排序:显示项在前(首页全为可见频道)
     // 服务端稳定排序:41 条可见在前,隐藏补足当页尾部(第 42-50 行 = ch-042..ch-050)
     const ids = await visibleRowIds();
@@ -218,9 +219,9 @@ describe('018 · 频道管理全量过滤修复(服务端可见性切片/计数/
     const ids = await visibleRowIds();
     expect(ids).toHaveLength(19);
     expect(ids[0]).toBe('ch-042');
-    // 计数标签仍是全量三档(可见性过滤前),结果计数 = 过滤后 total
+    // 计数标签仍是全量三档(可见性过滤前),表底总数 = 过滤后 total
     expect(screen.getByTestId('visibility-filter-visible')).toHaveTextContent('前台显示 (41)');
-    expect(screen.getByTestId('channel-result-count')).toHaveTextContent('共 19 个频道');
+    expect(screen.getByTestId('channel-range')).toHaveTextContent('显示第 1 - 19 条 · 共 19 条');
   });
 
   it('搜索:应用词回第 1 页按全量过滤;清空立即复原;翻页沿用已应用词', async () => {
@@ -316,14 +317,14 @@ describe('018 · 频道管理全量过滤修复(服务端可见性切片/计数/
     await waitFor(() => {
       expect(screen.getByTestId('channel-row-ch-041')).toBeInTheDocument();
     });
-    expect(screen.getByTestId('channel-result-count')).toHaveTextContent('第 3/3 页');
+    expect(screen.getByTestId('channel-range')).toHaveTextContent('显示第 41 - 41 条 · 共 41 条');
 
     // 隐藏 ch-041 → 可见集合收缩为 40(20/页 → 2 页);第 3 页越界 → 钳制回第 2 页
     const switchEl = screen.getByTestId('channel-visibility-switch-ch-041');
     await user.click(switchEl.querySelector('input') ?? switchEl);
 
     await waitFor(() => {
-      expect(screen.getByTestId('channel-result-count')).toHaveTextContent('共 40 个频道');
+      expect(screen.getByTestId('channel-range')).toHaveTextContent('显示第 21 - 40 条 · 共 40 条');
     });
     await waitFor(() => {
       // 钳制后的最后一次查询落在最后有效页(第 2 页),当页呈现 ch-021..ch-040

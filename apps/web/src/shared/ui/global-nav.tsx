@@ -37,7 +37,8 @@ export function PublicNav({ className = '' }: { className?: string }): ReactNode
           to={item.to}
           end={item.end}
           className={({ isActive }) =>
-            `relative whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-4 ${
+            /* 窄屏内边距收一档(px-2),360px 起与顶栏搜索/身份区零重叠;≥sm 不变 */
+            `relative whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-4 ${
               isActive
                 ? 'text-foreground'
                 : 'text-muted hover:bg-white/5 hover:text-foreground'
@@ -50,7 +51,7 @@ export function PublicNav({ className = '' }: { className?: string }): ReactNode
               {isActive ? (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-2.5 -bottom-0.5 h-0.5 rounded-full bg-accent sm:inset-x-4"
+                  className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-accent sm:inset-x-4"
                 />
               ) : null}
             </>

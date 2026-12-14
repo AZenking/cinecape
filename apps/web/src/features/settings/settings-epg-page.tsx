@@ -4,8 +4,8 @@
  * - HeroUI Table(v3 项目文档口径)呈现频道资产:列 = 多选 / 台标+名称 / 播放线路 /
  *   节目单绑定 / 前台显隐 / 操作;表格在壳内最宽约 1120px,横向滚动兜底;
  * - 工具栏:搜索(SearchField,回车/按钮应用)、可见性切片(ToggleButtonGroup,
- *   三档计数 = 服务端 counts,家庭+关键词+类型过滤后、可见性过滤前真值)、
- *   结果计数(当前切片 total)与更多菜单(Dropdown:全库设为显示/隐藏);
+ *   三档计数 = 服务端 counts,家庭+关键词+类型过滤后、可见性过滤前真值)
+ *   与更多菜单(Dropdown:全库设为显示/隐藏);结果总数只在表底分页栏呈现一次;
  * - 全量可见性过滤修复(018):可见性切片与排序全部由服务端承担 —— 请求带
  *   visibility 枚举,前端不再本地过滤当页/重排;total 为过滤后总数(分页依据);
  *   变更后重取 counts;结果收缩导致越界页时钳制到最后一个有效页;
@@ -346,7 +346,7 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
     <section aria-label={`设置 · ${title} · 频道管理`} className="flex flex-1 flex-col gap-4">
       {!hideHeader ? <SettingsPageHeader description="管理家庭频道资产、聚合线路与 EPG 节目单绑定" /> : null}
 
-      {/* 工具栏:搜索 / 可见性切片(计数 = 服务端全量 counts) / 结果计数 / 更多菜单 */}
+      {/* 工具栏:搜索 / 可见性切片(计数 = 服务端全量 counts) / 更多菜单 */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" data-testid="channel-toolbar">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <SearchField
@@ -408,12 +408,8 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
           </ToggleButtonGroup>
         </div>
 
+        {/* 结果总数只在表底分页栏呈现一次(显示第 X - Y 条 · 共 N 条),工具栏不再重复 */}
         <div className="flex shrink-0 items-center gap-2.5">
-          {total > 0 ? (
-            <Chip size="sm" variant="soft" color="default" className="text-xs" data-testid="channel-result-count">
-              共 {total} 个频道{totalPages > 1 ? ` · 第 ${page}/${totalPages} 页` : ''}
-            </Chip>
-          ) : null}
           <Dropdown>
             <Dropdown.Trigger
               className="inline-flex size-8 items-center justify-center rounded-lg bg-surface-secondary text-foreground"

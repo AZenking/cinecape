@@ -517,7 +517,7 @@ describe('频道批量操作与统一编辑弹窗测试', () => {
       expect(screen.getByText('国内电视台直播源')).toBeInTheDocument();
     });
 
-    // 来源卡片中应包含「手动导入」
+    // 来源行中应包含「立即同步」(同步词汇统一)
     expect(screen.getByTestId('source-import-src-iptv-1')).toBeInTheDocument();
 
     // 但绝不应包含「查看内容」按钮

@@ -245,11 +245,11 @@ test.describe('T137 · 宽度矩阵主流程(1024~2560 × 768 高)', () => {
       // ── 设置:PIN 门 + 解锁进入 ──
       await openSettingsUnlocked(page);
       await expectNoPageHorizontalOverflow(page, `${width} 设置`);
-      // 菜单拆分:NAS/点播(/settings/sources)承载建源入口与 NAS 来源「手动导入」
+      // 菜单拆分:NAS/点播(/settings/sources)承载建源入口与 NAS 来源「立即同步」
       await navToSettingsModule(page, 'NAS/点播');
       await expectNotOccluded(page, page.getByTestId('create-source-open'), `${width} 设置建源入口`);
       // 弹窗内部滚动抽查(宽高两端均验一次;降级专项再验窄窗)
-      // 新建来源表单可见可取消;013/ADR-0017 后「手动导入」等常规操作免当次密码
+      // 新建来源表单可见可取消;013/ADR-0017 后「立即同步」等常规操作免当次密码
       // (无确认弹层),弹窗内部滚动抽查改用设备管理的「撤销设备」单次密码确认
       // Modal(保留的高危流程,设置域内确定性弹层)
       await page.getByTestId('create-source-open').click();
@@ -257,9 +257,9 @@ test.describe('T137 · 宽度矩阵主流程(1024~2560 × 768 高)', () => {
       await expect(createForm).toBeVisible();
       await createForm.getByRole('button', { name: '取消' }).click();
       await expect(createForm).toBeHidden();
-      const importButton = page.getByRole('button', { name: '手动导入' }).first();
+      const importButton = page.getByRole('button', { name: '立即同步' }).first();
       await expect(importButton).toBeVisible();
-      await expectNotOccluded(page, importButton, `${width} 手动导入入口`);
+      await expectNotOccluded(page, importButton, `${width} 立即同步入口`);
       await navToSettingsModule(page, '设备管理');
       const revokeButton = page.locator('[data-testid^="device-revoke-"]').first();
       await expect(revokeButton).toBeVisible();

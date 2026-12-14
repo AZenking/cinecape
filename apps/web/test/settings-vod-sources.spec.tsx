@@ -31,8 +31,8 @@ import type { Vod } from '@hmp/shared';
  *   无 URL 回显),表单保持不关闭;
  * - V6 403 SETTINGS_ACCESS_EXPIRED(测试路径后台失效):走既有 handleAccessLost
  *   重验证流——布局级弱提示告知授权变化与未保存编辑;
- * - V7 vod 无导入入口:行内不渲染「手动导入」(服务端对 vod refresh 稳定 400,
- *   隐藏属体验优化)、查看内容常驻可达;创建后下一步为「测试连通性」而非「开始导入」。
+ * - V7 vod 无同步入口:行内不渲染「立即同步」(服务端对 vod refresh 稳定 400,
+ *   隐藏属体验优化)、查看内容常驻可达;创建后下一步为「测试连通性」而非「开始同步」。
  *
  * rig 惯例(既有 settings 页面测试同款,apps/web/test/features/settings/
  * sources-flow.spec.tsx):stub 全局 fetch 走真实 privateFetch 底座,观察端挂
@@ -227,7 +227,7 @@ describe('T034 · 来源管理页 vod 增量(010 api.md §2)', () => {
     expect(body.adapter).toBe('apple-cms-json');
     expect(body.name).toBe('我的片源');
     expect(body.remoteUrl).toBe('https://vod.example.com/api.php');
-    // 创建成功明确「开始导入」下一步
+    // 创建成功明确「开始同步」下一步(vod 分支为测试连通性)
     await waitFor(() => expect(screen.getByTestId('source-created-next-step')).toBeVisible());
   });
 
@@ -337,7 +337,7 @@ describe('T034 · 来源管理页 vod 增量(010 api.md §2)', () => {
     expect(screen.getByTestId('source-list')).toBeVisible();
   });
 
-  it('V7 vod 无导入入口:行内无「手动导入」、查看内容常驻;创建后下一步为测试而非导入', async () => {
+  it('V7 vod 无同步入口:行内无「立即同步」、查看内容常驻;创建后下一步为测试而非同步', async () => {
     const user = userEvent.setup();
     renderPage();
     await waitFor(() => expect(screen.getByTestId('source-list')).toBeVisible());
@@ -346,14 +346,14 @@ describe('T034 · 来源管理页 vod 增量(010 api.md §2)', () => {
     expect(screen.queryByTestId('source-import-s-vod')).not.toBeInTheDocument();
     expect(screen.getByTestId('source-view-s-vod')).toBeVisible();
 
-    // 创建成功:引导「测试连通性」并说明无需导入;「开始导入」不再出现
+    // 创建成功:引导「测试连通性」并说明无需同步;「开始同步」不再出现
     await user.click(screen.getByTestId('create-source-open'));
     await user.click(screen.getByRole('tab', { name: '在线点播(VOD)' }));
     await user.type(screen.getByLabelText('来源名称'), '再建片源');
     await user.type(screen.getByLabelText('在线点播根地址(Apple CMS URL)'), 'https://vod.example.com/api.php/provide/vod');
     await user.click(screen.getByTestId('create-source-submit'));
     await waitFor(() => expect(screen.getByTestId('source-created-next-step')).toBeVisible());
-    expect(screen.getByTestId('source-created-next-step')).toHaveTextContent('无需导入');
+    expect(screen.getByTestId('source-created-next-step')).toHaveTextContent('无需同步');
     expect(screen.queryByTestId('source-start-import')).not.toBeInTheDocument();
     // 下一步按钮接通既有测试流(013 起免当次密码直接探测):POST :id/test 即发
     await user.click(screen.getByTestId('source-start-test'));

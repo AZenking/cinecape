@@ -35,8 +35,7 @@ import { useUnsavedGuard } from './shared/unsaved-guard';
 import { useSettingsAccess } from './settings-access-provider';
 import { fetchAllSettingsSources, type RefreshDto, type SourceDto, type SourcePageDto } from './shared/settings-api';
 import type { EpgSourcePriorityDto } from '@hmp/shared';
-import { ArchiveSourceButton } from './components/archive-source-button';
-import { SourceRawViewerButton } from './components/source-raw-viewer-button';
+import { SourceRowMoreMenu } from './components/source-row-more-menu';
 
 /** 契约 016 §3.1:GET 响应(sources 按 priority ASC;仅启用源) */
 interface EpgSourcePriorityPageDto {
@@ -198,6 +197,20 @@ export function SettingsEpgPriorities(): ReactNode {
       return row === undefined ? [] : [row];
     });
   }, [draftOrder, draftCoversServer, serverRows]);
+  /** 启用源的匹配顺位(#1 最先):服务端级联仅遍历启用 EPG 源(priority ASC, id ASC),
+      停用源不参与匹配 —— 顺位只数启用行,停用行呈现「—」,不标注名次 */
+  const enabledRankById = useMemo(() => {
+    const ranks = new Map<string, number>();
+    let rank = 0;
+    for (const row of displayRows) {
+      if (row.source.enabled) {
+        rank += 1;
+        ranks.set(row.source.id, rank);
+      }
+    }
+    return ranks;
+  }, [displayRows]);
+
   const isDirty = draftCoversServer && serverOrder.some((id, index) => draftOrder?.[index] !== id);
 
   const guard = useUnsavedGuard(isDirty);
@@ -446,11 +459,18 @@ export function SettingsEpgPriorities(): ReactNode {
               {savedNotice}
             </p>
           ) : null}
+          {/* 匹配规则一行说明(与服务端事实一致:级联仅启用源、priority ASC;保存才生效) */}
+          <p className="text-sm text-muted" data-testid="epg-priorities-hint">
+            节目单按优先级升序匹配(#1 最先命中),已停用来源不参与匹配;调整顺序后点击「保存排序」生效。
+          </p>
+          {/* 窄屏横向滚动提示(与频道管理同一视觉约定;表格在 ScrollContainer 内滚动,页面不溢出) */}
+          <p className="text-sm text-muted md:hidden">左右滑动查看优先级、同步状态与更多操作</p>
           <Table data-testid="epg-priorities-list">
             <Table.ScrollContainer>
-              <Table.Content aria-label="EPG 来源优先级列表" className="min-w-[760px]">
+              <Table.Content aria-label="EPG 来源优先级列表" className="min-w-[860px]">
                 <Table.Header>
                   <Table.Column isRowHeader>来源</Table.Column>
+                  <Table.Column>优先级</Table.Column>
                   <Table.Column>同步状态</Table.Column>
                   <Table.Column className="text-right">操作</Table.Column>
                 </Table.Header>
@@ -472,14 +492,53 @@ export function SettingsEpgPriorities(): ReactNode {
                             <span className="text-sm text-muted">
                               {priority !== null ? `${priority.channelCount} 个频道` : '频道数量暂不可用'}
                               {source.lastSuccessAt !== null
-                                ? ` · 上次成功同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}`
-                                : ' · 尚无成功导入'}
+                                ? ` · 上次同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}`
+                                : ' · 尚无成功同步'}
                             </span>
+                          </div>
+                        </Table.Cell>
+                        {/* 优先级列(A3):名次 + 上移/下移,与原始数据/删除完全分离 */}
+                        <Table.Cell className="align-top">
+                          <div className="flex items-center gap-1">
+                            <span
+                              className={`min-w-7 text-sm font-medium ${source.enabled ? 'text-foreground' : 'text-muted'}`}
+                              data-testid={`epg-priority-rank-${source.id}`}
+                            >
+                              {source.enabled && prioritiesError === null ? `#${enabledRankById.get(source.id) ?? ''}` : '—'}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              isIconOnly
+                              isDisabled={index === 0 || isSaving}
+                              onPress={() => moveRow(index, -1)}
+                              aria-label={`上移 ${source.name}`}
+                              data-testid={`epg-priority-up-${source.id}`}
+                            >
+                              <ArrowUp size={16} aria-hidden="true" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              isIconOnly
+                              isDisabled={index === displayRows.length - 1 || isSaving}
+                              onPress={() => moveRow(index, 1)}
+                              aria-label={`下移 ${source.name}`}
+                              data-testid={`epg-priority-down-${source.id}`}
+                            >
+                              <ArrowDown size={16} aria-hidden="true" />
+                            </Button>
                           </div>
                         </Table.Cell>
                         <Table.Cell className="min-w-56 align-top">
                           {job === null ? <span className="text-muted">—</span> : null}
-                          {job?.status === 'succeeded' ? <span className="text-success">同步完成</span> : null}
+                          {job?.status === 'succeeded' ? (
+                            /* 状态点 + 语义色:与直播源看板同一呈现(A2) */
+                            <span className="flex items-center gap-2 text-success">
+                              <span className="inline-block size-1.5 rounded-full bg-success" aria-hidden="true" />
+                              同步完成
+                            </span>
+                          ) : null}
                           {job !== null && job.status === 'awaiting_confirmation' ? (
                             <div
                               className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
@@ -519,7 +578,7 @@ export function SettingsEpgPriorities(): ReactNode {
                               className="flex items-center rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
                               data-testid={`epg-source-job-${source.id}`}
                             >
-                              <span>导入失败:上次成功目录已保留;可重试立即同步,不影响现有内容。</span>
+                              <span>同步失败:上次成功目录已保留;可重试立即同步,不影响现有内容。</span>
                             </div>
                           ) : null}
 
@@ -533,12 +592,14 @@ export function SettingsEpgPriorities(): ReactNode {
                                   <ProgressBar.Fill />
                                 </ProgressBar.Track>
                               </ProgressBar>
-                              <span>正在导入…</span>
+                              <span>正在同步…</span>
                             </div>
                           ) : null}
                         </Table.Cell>
+                        {/* 操作列统一顺序(A1,与直播源同一肌肉记忆):
+                            1 立即同步 → 2 启停开关 + 状态文字 → 3 更多操作(原始数据/删除) */}
                         <Table.Cell className="align-top">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
                             <Button
                               variant="secondary"
                               size="sm"
@@ -563,39 +624,12 @@ export function SettingsEpgPriorities(): ReactNode {
                                 </span>
                               </Switch.Content>
                             </Switch>
-                            <SourceRawViewerButton
-                              sourceId={source.id}
-                              sourceName={source.name}
-                              sourceKind="epg"
-                            />
-                            <ArchiveSourceButton
+                            <SourceRowMoreMenu
                               sourceId={source.id}
                               sourceName={source.name}
                               sourceVersion={source.version}
                               sourceKind="epg"
                             />
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              isIconOnly
-                              isDisabled={index === 0 || isSaving}
-                              onPress={() => moveRow(index, -1)}
-                              aria-label={`上移 ${source.name}`}
-                              data-testid={`epg-priority-up-${source.id}`}
-                            >
-                              <ArrowUp size={16} aria-hidden="true" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              isIconOnly
-                              isDisabled={index === displayRows.length - 1 || isSaving}
-                              onPress={() => moveRow(index, 1)}
-                              aria-label={`下移 ${source.name}`}
-                              data-testid={`epg-priority-down-${source.id}`}
-                            >
-                              <ArrowDown size={16} aria-hidden="true" />
-                            </Button>
                           </div>
                         </Table.Cell>
                       </Table.Row>

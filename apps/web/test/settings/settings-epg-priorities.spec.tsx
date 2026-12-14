@@ -266,7 +266,7 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
     expect(rowA).toHaveTextContent('epg.example/xmltv.xml');
     // 真实计数仅在优先级投影提供时呈现(不臆造)
     expect(rowA).toHaveTextContent('180 个频道');
-    expect(rowA).toHaveTextContent('上次成功同步 2026-11-09 16:00:00');
+    expect(rowA).toHaveTextContent('上次同步 2026-11-09 16:00:00');
     expect(rowA).toHaveTextContent('已启用');
 
     // 停用源:不缺行,无优先级投影 → 不呈现臆造的频道数/同步时间
@@ -274,7 +274,7 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
     expect(rowB).toHaveTextContent('社区备用 EPG');
     expect(rowB).toHaveTextContent('已停用');
     expect(rowB).toHaveTextContent('频道数量暂不可用');
-    expect(rowB).toHaveTextContent('尚无成功导入');
+    expect(rowB).toHaveTextContent('尚无成功同步');
 
     // 初始无未保存提示,保存不可用
     expect(screen.queryByTestId('epg-priorities-dirty')).not.toBeInTheDocument();
@@ -441,11 +441,28 @@ describe('018 · EPG 来源合并看板(来源清单 × 优先级合一)', () =>
       () => {
         expect(
           screen.getAllByTestId('epg-source-job-src_epg_b').some((panel) =>
-            panel.textContent?.includes('导入失败'),
+            panel.textContent?.includes('同步失败'),
           ),
         ).toBe(true);
       },
       { timeout: 6000 },
     );
+  });
+
+  it('优先级投影失败降级:启用源顺位呈现「—」,不臆造 #1/#2(清单序兜底)', async () => {
+    getPrioritiesProblem = { status: 500, title: 'Internal Server Error', code: 'INTERNAL' };
+    renderBoard();
+
+    // 降级提示在位(暂按来源清单排序);清单仍渲染每源一行
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('优先级读取失败');
+    await screen.findByTestId('epg-priority-row-src_epg_a');
+
+    // 无优先级投影 → 启用源不再标注 #1/#2(清单序不代表匹配顺位);停用源本就「—」
+    expect(screen.getByTestId('epg-priority-rank-src_epg_a')).toHaveTextContent('—');
+    expect(screen.getByTestId('epg-priority-rank-src_epg_c')).toHaveTextContent('—');
+    expect(screen.getByTestId('epg-priority-rank-src_epg_b')).toHaveTextContent('—');
+    expect(screen.queryByText('#1')).not.toBeInTheDocument();
+    expect(screen.queryByText('#2')).not.toBeInTheDocument();
   });
 });

@@ -10,8 +10,8 @@ import { queryClient as appQueryClient } from '../../../src/shared/query/client'
 
 /**
  * T123(005-US8 前端测试,先 FAIL;013/ADR-0017 契约矩阵同步):来源创建→导入→快照确认流程(FR-037 + FR-041)。
- * - 创建成功出现「开始导入」下一步(免当次密码直接创建);
- * - 手动导入免当次密码直接执行,任务状态轮询;awaiting_confirmation 出现确认/丢弃;
+ * - 创建成功出现「开始同步」下一步(免当次密码直接创建);
+ * - 立即同步免当次密码直接执行,任务状态轮询;awaiting_confirmation 出现确认/丢弃;
  * - 失败保留上次成功目录状态(提示保留 + 「查看内容」入口不消失);
  * - 授权过期(403 SETTINGS_ACCESS_EXPIRED)立即隐藏主体并终止轮询;
  *   重新解锁后重读现值,草稿不自动提交(显式继续)。
@@ -135,7 +135,7 @@ function Page(): ReactNode {
 
 describe('T123 · 来源创建→导入→确认流程(FR-037)', () => {
   vi.setConfig({ testTimeout: 20000 });
-  it('创建成功出现「开始导入」下一步;点击后创建导入任务并轮询状态', async () => {
+  it('创建成功出现「开始同步」下一步;点击后创建同步任务并轮询状态', async () => {
     const user = userEvent.setup();
     // T025:来源页迁移 useAppQuery/useAppMutation 后需 QueryClientProvider;
     // 变更失效固定经应用单例(hooks.ts),观察端必须挂同一实例
@@ -157,10 +157,10 @@ describe('T123 · 来源创建→导入→确认流程(FR-037)', () => {
     await user.type(screen.getByLabelText('来源名称'), '新来源');
     await user.type(screen.getByLabelText('播放列表地址(M3U URL)'), 'http://media.example.tv/a.m3u');
     await user.click(screen.getByTestId('create-source-submit'));
-    // 创建成功:明确「开始导入」下一步
+    // 创建成功:明确「开始同步」下一步
     await waitFor(() => expect(screen.getByTestId('source-created-next-step')).toBeVisible());
     expect(calls('POST', '/api/settings/sources')).toHaveLength(1);
-    // 开始导入(免当次密码直接执行)
+    // 开始同步(免当次密码直接执行)
     await user.click(screen.getByTestId('source-start-import'));
     await waitFor(() => expect(calls('POST', '/api/settings/sources/s-2/refresh')).toHaveLength(1));
     // 任务状态轮询至 awaiting_confirmation:出现确认/丢弃
@@ -209,7 +209,7 @@ describe('T123 · 来源创建→导入→确认流程(FR-037)', () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByTestId('source-list')).toBeVisible());
-    await waitFor(() => expect(screen.getByText(/导入失败/)).toBeVisible(), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByText(/同步失败/)).toBeVisible(), { timeout: 4000 });
     expect(screen.getByText(/上次成功目录已保留/)).toBeVisible();
     // 查看内容入口仍在(上次成功发布存在)
     expect(screen.getByTestId('source-view-s-1')).toBeVisible();
@@ -275,7 +275,9 @@ describe('021 · 来源归档按钮与原始数据查看器', () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId('source-list')).toBeVisible());
 
-    await user.click(screen.getByTestId('source-delete-s-1'));
+    // A1:删除收拢进「更多操作」菜单(不再与原始数据/排序夹排);弹层挂载在菜单外
+    await user.click(screen.getByTestId('source-more-s-1'));
+    await user.click(await screen.findByTestId('source-delete-s-1'));
     expect(await screen.findByText('删除「直播源」？')).toBeVisible();
     await user.click(screen.getByRole('button', { name: '归档来源' }));
 
@@ -293,7 +295,9 @@ describe('021 · 来源归档按钮与原始数据查看器', () => {
     renderPage();
     await waitFor(() => expect(screen.getByTestId('source-list')).toBeVisible());
 
-    await user.click(screen.getByTestId('source-raw-open-s-1'));
+    // A1:原始数据同样经「更多操作」菜单进入;菜单收起不卸载查看器
+    await user.click(screen.getByTestId('source-more-s-1'));
+    await user.click(await screen.findByTestId('source-raw-open-s-1'));
     expect(await screen.findByText('原始导入数据 · 直播源')).toBeVisible();
     expect(
       await screen.findByText(/暂无原始快照。执行一次「立即同步」成功后/),

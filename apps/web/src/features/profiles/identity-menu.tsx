@@ -62,10 +62,15 @@ export function IdentityMenu(): ReactNode {
   const profile = session.activeProfile;
   return (
     <Dropdown>
-      <Dropdown.Trigger className="flex items-center gap-2 rounded px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+      <Dropdown.Trigger
+        className="flex items-center gap-2 rounded px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label={`身份菜单:${profile.name}`}
+      >
         {/* 022：头像三态统一渲染（预置图标 / 上传图片 / 首字），可读名由相邻姓名承担 */}
         <ProfileAvatar avatar={profile.avatar} name={profile.name} color={profileAvatarColor(profile)} size="xs" />
-        <span className="text-sm">{profile.name}</span>
+        {/* 窄屏(<sm)仅头像:姓名字段让位导航/搜索,避免 360–640px 顶栏重叠;
+            可读名由触发器 aria-label 承担,桌面姓名照常呈现 */}
+        <span className="hidden text-sm sm:inline">{profile.name}</span>
       </Dropdown.Trigger>
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu

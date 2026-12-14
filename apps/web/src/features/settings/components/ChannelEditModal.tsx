@@ -843,7 +843,7 @@ export function ChannelEditModal({
                         </div>
                       ) : (
                         <div className="rounded-xl border border-warning/30 bg-warning-soft/20 p-3 text-sm text-warning">
-                          暂无可用 EPG 数据源，请先在「EPG 来源」标签添加并同步 XMLTV 数据源。
+                          暂无可用节目单数据源，请先在「节目单」标签添加并同步 XMLTV 数据源。
                         </div>
                       )}
 

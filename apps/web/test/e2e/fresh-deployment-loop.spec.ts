@@ -312,7 +312,7 @@ test.describe.serial('T139 · 新环境完整闭环(SC-010 / FR-048)', () => {
     await page.getByTestId('create-source-submit').click();
     await expect(page.getByTestId('source-created-next-step')).toContainText(IPTV_SOURCE_NAME);
     await page.getByTestId('source-start-import').click();
-    await expect(page.getByTestId('app-toast-region')).toContainText('导入任务已创建', { timeout: 10_000 });
+    await expect(page.getByTestId('app-toast-region')).toContainText('同步任务已创建', { timeout: 10_000 });
     const iptvRefreshId = nextRefreshId()[nextRefreshId().length - 1];
     expect(iptvRefreshId, '应捕获 IPTV 导入任务 id').toBeDefined();
     await expectRefreshTerminal(page, iptvRefreshId!, 'succeeded');
@@ -331,13 +331,13 @@ test.describe.serial('T139 · 新环境完整闭环(SC-010 / FR-048)', () => {
     await page.getByTestId('create-source-submit').click();
     await expect(page.getByTestId('source-created-next-step')).toContainText(NAS_SOURCE_NAME);
     await page.getByTestId('source-start-import').click();
-    await expect(page.getByTestId('app-toast-region')).toContainText('导入任务已创建', { timeout: 10_000 });
+    await expect(page.getByTestId('app-toast-region')).toContainText('同步任务已创建', { timeout: 10_000 });
     const nasRefreshId = nextRefreshId()[nextRefreshId().length - 1];
     expect(nasRefreshId, '应捕获 NAS 导入任务 id').toBeDefined();
     await expectRefreshTerminal(page, nasRefreshId!, 'succeeded');
 
-    // NAS 来源行回写成功事实(不再显示「尚无成功导入」)
-    await expect(page.getByTestId('source-list').locator('li', { hasText: NAS_SOURCE_NAME })).not.toContainText('尚无成功导入');
+    // NAS 来源行回写成功事实(不再显示「尚无成功同步」)
+    await expect(page.getByTestId('source-list').locator('li', { hasText: NAS_SOURCE_NAME })).not.toContainText('尚无成功同步');
 
     // 目录事实(服务端):频道 2 + 视频 1,均为可用
     const channels = await page.request.get('/api/public/media?type=channel&pageSize=20');
