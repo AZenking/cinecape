@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test';
  * - 场景 1(本文件场景 1)多源导入聚合:两个含同名频道的 M3U 源经受控导入后,频道
  *   列表仅出现单个频道(API total=1 + 网格单卡片),resolve 下发两条物理线路
  *   (lines[] + selectedLineId;016 api.md §2.1 走现行 POST /playback/resolve 增量);
- * - 场景 2(场景 2)当前节目与进度:/live/channels 卡片呈现当前节目标题 + HeroUI
+ * - 场景 2(场景 2)当前节目与进度:/live/channels 卡片呈现当前节目标题 +
  *   ProgressBar aria 值,观看页伴随信息区呈现下一档;now-playing 批量投影接口直查
  *   断言(016 api.md §1.1,progress 由服务端按 now 计算);
  * - 场景 3(场景 3)多 EPG 级联与手动绑定:主源缺排期频道由备源补位(matchMode=
@@ -648,7 +648,7 @@ test.describe.serial('016 T026 · 多源直播与多 EPG 走查(quickstart 场�
     const currentTitle = projection?.current?.title ?? '';
     const nextTitle = projection?.next?.title ?? '';
 
-    // ── 频道卡片:当前节目标题 + HeroUI ProgressBar aria 值(016 T010;US1 验收 1)──
+    // ── 频道卡片:当前节目标题 + ProgressBar aria 值(016 T010;US1 验收 1)──
     await page.goto(`/live/channels?group=${world.groupKey}`);
     const grid = page.getByRole('region', { name: `${GROUP_LABEL} · 频道` });
     const cctvCard = grid.getByRole('article', { name: `频道 ${cctv!.media.title}` });

@@ -1,8 +1,9 @@
 /**
  * SettingsLayout
  *
- * 设置中心的布局基准与 Figma HeroUI Kit 保持一致：
- * - 桌面端为 256px 侧栏 + 自适应内容区；侧栏使用 HeroUI Surface/ListBox；
+ * 设置中心的布局基准与 Figma 设计稿保持一致：
+ * - 桌面端为 256px 侧栏 + 自适应内容区；侧栏使用 shadcn 替代件 Surface/ListBox
+ *   (components/ui,ListBox 基于 react-aria-components,role/键盘行为不变)；
  * - 页面主体使用统一 864px 内容轨道，页头与 Card 的间距遵循 4px rhythm；
  * - 窄屏折叠为菜单按钮，所有导航仍由当前 URL 派生；
  * - 顶栏是**整屏**顶栏(shared/ui AppHeader,100% 视口宽),常驻公共导航(首页/点播/直播,
@@ -16,7 +17,16 @@ import {
   Database, House, LogOut, Menu, Monitor, Palette, Play, Server, Shield, Tv, UserRound, Users,
   type LucideIcon,
 } from 'lucide-react';
-import { Alert, Button, Header, Label, ListBox, Modal, Surface } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Header } from '@/components/ui/header';
+import { Label } from '@/components/ui/label';
+import { ListBox } from '@/components/ui/list-box';
+import { Surface } from '@/components/ui/surface';
 import { useOptionalSession } from '../app/session-provider';
 import { IdentityMenu } from '../features/profiles/identity-menu';
 import { ProfileAvatar, profileAvatarColor } from '../features/profiles/profile-avatar';
@@ -92,7 +102,7 @@ function SettingsSubmenu({
             id={module.key}
             textValue={module.title}
             aria-label={module.title}
-            className="group flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 text-sm text-muted transition-colors hover:bg-white/5 hover:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-[-2px] data-[focus-visible=true]:outline-accent data-[selected=true]:border-accent/20 data-[selected=true]:bg-accent/10 data-[selected=true]:font-medium data-[selected=true]:text-foreground"
+            className="group flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-transparent px-3 text-sm text-muted transition-colors hover:bg-foreground/5 hover:text-foreground data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-[-2px] data-[focus-visible=true]:outline-accent data-[selected=true]:border-accent/20 data-[selected=true]:bg-accent/10 data-[selected=true]:font-medium data-[selected=true]:text-foreground"
           >
             <Icon aria-hidden="true" className="size-[18px] shrink-0 group-data-[selected=true]:text-accent" />
             <Label className="cursor-pointer text-sm leading-5">{module.title}</Label>
@@ -118,7 +128,7 @@ function SettingsSubmenu({
     <Surface
       variant="default"
       className={`flex h-full min-h-0 flex-col rounded-none shadow-none ${
-        mobile ? 'bg-transparent px-4 py-4' : 'border-r border-white/[0.07] bg-white/[0.02] px-4 py-6'
+        mobile ? 'bg-transparent px-4 py-4' : 'border-r border-border/70 bg-foreground/[0.02] px-4 py-6'
       }`}
     >
       <nav aria-label="设置子菜单" className="flex min-h-0 flex-1 flex-col">
@@ -153,10 +163,10 @@ function SettingsSubmenu({
           ) : null}
         </div>
 
-        <div className="mt-4 shrink-0 border-t border-white/[0.08] pt-3">
+        <div className="mt-4 shrink-0 border-t border-separator pt-3">
           <Button
             variant="ghost"
-            className="min-h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm text-muted hover:bg-white/5 hover:text-foreground"
+            className="min-h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm text-muted hover:bg-foreground/5 hover:text-foreground"
             onPress={() => setLogoutConfirmOpen(true)}
             data-testid="sidebar-logout"
           >
@@ -167,38 +177,36 @@ function SettingsSubmenu({
       </nav>
 
       {logoutConfirmOpen ? (
-        <Modal.Backdrop
+        <AlertDialog
           isOpen
           onOpenChange={(open) => {
             if (!open) {
               setLogoutConfirmOpen(false);
             }
           }}
+          size="sm"
+          className="gap-3"
           data-testid="logout-confirm-overlay"
         >
-          <Modal.Container placement="center" size="xs">
-            <Modal.Dialog role="alertdialog" aria-label="退出登录" className="gap-3">
-              <h2 className="text-base font-semibold text-foreground">退出登录</h2>
-              <p role="alert" className="text-sm text-muted">
-                确认退出当前账号？退出后需重新登录才能继续观看。
-              </p>
-              <div className="mt-1 flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => setLogoutConfirmOpen(false)}
-                  data-testid="logout-cancel"
-                  autoFocus
-                >
-                  取消
-                </Button>
-                <Button variant="danger" size="sm" onPress={handleLogout} data-testid="logout-confirm">
-                  退出登录
-                </Button>
-              </div>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
+          <AlertDialogTitle className="text-base font-semibold text-foreground">退出登录</AlertDialogTitle>
+          <p role="alert" className="text-sm text-muted">
+            确认退出当前账号？退出后需重新登录才能继续观看。
+          </p>
+          <div className="mt-1 flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => setLogoutConfirmOpen(false)}
+              data-testid="logout-cancel"
+              autoFocus
+            >
+              取消
+            </Button>
+            <Button variant="destructive" size="sm" onPress={handleLogout} data-testid="logout-confirm">
+              退出登录
+            </Button>
+          </div>
+        </AlertDialog>
       ) : null}
     </Surface>
   );
@@ -235,8 +243,7 @@ function SettingsShell({ isMainProfile: propIsMainProfile }: SettingsLayoutProps
             {wide ? null : (
               /* 窄屏收拢为图标按钮(与浮动导航条同一套圆形按钮语言),省出菜单居中所需宽度 */
               <Button
-                isIconOnly
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
                 aria-label="菜单"
                 aria-expanded={menuOpen}
@@ -265,11 +272,11 @@ function SettingsShell({ isMainProfile: propIsMainProfile }: SettingsLayoutProps
         <div className="min-w-0 flex-1">
           {access.unsavedNotice ? (
             <div className="mx-auto w-full max-w-[960px] px-6 pt-6 sm:px-8 lg:px-12">
-              <Alert status="warning" data-testid="settings-access-lost-notice">
-                <Alert.Content>
-                  <Alert.Title>检测到管理授权变化,编辑未保存</Alert.Title>
-                  <Alert.Description>请通过右上角头像菜单重新选择主管理员档案后再核对最新配置。</Alert.Description>
-                </Alert.Content>
+              <Alert variant="warning" data-testid="settings-access-lost-notice">
+                <AlertContent>
+                  <AlertTitle>检测到管理授权变化,编辑未保存</AlertTitle>
+                  <AlertDescription>请通过右上角头像菜单重新选择主管理员档案后再核对最新配置。</AlertDescription>
+                </AlertContent>
               </Alert>
             </div>
           ) : null}

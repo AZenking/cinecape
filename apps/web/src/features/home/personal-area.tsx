@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { LoadingSpinner, RetryableAlert } from '../../shared/ui';
 import { useSession } from '../../app/session-provider';
 import { formatApiError } from '../../shared/query/error';

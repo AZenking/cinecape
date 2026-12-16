@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { ChannelRowDto } from '@hmp/shared';
-import { Alert, Button } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { keepPreviousData } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
 import { fetchLiveChannels, fetchLiveGroups, type LiveChannelQuery } from './live-api';
@@ -162,14 +163,14 @@ export function LivePage(): ReactNode {
       ) : null}
 
       {groupsResource.status === 'error' && groupsResource.data === null ? (
-        <Alert status="danger" role="alert" className="mb-4">
-          <Alert.Title>直播分组加载失败</Alert.Title>
-          <Alert.Description>服务暂时不可用,可以重试;不影响其他分区。</Alert.Description>
-          <Alert.Content>
+        <Alert role="alert" className="mb-4" variant="destructive">
+          <AlertTitle>直播分组加载失败</AlertTitle>
+          <AlertDescription>服务暂时不可用,可以重试;不影响其他分区。</AlertDescription>
+          <AlertContent>
             <Button size="sm" variant="outline" onPress={retryGroups}>
               重试
             </Button>
-          </Alert.Content>
+          </AlertContent>
         </Alert>
       ) : null}
 

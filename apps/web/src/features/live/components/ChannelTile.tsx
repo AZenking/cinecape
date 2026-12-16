@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import { Button, Card, Chip, ProgressBar, Tooltip } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { CardContent, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { Bell } from 'lucide-react';
 import type { ChannelRowDto, ExperienceProgrammeDto } from '@hmp/shared';
 import { usePlayAction } from '../../playback/use-play-action';
@@ -12,8 +16,9 @@ import { formatRangeInZone, formatTimeInZone } from '../live-format';
 /**
  * 直播频道瓦片卡(Netflix 式 16:9 瓦片;T069/T070/T071 演进,FR-021/023/024):
  *
- * - 容器 = HeroUI v3 `Card`(唯一外壳;`render={<article />}` 保留 role=article,
- *   信息区用 Card.Header/Card.Content);Card 追加 p-0/overflow-hidden 让海报通栏。
+ * - 容器 = 原生 <article>(role=article 与既有 className 契约不变;shadcn Card 根
+ *   为 div 且无 render prop,故根部显式补齐卡片基类净效果(迁移前视觉基线):
+ *   relative flex flex-col),信息区用 shadcn CardContent/CardTitle。
  * - 2026-11-18 设计稿调整:节目有海报时优先用 16:9 节目剧照铺满底板,无海报才回退
  *   频道标识渐变底板;左上角频道台标、右上角直播角标;信息区先展示节目名，再展示频道名与播出时段;即将播放卡在
  *   节目名右侧提供开播提醒铃铛。
@@ -125,11 +130,10 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
   const posterRef = slotProgramme?.posterRef ?? null;
 
   return (
-    // HeroUI v3 Card 作为唯一容器;p-0/overflow-hidden 让海报通栏,圆角/阴影走原生样式。
-    // render 成 <article> 保留可访问语义(role=article)与既有查询契约。
-    <Card<"article">
-      render={(props) => <article {...props} />}
-      className="group min-w-0 gap-0 overflow-hidden rounded-xl border border-transparent bg-transparent p-0 shadow-none transition-colors hover:bg-surface focus-within:border-focus"
+    // 唯一容器 = 原生 article(保留 role=article 与既有查询契约);
+    // p-0/overflow-hidden 让海报通栏,显式 flex-col 承接原 Card 基类布局。
+    <article
+      className="group relative flex min-w-0 flex-col gap-0 overflow-hidden rounded-xl border border-transparent bg-transparent p-0 shadow-none transition-colors hover:bg-surface focus-within:border-focus"
       aria-label={`频道 ${channelTitle}`}
     >
       {/* 16:9 底板:有节目海报用剧照铺满,无海报回退频道标识渐变底板(装饰层 aria-hidden) */}
@@ -207,13 +211,9 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
         </div>
 
         {slot === 'current' && liveCurrent !== null ? (
-          <Chip
-            size="sm"
-            variant="soft"
-            className="pointer-events-none absolute right-2.5 top-2.5 z-[1] bg-surface-tertiary/90 text-xs text-foreground backdrop-blur-sm"
-          >
-            直播
-          </Chip>
+          <Badge className="pointer-events-none absolute right-2.5 top-2.5 z-[1] border-0 bg-surface-tertiary/90 px-1 py-0 text-xs leading-5 text-foreground backdrop-blur-sm">
+            <span className="px-0.5">直播</span>
+          </Badge>
         ) : null}
 
         {/* 整块 16:9 底板是卡片的主点击区(无可见按钮/图标):
@@ -241,25 +241,19 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
         {/* 当前节目进度微条(恢复 016 T010 的卡面进度):智能时钟 15s 平滑推进,
             current=null 时整条隐藏;覆盖在底板下沿,不拦截底板播放入口。 */}
         {slot === 'current' && liveCurrent !== null ? (
-          <ProgressBar
+          <Progress
             aria-label="节目播放进度"
             value={programme.progressPercent}
-            size="sm"
-            color="accent"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[2]"
-          >
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] w-full [&_[data-slot=progress-track]]:rounded-xs [&_[data-slot=progress-track]]:bg-default"
+          />
         ) : null}
       </div>
 
-      <Card.Content className="min-w-0 gap-0 px-2.5 pb-2.5 pt-1">
+      <CardContent className="flex min-w-0 flex-1 flex-col gap-0 px-2.5 pb-2.5 pt-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {slotProgramme !== null ? (
-            <Card.Title className="min-w-0 text-base font-semibold leading-snug">
-              <Tooltip>
+            <CardTitle className="min-w-0 text-base font-semibold leading-snug">
+              <TooltipTrigger delay={1500}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -278,9 +272,11 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
                 >
                   <span className="line-clamp-2">{slotProgramme.title}</span>
                 </Button>
-                <Tooltip.Content>{slotProgramme.title}</Tooltip.Content>
-              </Tooltip>
-            </Card.Title>
+                <Tooltip className="break-all rounded-xl bg-overlay p-2 text-foreground shadow-overlay">
+                  {slotProgramme.title}
+                </Tooltip>
+              </TooltipTrigger>
+            </CardTitle>
           ) : (
             /* 无节目占位可点开共享详情面板(none 态:保留频道身份 +「暂无节目单」,
                主操作仍可播放当前直播,FR-012/012 T018;焦点环同相邻节目按钮) */
@@ -306,8 +302,7 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
 
           {slot === 'upcoming' && slotProgramme !== null ? (
             <Button
-              isIconOnly
-              size="sm"
+              size="icon-sm"
               variant="ghost"
               aria-pressed={reminder.reminded}
               aria-label={reminder.reminded ? `取消《${slotProgramme.title}》开播提醒` : `预约《${slotProgramme.title}》开播提醒`}
@@ -324,7 +319,7 @@ export function ChannelTile({ row, slot = 'current', timezone, onOpenProgramme }
             <span className="hmp-tabular-nums shrink-0">{timeLabel}</span>
           ) : null}
         </div>
-      </Card.Content>
-    </Card>
+      </CardContent>
+    </article>
   );
 }

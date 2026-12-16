@@ -18,7 +18,8 @@
  * - 键盘:Tab 进入、Enter 切换,Esc 关闭(宿主监听);当前频道行标记「当前」。
  */
 import { useCallback, useMemo, type ReactNode } from 'react';
-import { Button, Skeleton } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { X } from 'lucide-react';
 import type { ChannelPageDto, ChannelRowDto } from '@hmp/shared';
 import { useAppQuery } from '../../../shared/query/hooks';
@@ -158,7 +159,7 @@ function LiveGuidePanelBody({ onClose, currentChannelId, onZap }: LiveGuidePanel
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
         <span className="text-sm font-semibold text-foreground">正在直播</span>
-        <Button size="sm" variant="ghost" isIconOnly aria-label="关闭节目单" onPress={onClose}>
+        <Button size="icon-sm" variant="ghost" aria-label="关闭节目单" onPress={onClose}>
           <X aria-hidden="true" className="size-4" />
         </Button>
       </div>

@@ -16,7 +16,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient as appQueryClient } from '../../src/shared/query/client';
 
 /**
- * T010(006-US1,先 FAIL)· 原生 <select> → HeroUI Select 等价性组件测试:
+ * T010(006-US1,先 FAIL)· 原生 <select> → shadcn Select 等价性组件测试:
  * - 选项集合与替换前一致、当前值正确回显(onSelectionChange 绑定既有 state);
  * - 键盘可开合(Enter/方向键)、焦点落在触发器上(可焦点可见,FR-003);
  * - 变更回调语义等价:设置页常规操作免当次密码直接保存(013/ADR-0017,请求体不带

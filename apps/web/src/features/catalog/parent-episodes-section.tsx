@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Button } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { Vod } from '@hmp/shared';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -137,11 +138,11 @@ export function ParentEpisodesSection({
 
       {detailChanged ? (
         <div role="alert">
-          <Alert status="danger" className="w-full">
-            <Alert.Content>
-              <Alert.Title>内容已更新，需要重新加载分集</Alert.Title>
-              <Alert.Description>将从第一页重新读取最新分集，已加载的旧分页会被丢弃。</Alert.Description>
-            </Alert.Content>
+          <Alert className="w-full" variant="destructive">
+            <AlertContent>
+              <AlertTitle>内容已更新，需要重新加载分集</AlertTitle>
+              <AlertDescription>将从第一页重新读取最新分集，已加载的旧分页会被丢弃。</AlertDescription>
+            </AlertContent>
           </Alert>
         </div>
       ) : null}

@@ -2,7 +2,9 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ExperienceProgrammeDto, GuideWindowDto } from '@hmp/shared';
-import { Card, Chip, Tooltip } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChannelLogo } from '../live/components/channel-logo';
 import { ProgrammePoster } from '../shared-programme/programme-poster';
 import { useServerNow } from '../../shared/time/use-server-now';
@@ -47,7 +49,7 @@ import {
  *   23/25 小时日按真实日长,DST 重复小时刻度附 GMT 偏移、缺失小时不补造);
  * - 节目块展示名称与起止;当前节目判定沿用 R8(start<=now<end,取 startsAt 最近、
  *   同起点按 key 升序 —— pickCurrentProgramme),块上加绿色 LIVE 角标
- *   (015 T013:HeroUI Chip success 语义 token + 文字「LIVE」,不以颜色为唯一区分,
+ *   (015 T013:success 语义 token + 文字「LIVE」,不以颜色为唯一区分,
  *   aria 保留「正在直播」语义);
  * - 节目块点击分流(015 T013,R6/ui-layout §3.2):与 NOW 相交的 current 块 =
  *   直播语义,点击直接起播该频道当前直播(onPlayChannel 统一入口,游客先登录、
@@ -290,9 +292,9 @@ const GuideChannelRow = memo(function GuideChannelRow({
           <span className="flex min-w-0 items-center gap-1">
             <span className="hmp-truncate min-w-0 text-2xs font-medium leading-tight">{programme.title}</span>
             {isCurrent && showTimeLine ? (
-              <Chip aria-hidden="true" color="danger" size="sm" variant="soft" className="h-4 shrink-0 px-1 text-3xs">
+              <Badge aria-hidden="true" className="h-4 shrink-0 bg-danger-soft px-1 py-0 text-3xs text-danger-soft-foreground">
                 LIVE
-              </Chip>
+              </Badge>
             ) : null}
           </span>
           {showTimeLine ? (
@@ -306,7 +308,7 @@ const GuideChannelRow = memo(function GuideChannelRow({
     const card = (
     <Card
       key={programme.key}
-      className={`hmp-truncate hmp-tabular-nums absolute overflow-hidden rounded-lg p-0 ${
+      className={`hmp-truncate hmp-tabular-nums absolute gap-0 overflow-hidden rounded-lg p-0 ring-0 ${
         selectedKey === programme.key
           ? 'z-10 border border-accent bg-accent/20 text-foreground shadow-md ring-2 ring-accent/40'
           : isCurrent
@@ -324,18 +326,12 @@ const GuideChannelRow = memo(function GuideChannelRow({
       }}
     >
       {needsTooltip ? (
-        <Tooltip delay={400}>
-          <Tooltip.Trigger<"button">
-            render={({ children, ...triggerProps }) => (
-              <button {...triggerProps} {...blockButtonProps}>
-                {children}
-              </button>
-            )}
-          >
-            {blockContent}
-          </Tooltip.Trigger>
-          <Tooltip.Content>{programme.title}</Tooltip.Content>
-        </Tooltip>
+        <TooltipTrigger delay={400}>
+          <button {...blockButtonProps}>{blockContent}</button>
+          <Tooltip className="break-all rounded-xl bg-overlay p-2 text-foreground shadow-overlay">
+            {programme.title}
+          </Tooltip>
+        </TooltipTrigger>
       ) : (
         <button {...blockButtonProps}>{blockContent}</button>
       )}
@@ -353,9 +349,9 @@ const GuideChannelRow = memo(function GuideChannelRow({
       {/* 频道列:sticky left;整格即「播放该频道当前直播」按钮。
           产品要求:列内只展示台标(logo 接口),频道名改由 Tooltip 悬浮展示;
           背景与节目区区分,右缘渐变阴影提示可横向滚动 */}
-      <Tooltip delay={200}>
-        <Tooltip.Trigger
-          className="sticky left-0 z-30 flex shrink-0 items-center justify-center gap-1.5 border-r border-white/10 bg-surface-secondary px-2 transition-colors hover:bg-surface-tertiary"
+      <TooltipTrigger delay={200}>
+        <div
+          className="sticky left-0 z-30 flex shrink-0 items-center justify-center gap-1.5 border-r border-border bg-surface-secondary px-2 transition-colors hover:bg-surface-tertiary"
           style={{ width: CHANNEL_COL_PX, height: ROW_HEIGHT_PX }}
         >
         <button
@@ -396,11 +392,11 @@ const GuideChannelRow = memo(function GuideChannelRow({
             className="pointer-events-none absolute inset-y-0 right-0 w-3 translate-x-full bg-gradient-to-r from-background/70 to-transparent"
           />
         </button>
-        </Tooltip.Trigger>
-        <Tooltip.Content>
+        </div>
+        <Tooltip className="break-all rounded-xl bg-overlay p-2 text-foreground shadow-overlay">
           <p>{channel.media.title}</p>
-        </Tooltip.Content>
-      </Tooltip>
+        </Tooltip>
+      </TooltipTrigger>
 
       {/* 节目轴:当天节目块 + 次日尾巴段(无级横向拖拽);行宽 = 当天 + 尾巴 */}
       <div className="relative shrink-0" style={{ width: timelineWidth, height: ROW_HEIGHT_PX }}>

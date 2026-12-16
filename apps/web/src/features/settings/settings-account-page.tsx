@@ -10,7 +10,11 @@
  *   重新解锁后重挂 —— settings 域挂载即清硬请求,等价原 reloadEpoch 重读,FR-041)。
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Input, Label, Separator, TextField } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import { privateFetch, isFetchApiError } from '../../shared/fetch';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
@@ -55,7 +59,7 @@ export function SettingsAccountPage(): ReactNode {
           <div className="w-full" data-testid="account-summary">
             {/* 卡片标题不再重复页标题(账号信息),改为说明这张卡到底装了什么。 */}
             <SettingsSection title="登录凭据">
-              <dl className="flex flex-col divide-y divide-white/[0.06] text-sm">
+              <dl className="flex flex-col divide-y divide-border/60 text-sm">
                 <div className="flex items-center justify-between gap-8 py-2.5">
                   <dt className="text-sm text-muted">用户名</dt>
                   <dd className="text-right font-medium text-foreground">{account.data.username}</dd>
@@ -184,9 +188,9 @@ function PasswordChangeSection({ username }: { username: string }): ReactNode {
                 <span className="text-sm font-medium text-foreground">当前密码</span>
                 <span className="text-sm text-muted">{username} 的主账号密码</span>
               </div>
-              <TextField className={SETTINGS_CONTROL_CLASS} value={oldPassword} onChange={setOldPassword} isDisabled={busy} autoComplete="off">
+              <TextField className={`${SETTINGS_CONTROL_CLASS} flex flex-col gap-1`} value={oldPassword} onChange={setOldPassword} isDisabled={busy} autoComplete="off">
                 <Label className="sr-only">当前密码({username} 的主账号密码)</Label>
-                <Input name="currentPassword" type="password" placeholder="••••••••" variant="secondary" data-testid="current-password-input" />
+                <Input name="currentPassword" type="password" placeholder="••••••••" data-testid="current-password-input" />
               </TextField>
             </div>
             <Separator />
@@ -195,9 +199,9 @@ function PasswordChangeSection({ username }: { username: string }): ReactNode {
                 <span className="text-sm font-medium text-foreground">新密码</span>
                 <span className="text-sm text-muted">8~128 位</span>
               </div>
-              <TextField className={SETTINGS_CONTROL_CLASS} value={newPassword} onChange={setNewPassword} isDisabled={busy} autoComplete="new-password">
+              <TextField className={`${SETTINGS_CONTROL_CLASS} flex flex-col gap-1`} value={newPassword} onChange={setNewPassword} isDisabled={busy} autoComplete="new-password">
                 <Label className="sr-only">新密码(8~128 位)</Label>
-                <Input name="newPassword" type="password" placeholder="••••••••" variant="secondary" data-testid="new-password-input" />
+                <Input name="newPassword" type="password" placeholder="••••••••" data-testid="new-password-input" />
               </TextField>
             </div>
             <Separator />
@@ -206,9 +210,9 @@ function PasswordChangeSection({ username }: { username: string }): ReactNode {
                 <span className="text-sm font-medium text-foreground">确认新密码</span>
                 <span className="text-sm text-muted">再次输入新密码</span>
               </div>
-              <TextField className={SETTINGS_CONTROL_CLASS} value={confirmPassword} onChange={setConfirmPassword} isDisabled={busy} autoComplete="new-password">
+              <TextField className={`${SETTINGS_CONTROL_CLASS} flex flex-col gap-1`} value={confirmPassword} onChange={setConfirmPassword} isDisabled={busy} autoComplete="new-password">
                 <Label className="sr-only">确认新密码</Label>
-                <Input name="confirmPassword" type="password" placeholder="••••••••" variant="secondary" data-testid="confirm-password-input" />
+                <Input name="confirmPassword" type="password" placeholder="••••••••" data-testid="confirm-password-input" />
               </TextField>
             </div>
           </div>

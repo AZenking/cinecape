@@ -217,10 +217,10 @@ describe('T123 · 来源创建→导入→确认流程(FR-037)', () => {
     expect(fetchCalls.every((call) => call.method === 'GET' || call.method === 'POST')).toBe(true);
   });
 
-  it('启停开关可点:点击可见轨道即直接提交启停(Control 位于可点击 Switch.Content 内;回归钉)', async () => {
-    // 背景:HeroUI Switch 根(react-aria SwitchField)是无交互 div,唯一可点击区域是
-    // Switch.Content(SwitchButton label)。Control 若写在其外(与 Content 平级),
-    // 真实浏览器点击可见轨道不触发 onChange(getByRole('switch') 直点 input 的旧测法探不到)。
+  it('启停开关可点:点击可见轨道即直接提交启停(轨道位于可点击 label 内;回归钉)', async () => {
+    // 背景:RAC Switch 的可点击区域是 label(shadcn 版根即轨道,thumb 为可见滑块)。
+    // 可见轨道若写在 label 外,真实浏览器点击可见轨道不触发 onChange
+    // (getByRole('switch') 直点 input 的旧测法探不到)。
     const user = userEvent.setup();
     appQueryClient.clear();
     render(
@@ -236,7 +236,8 @@ describe('T123 · 来源创建→导入→确认流程(FR-037)', () => {
     );
     await waitFor(() => expect(screen.getByTestId('source-list')).toBeVisible());
     // 结构钉:可见轨道必须在可点击 label 内,且该 label 关联 role=switch 的隐藏 input
-    const track = document.querySelector('[data-slot="switch-control"]');
+    // (shadcn Switch 的可见滑块 data-slot="switch-thumb")
+    const track = document.querySelector('[data-slot="switch-thumb"]');
     expect(track).not.toBeNull();
     const clickableLabel = track?.closest('label') ?? null;
     expect(clickableLabel).not.toBeNull();

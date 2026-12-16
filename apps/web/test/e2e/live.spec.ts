@@ -175,7 +175,7 @@ test.describe('直播首页(T062 · 游客)', () => {
     await card.getByRole('button', { name: '播放 夹具频道 197 当前直播' }).click();
     // US3 统一受控播放:游客点击 → 统一登录选档弹层(同一业务流程,FR-011)。
     // 登录选档前媒体流/播放请求为零(登录流程本体属 US2/US3)
-    const authDialog = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const authDialog = page.getByRole('dialog', { name: '登录' });
     await expect(authDialog.getByRole('heading', { name: '登录' })).toBeVisible();
     expect(mediaRequests).toEqual([]);
     // 取消登录:回原页面,零播放/媒体请求保持

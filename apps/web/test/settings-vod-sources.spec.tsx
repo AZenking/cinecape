@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SettingsAccessProvider } from '../src/features/settings/settings-access-provider';
 import { AppToastRegion } from '../src/shared/ui';
-import { Toast } from '@heroui/react';
+import { toast } from 'sonner';
 import { SettingsLayout } from '../src/layouts/SettingsLayout';
 import { queryClient as appQueryClient } from '../src/shared/query/client';
 import type { Vod } from '@hmp/shared';
@@ -150,7 +150,7 @@ function installFetch(): void {
 
 beforeEach(() => {
     // Toast 队列为模块级共享:清空避免上一用例遗留文案污染本用例断言
-    Toast.toast.clear();
+    toast.dismiss();
   fetchCalls = [];
   unlocked = true;
   postTestResponse = null;

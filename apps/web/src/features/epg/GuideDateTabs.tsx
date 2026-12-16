@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ToggleButton } from '@heroui/react';
+import { Toggle } from '@/components/ui/toggle';
 import { guideDateLabel } from './guide-time';
 
 /**
@@ -8,9 +8,9 @@ import { guideDateLabel } from './guide-time';
  * - 每个日期胶囊两行:上行 = 相对标签/星期(今天|明天|后天|周X),下行 = M月D日;
  *   上行是**视觉辅助**,可读名仍由两行文本自然拼接,故 textContent 恒含
  *   「M月D日」与首枚「今天」(url-state/e2e 以 textContent 正则解析日期,契约不变);
- * - 选中态 = HeroUI ToggleButton 原生 aria-pressed(React Aria useToggleButton
- *   落在原生 <button> 上,测试/e2e 以 aria-pressed 针面不变);选中视觉走组件
- *   data-selected 语义态(accent-soft 底 + accent-soft 前景),不另造裸色值;
+ * - 选中态 = shadcn Toggle(RAC ToggleButton)原生 aria-pressed(落在原生
+ *   <button> 上,测试/e2e 以 aria-pressed 针面不变);选中视觉走 data-selected
+ *   语义态(accent-soft 底 + accent-soft 前景,className 覆盖对齐原观感),不另造裸色值;
  * - 外层保留 <div role="group" aria-label="节目单日期">(不用 ToggleButtonGroup:
  *   容器自带 role 会与既有 group 锚点重复嵌套);
  * - 单行不换行 + 横向滚动:窄窗(390)下胶囊条可横滑,避免把页头/工具栏撑成多行
@@ -68,7 +68,7 @@ export function GuideDateTabs({ allowedDates, timezone, selected, disabled = fal
         const dateLabel = guideDateLabel(date, timezone);
         const topLabel = relativeLabel(date, index);
         return (
-          <ToggleButton
+          <Toggle
             key={date}
             size="sm"
             isSelected={isSelected}
@@ -76,7 +76,7 @@ export function GuideDateTabs({ allowedDates, timezone, selected, disabled = fal
             onPress={() => {
               onSelect(date);
             }}
-            className="h-12 shrink-0 rounded-xl px-3.5"
+            className="h-12 shrink-0 rounded-xl bg-default px-3.5 text-sm hover:bg-default-hover focus-visible:ring-2 focus-visible:ring-focus active:scale-[0.97] aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-foreground data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground"
             aria-label={`${topLabel} ${dateLabel}`}
           >
             <span className="flex flex-col items-center leading-none">
@@ -92,7 +92,7 @@ export function GuideDateTabs({ allowedDates, timezone, selected, disabled = fal
                 {dateLabel}
               </span>
             </span>
-          </ToggleButton>
+          </Toggle>
         );
       })}
     </div>

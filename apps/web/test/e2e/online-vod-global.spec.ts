@@ -315,8 +315,9 @@ async function apiUnlockSettings(page: Page): Promise<void> {
   expect(access.status()).toBe(200);
 }
 
+/** 认证弹层:role + 排除播放面(应用契约 testid);弹层名随步骤变化,不按 name 锚定 */
 function dialogOf(page: Page): Locator {
-  return page.locator('[role="dialog"][data-slot="modal-dialog"]');
+  return page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
 }
 
 async function expectStep(page: Page, title: string): Promise<void> {

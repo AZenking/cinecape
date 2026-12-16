@@ -28,9 +28,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * 同深度),真实交付链归 ADR-0009 runtime 基线。
  */
 
-/** 认证弹层(HeroUI Modal data-slot;与播放面 data-testid 区分) */
+/** 认证弹层:role + 排除播放面(应用契约 testid 区分);弹层名随步骤变化,不按 name 锚定 */
 function authDialog(page: Page): Locator {
-  return page.locator('[role="dialog"][data-slot="modal-dialog"]');
+  return page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
 }
 
 /** 收集媒体流/播放特征请求(授权前必须为 0;排除 dev server 的 .ts 模块地址) */
@@ -303,7 +303,7 @@ test.describe('015 T023 · 直播全流程重构走查(quickstart 场景 1→5)'
     );
     expect(domTitles).toEqual(expected.items.map((row) => `频道 ${row.media.title}`));
 
-    // 一键清空(HeroUI SearchField 内置清除)
+    // 一键清空(RAC SearchField 清除按钮)
     await page.getByRole('button', { name: '清空搜索' }).click();
     await expect(page).toHaveURL(new RegExp(`/live/channels\\?group=${target.key}$`), { timeout: 10_000 });
 

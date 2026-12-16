@@ -1,7 +1,11 @@
-/* 导入顺序约定(005 T011;HEROUI-NOTES §2.2):Tailwind CSS v4 必须在最前,
-   @heroui/styles 紧随其后,主题 token 层最后(覆盖须赢过 heroui 默认值)。 */
+/* 导入顺序约定(005 T011):Tailwind CSS v4 必须在最前;tw-animate-css 与
+   shadcn/tailwind.css 提供 shadcn 组件所需的动画 keyframes、data-* 变体与
+   scroll-fade/no-scrollbar 工具类;主题 token 层最后
+   (semantic-tokens.css 基础契约 → tokens.css 项目覆盖,覆盖须赢过基础值)。
+   dark 变体(.dark 类优先、系统偏好兜底)定义在 shared/theme/semantic-tokens.css。 */
 @import 'tailwindcss';
-@import '@heroui/styles';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 @import './shared/theme/index.css';
 
 /* 暗色媒体界面基调:语义 token(含品牌 accent 覆盖与 --hmp-* 别名)统一维护于
@@ -52,4 +56,80 @@ body {
   .hmp-pin-shake {
     animation: none;
   }
+}
+
+/* ---------- 全局基线(移植自迁移前基线 3b70c86 的 HeroUI styles base 层) ---------- */
+@layer base {
+  /* 缺省描边色取语义 --border:只写 border 宽度类、未写颜色类的元素
+     也落在统一发丝描边上,而非 currentColor。 */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border, currentColor);
+  }
+
+  /* 视图过渡期间保持主页面可交互(当前无视图过渡用例,保留基线行为)。 */
+  :root {
+    view-transition-name: none;
+  }
+
+  ::view-transition {
+    pointer-events: none;
+  }
+}
+
+@layer components {
+  /* ScrollShadow 根节点沿用迁移前的 `scroll-shadow` 标记类(状态数据属性见
+     components/ui/scroll-shadow.tsx);基类净效果仅 position:relative,
+     渐隐由 shadcn/tailwind.css 的 scroll-fade-x/y 承担。 */
+  .scroll-shadow {
+    position: relative;
+  }
+}
+
+/* ---------- shadcn/ui 主题映射 ----------
+   单一事实源是 shared/theme/semantic-tokens.css 语义变量 + tokens.css 项目覆盖:
+   这里只把 shadcn 的语义变量别名到既有 token,不引入第二套颜色。
+   - background/foreground/border/radius:语义一致,直接沿用同名变量,不在此重复定义;
+     圆角刻度(--radius-xs/sm/md/lg/xl/2xl/3xl/4xl)定义在 semantic-tokens.css
+     (0.25/0.5/0.75/1/1.5/2/3/4 倍 --radius),shadcn 的 rounded-* 工具类落在
+     这组变量上,不得在此重定义(否则组件圆角整体漂移);
+   - accent/muted:本仓库语义分别是「品牌琥珀金」与「次级文字色」,与 shadcn 默认的
+     「弱 hover 面/弱背景面」不同 —— 保留本仓库语义,shadcn 组件源码中
+     bg-muted/bg-accent 一类「弱面」用法已改写为 surface-secondary/default 等
+     表面 token(见 shared/theme/SHADCN-NOTES.md);
+   - 变量声明在 :root 引用 var(),随根元素 .dark 类求值,深浅主题自适应
+     (现状仅暗色,index.html 固定 class="dark")。 */
+:root {
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --secondary: var(--default);
+  --secondary-foreground: var(--default-foreground);
+  --card: var(--surface);
+  --card-foreground: var(--surface-foreground);
+  --popover: var(--overlay);
+  --popover-foreground: var(--overlay-foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-foreground);
+  --muted-foreground: var(--muted);
+  --input: var(--field-border);
+  --ring: var(--focus);
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }

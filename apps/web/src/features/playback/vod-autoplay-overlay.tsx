@@ -12,13 +12,13 @@
  * - 手势面(autoplay-gesture):自动播放策略拒绝(NotAllowedError)呈现,
  *   「点击播放」经注册的引擎 play() 恢复(拒绝期零伪造 started/零 playing 观测
  *   由泵保证);60s 期限只展示不自毁 —— 服务端 readyAt+60s 回收为准(api.md §7 I4);
- * - 键盘:三面按钮均为原生焦点可达(HeroUI Button/React Aria data-focus-visible);
+ * - 键盘:三面按钮均为原生焦点可达(shadcn aria Button/React Aria data-focus-visible);
  *   连播活跃期间 Esc=取消连播(终态,零 intent);
  * - 样式:媒体浮层 token(DESIGN.md 010 token 表 + 语义变量派生,无裸值;
  *   遮罩/描边/阴影/圆角与 video-player-skin.css 同源词汇)。
  */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import type { Vod } from '@hmp/shared';
 import type { VodAutoplayPhase, VodAutoplayPositionMode } from './use-vod-autoplay';
 
@@ -140,7 +140,7 @@ export function VodAutoplayOverlay({
             </p>
           ) : null}
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="primary" aria-label="立即播放下一集" onPress={onConfirmImmediate}>
+            <Button size="sm" variant="default" aria-label="立即播放下一集" onPress={onConfirmImmediate}>
               立即
             </Button>
             <Button size="sm" variant="ghost" aria-label="取消连播" onPress={onCancel}>
@@ -165,7 +165,7 @@ export function VodAutoplayOverlay({
           </p>
           <HistoryLine plan={plan} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="primary" onPress={() => onChoosePosition('target_history')}>
+            <Button size="sm" variant="default" onPress={() => onChoosePosition('target_history')}>
               从上次位置继续
             </Button>
             <Button size="sm" variant="ghost" onPress={() => onChoosePosition('beginning')}>
@@ -187,7 +187,7 @@ export function VodAutoplayOverlay({
         >
           <p className="text-foreground">浏览器已拦截自动播放,请手动开始播放。</p>
           <div>
-            <Button size="sm" variant="primary" onPress={onResumeGesture}>
+            <Button size="sm" variant="default" onPress={onResumeGesture}>
               点击播放
             </Button>
           </div>

@@ -1,12 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Dropdown, Label } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Label } from '@/components/ui/label';
 import { Ellipsis, FileCode2, Trash2 } from 'lucide-react';
 import { ArchiveSourceDialog } from './archive-source-button';
 import { SourceRawViewerModal } from './source-raw-viewer-button';
 
 /**
  * 来源行「更多操作」菜单(A 级体验统一:直播源/节目单共用同一操作列布局)。
- * - 次要入口(原始数据)与破坏性入口(删除/归档)收拢进 HeroUI Dropdown,
+ * - 次要入口(原始数据)与破坏性入口(删除/归档)收拢进 Dropdown 菜单,
  *   与主操作(立即同步)、启停开关分离,不再夹在排序箭头之间;
  * - 两个弹层挂载在 Dropdown **之外**(兄弟节点):菜单收起只卸载 Popover,
  *   不卸载已打开的原始数据 Modal / 归档 AlertDialog;
@@ -54,37 +60,38 @@ export function SourceRowMoreMenu({
 
   return (
     <>
-      <Dropdown>
-        <Dropdown.Trigger
+      <DropdownMenuTrigger>
+        <Button
           ref={triggerRef}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-foreground"
+          variant="ghost"
+          size="icon-sm"
+          className="size-8 rounded-lg p-0 text-muted hover:bg-foreground/5 hover:text-foreground data-[hovered=true]:bg-foreground/5 data-[hovered=true]:text-foreground"
           aria-label={`更多操作 ${sourceName}`}
           data-testid={`source-more-${sourceId}`}
         >
-          <Ellipsis className="size-4" aria-hidden="true" />
-        </Dropdown.Trigger>
-        <Dropdown.Popover placement="bottom end">
-          <Dropdown.Menu
-            aria-label={`${sourceName} 更多操作`}
-            onAction={(key) => {
-              if (key === 'raw') {
-                setRawOpen(true);
-              } else if (key === 'archive') {
-                setArchiveOpen(true);
-              }
-            }}
-          >
-            <Dropdown.Item id="raw" textValue="原始数据" data-testid={`source-raw-open-${sourceId}`}>
-              <FileCode2 className="size-4" aria-hidden="true" />
-              <Label>原始数据</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="archive" textValue="删除" variant="danger" data-testid={`source-delete-${sourceId}`}>
-              <Trash2 className="size-4" aria-hidden="true" />
-              <Label>删除</Label>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+          <Ellipsis className="size-4" aria-hidden="true" data-icon />
+        </Button>
+        <DropdownMenu
+          placement="bottom end"
+          aria-label={`${sourceName} 更多操作`}
+          onAction={(key) => {
+            if (key === 'raw') {
+              setRawOpen(true);
+            } else if (key === 'archive') {
+              setArchiveOpen(true);
+            }
+          }}
+        >
+          <DropdownMenuItem id="raw" textValue="原始数据" data-testid={`source-raw-open-${sourceId}`}>
+            <FileCode2 className="size-4" aria-hidden="true" data-icon />
+            <Label>原始数据</Label>
+          </DropdownMenuItem>
+          <DropdownMenuItem id="archive" textValue="删除" variant="destructive" data-testid={`source-delete-${sourceId}`}>
+            <Trash2 className="size-4" aria-hidden="true" data-icon />
+            <Label>删除</Label>
+          </DropdownMenuItem>
+        </DropdownMenu>
+      </DropdownMenuTrigger>
 
       {/* 弹层在 Dropdown 外常驻挂载:菜单收起不影响已打开的对话框 */}
       <SourceRawViewerModal

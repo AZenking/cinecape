@@ -1,11 +1,14 @@
 /**
- * 表单字段基元(T041;HeroUI v3:TextField 仅 Root,Label/Input/FieldError 为
- * 顶层独立组件,经 RAC TextField 上下文自动关联 —— HEROUI-NOTES §3 坑 2)。
+ * 表单字段基元(T041;shadcn aria 版:TextField/FieldError 用 RAC 本体,
+ * Label/Input 用 components/ui,经 RAC TextField 上下文自动 aria 关联)。
  * 密码/PIN 仅经受控 value 保存在表单组件内存中,组件卸载(步骤切换/取消)
  * 即丢弃;禁止写 localStorage。
  */
 import type { ReactNode } from 'react';
-import { FieldError, Input, Label, TextField } from '@heroui/react';
+import { FieldError, TextField } from 'react-aria-components';
+import { cn } from 'cn';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export interface FormFieldProps {
   name: string;
@@ -24,21 +27,39 @@ export interface FormFieldProps {
 }
 
 export function FormField(props: FormFieldProps): ReactNode {
+  const isRequired = props.isRequired ?? true;
   return (
     <TextField
-      className="w-full"
+      className="group flex w-full flex-col gap-1"
       value={props.value}
       onChange={props.onValueChange}
-      isRequired={props.isRequired ?? true}
+      isRequired={isRequired}
       isDisabled={props.isDisabled}
       isInvalid={props.isInvalid}
       autoComplete="off"
     >
-      <Label>{props.label}</Label>
+      {/* 必填红星/失效红字/禁用降透明:状态呈现取迁移前视觉基线 */}
+      <Label
+        className={cn(
+          // gap-0:shadcn Label 的 flex gap-2 会把 ::after 星号变成 flex item(间距 8+2px);
+          // 归零后仅留 after:ms-0.5 的 2px,与迁移前 inline 星号间距一致
+          'gap-0 leading-5',
+          isRequired && "after:ms-0.5 after:text-danger after:content-['*']",
+          // 原生必填校验的失效态只落在 TextField 根的 data-invalid,不传 props.isInvalid;
+          // 经 group 联动补红字,与迁移前 HeroUI label 的 [data-invalid] 联动一致
+          'group-data-[invalid=true]:text-danger',
+          props.isInvalid && 'text-danger',
+          props.isDisabled && 'opacity-50',
+        )}
+      >
+        {props.label}
+      </Label>
       {/* 认证流程共用填色输入框(参考图:抬升面 + 发丝描边、左右 16);
-          尺寸/圆角沿用 Input 默认(36 高、rounded-field 12px),不另造第二套 auth 视觉 */}
+          高度/圆角沿用共享 Input(py-2 自然高、rounded-field 10px),不另造第二套 auth 视觉;
+          hover 需 dark:hover 叠层,否则层叠输给共享 Input 的 dark:bg-surface-secondary(基线悬停为 surface-tertiary);
+          基线悬停/失效都不改描边(仅红环),故调用处把共享 Input 的 hover/aria-invalid 描边压回 border-border */}
       <Input
-        className="border-border bg-surface-secondary px-4 hover:bg-surface-tertiary"
+        className="h-auto border-border bg-surface-secondary px-4 py-2 hover:border-border hover:bg-surface-tertiary hover:not-focus:not-focus-visible:border-border aria-invalid:border-border focus:bg-surface-secondary focus-visible:border-border focus-visible:ring-2 focus-visible:ring-focus sm:text-sm dark:hover:border-border dark:hover:bg-surface-tertiary dark:aria-invalid:border-border"
         type={props.type ?? 'text'}
         name={props.name}
         autoComplete={props.autoComplete}
@@ -46,7 +67,7 @@ export function FormField(props: FormFieldProps): ReactNode {
         inputMode={props.inputMode}
         maxLength={props.maxLength}
       />
-      <FieldError>{props.errorMessage}</FieldError>
+      <FieldError className="break-words px-1 text-xs text-danger">{props.errorMessage}</FieldError>
     </TextField>
   );
 }

@@ -6,7 +6,8 @@
  * 写入;锁定计数在服务端,客户端仅呈现。
  */
 import { useState, type ReactNode } from 'react';
-import { Button, Form } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
 import { isFetchApiError } from '../../shared/fetch';
 import { validatePinInput, type FieldIssue } from '../../app/action-coordinator-core';
 import { recoverMainProfilePin } from './auth-api';
@@ -98,7 +99,7 @@ export function PinRecoveryStep({ formEpoch, onSuccess, onCancel }: PinRecoveryS
         <Button variant="ghost" size="sm" onPress={onCancel} isDisabled={busy}>
           返回
         </Button>
-        <Button variant="primary" size="sm" type="submit" isDisabled={busy}>
+        <Button variant="default" size="sm" type="submit" isDisabled={busy}>
           {busy ? '正在重设…' : '重设 PIN'}
         </Button>
       </div>

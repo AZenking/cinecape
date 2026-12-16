@@ -6,8 +6,8 @@
  *   (T042 身份菜单 / T043 ActionCoordinator 统一登录意图)接管(ui.md §2)。
  * - 本布局不被 RequireSession 包裹(ui.md §1):游客直达、刷新可加载;
  *   登录/选档弹层由 T040/T043 挂在 app/providers 插槽,不在此引入会话依赖。
- * - 样式仅用 @heroui/styles 语义 token 工具类(background/foreground/muted/accent/
- *   border/focus;HEROUI-NOTES §2.4),暗色基调由根元素 dark 类 + globals.css 提供;
+ * - 样式仅用语义 token 工具类(background/foreground/muted/accent/border/focus;
+ *   变量来源见 globals.css 与 shared/theme/tokens.css),暗色基调由根元素 dark 类提供;
  *   深度响应式(768 窄窗收拢、身份菜单)归 US5/Polish,本阶段保证宽窗横排导航。
  */
 import type { ReactNode } from 'react';

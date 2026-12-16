@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, ScrollShadow } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
 
 /**
  * Netflix 式横向滚动行(T067 布局演进;ui.md §8「整页无横向溢出」):
  * - 溢出被限制在行容器内部,页面永不横向滚动;卡片列固定宽度,按视口自然截断;
  * - 左右圆形箭头:悬停行或键盘聚焦时浮现,整页步进滚动(0.8 视口宽),
  *   到达边缘时隐藏;内容不溢出时不渲染箭头/渐隐(jsdom scrollWidth=0 自然退化);
- * - 滚动容器 = HeroUI `ScrollShadow`(horizontal + hideScrollBar,与节目单同款),
+ * - 滚动容器 = `ScrollShadow`(components/ui,horizontal + hideScrollBar,与节目单同款),
  *   隐藏原生滚动条、以边缘渐隐提示可滚动;snap proximity 吸附;prefers-reduced-motion
  *   时改为瞬时滚动
  *   (全局 CSS 基线只影响 scroll-behavior,JS scrollBy 的显式 behavior 需自行判断);
@@ -91,8 +92,7 @@ export function MediaScroller({ label, children }: MediaScrollerProps): ReactNod
             className="pointer-events-none absolute inset-y-0 left-0 z-[5] w-10 bg-gradient-to-r from-background to-transparent"
           />
           <Button
-            isIconOnly
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             aria-label={`向左滚动 ${label}`}
             className={`${arrowClass} left-0`}
@@ -111,8 +111,7 @@ export function MediaScroller({ label, children }: MediaScrollerProps): ReactNod
             className="pointer-events-none absolute inset-y-0 right-0 z-[5] w-10 bg-gradient-to-l from-background to-transparent"
           />
           <Button
-            isIconOnly
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             aria-label={`向右滚动 ${label}`}
             className={`${arrowClass} right-0`}
@@ -124,7 +123,7 @@ export function MediaScroller({ label, children }: MediaScrollerProps): ReactNod
           </Button>
         </>
       ) : null}
-      {/* 滚动容器交给 HeroUI ScrollShadow:orientation=horizontal + hideScrollBar
+      {/* 滚动容器交给 ScrollShadow(shadcn 替代件):orientation=horizontal + hideScrollBar
           (与节目单页同款),边缘渐隐由组件按滚动位置生成;原生滚动条不再出现。
           snap 吸附放在滚动容器上,列表只负责 flex 布局(w-max 让内容自然溢出)。 */}
       <ScrollShadow

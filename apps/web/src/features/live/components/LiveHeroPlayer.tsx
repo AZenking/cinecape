@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Card, ProgressBar } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { Info, Play, Volume2, VolumeX } from 'lucide-react';
 import type { ChannelRowDto } from '@hmp/shared';
 import { usePlayAction } from '../../playback/use-play-action';
@@ -73,12 +74,13 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
   const progressLabel = progress !== null ? `已播出 ${String(progressPercent)}%` : null;
 
   return (
-    // HeroUI Card「With Images」背景图卡用法:舞台铺满 Card,内容层叠在上方。
-    <Card
-      render={(props) => <section {...props} />}
+    // 背景图卡用法:舞台铺满容器,内容层叠在上方。shadcn Card 根为 div 且无
+    // render prop,region 语义落原生 <section>,显式补齐卡片基类净效果
+    // (迁移前视觉基线:flex flex-col gap-3 p-4 bg-surface)。
+    <section
       aria-label="直播精选大屏"
       data-testid="live-hero-player"
-      className="relative min-h-[17rem] min-w-0 overflow-hidden rounded-3xl border border-white/15 shadow-2xl shadow-accent/10 md:min-h-[17.5rem]"
+      className="relative flex min-h-[17rem] min-w-0 flex-col gap-3 overflow-hidden rounded-3xl border border-foreground/15 bg-surface p-4 shadow-2xl shadow-accent/10 md:min-h-[17.5rem]"
     >
       {/* 背景层:节目剧照(有则铺满)或频道标识渐变舞台 + 可读性压暗层。
           aria-hidden:装饰层,可读语义全部由上层内容承担。 */}
@@ -132,9 +134,9 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
         <div className="flex items-start justify-between gap-3">
           <span
             data-testid="live-hero-live-badge"
-            className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-400 backdrop-blur-md"
+            className="inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger/15 px-2.5 py-1 text-xs font-semibold text-danger backdrop-blur-md"
           >
-            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-red-500" />
+            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-danger" />
             正在直播
           </span>
           <div className="flex items-center gap-2">
@@ -145,8 +147,7 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
               size="md"
             />
             <Button
-              isIconOnly
-              size="sm"
+              size="icon-sm"
               variant="ghost"
               data-testid="live-hero-mute"
               aria-pressed={mutedIntent}
@@ -185,11 +186,11 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
           {progress !== null ? (
             <div className="flex w-full max-w-sm flex-col gap-1.5">
               <span className="hmp-tabular-nums self-end text-xs text-foreground/80">{progressLabel}</span>
-              <ProgressBar aria-label="节目播放进度" value={progressPercent} size="sm" color="accent">
-                <ProgressBar.Track>
-                  <ProgressBar.Fill />
-                </ProgressBar.Track>
-              </ProgressBar>
+              <Progress
+                aria-label="节目播放进度"
+                value={progressPercent}
+                className="w-full [&_[data-slot=progress-track]]:rounded-xs [&_[data-slot=progress-track]]:bg-default"
+              />
             </div>
           ) : null}
 
@@ -217,28 +218,18 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
 
             <div className="flex flex-wrap items-center gap-2">
               {guestPresentation ? (
-                <Button
-                  size="md"
-                  variant="primary"
-                  aria-label={`直接收看 ${channelTitle}`}
-                  onPress={startPlayback}
-                >
+                <Button size="default" variant="default" aria-label={`直接收看 ${channelTitle}`} onPress={startPlayback}>
                   <Play aria-hidden="true" className="size-4 fill-current" />
                   直接收看
                 </Button>
               ) : (
-                <Button
-                  size="md"
-                  variant="outline"
-                  aria-label={`全屏观看 ${channelTitle}`}
-                  onPress={startPlayback}
-                >
+                <Button size="default" variant="outline" aria-label={`全屏观看 ${channelTitle}`} onPress={startPlayback}>
                   <Play aria-hidden="true" className="size-4 fill-current" />
                   全屏观看
                 </Button>
               )}
               <Button
-                size="md"
+                size="default"
                 variant="ghost"
                 aria-label={`节目详情 ${channelTitle}`}
                 onPress={() => {
@@ -258,6 +249,6 @@ export function LiveHeroPlayer({ row, timezone, nowIso, onOpenProgramme }: LiveH
           </div>
         </div>
       </div>
-    </Card>
+    </section>
   );
 }

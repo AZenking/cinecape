@@ -9,9 +9,9 @@ import { SettingsAccessProvider } from '../../src/features/settings/settings-acc
 import { SettingsEpgPage } from '../../src/features/settings/settings-epg-page';
 
 /**
- * T009 (018 US1): 频道资产工作台行内 HeroUI Switch 显隐切换组件测试。
+ * T009 (018 US1): 频道资产工作台行内 Switch 显隐切换组件测试。
  * 验证:
- * 1. 行内正确渲染 HeroUI Switch 与显示/隐藏文案;
+ * 1. 行内正确渲染 Switch 与显示/隐藏文案;
  * 2. 初始 isSelected 反映 candidate.visible;
  * 3. 点击 Switch 触发 PATCH /settings/catalog/media/:id 并携带 expectedVersion 与 visible 反转值;
  * 4. 成功后触发提示并重新拉取候选。
@@ -131,7 +131,7 @@ function renderPage(page: ReactNode, path: string): void {
   );
 }
 
-describe('018 US1 频道资产行内 HeroUI Switch 显隐切换组件测试', () => {
+describe('018 US1 频道资产行内 Switch 显隐切换组件测试', () => {
   beforeEach(() => {
     channelsState = [
       {

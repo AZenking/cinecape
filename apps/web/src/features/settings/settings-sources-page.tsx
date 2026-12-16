@@ -30,8 +30,22 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button, Card, Chip, Disclosure, EmptyState, ProgressBar, Switch, Table } from '@heroui/react';
 import type { Vod } from '@hmp/shared';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Disclosure } from '@/components/ui/disclosure';
+import { Empty } from '@/components/ui/empty';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -346,20 +360,17 @@ export function SettingsSourcesPage({
           </span>
           {/* IPTV 专属视图单类型,kind 徽标冗余;混合视图(NAS/点播/全量)保留 */}
           {!isIptvScopedView ? (
-            <Chip size="sm" variant="soft" color="default" className="text-xs font-medium uppercase">
+            <Badge className="bg-default-soft px-1 font-medium uppercase text-default-soft-foreground">
               {source.kind}
-            </Chip>
+            </Badge>
           ) : null}
           {source.kind === 'vod' && source.capabilities !== undefined ? (
-            <Chip
-              size="sm"
-              variant="soft"
-              color="default"
-              className="text-xs"
+            <Badge
+              className="bg-default-soft px-1 text-default-soft-foreground"
               data-testid={`source-capabilities-${source.id}`}
             >
               {formatVodCapabilities(source.capabilities)}
-            </Chip>
+            </Badge>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
@@ -405,15 +416,12 @@ export function SettingsSourcesPage({
             isSelected={source.enabled}
             onChange={() => toggleSource(source)}
             aria-label={`${source.enabled ? '停用' : '启用'} ${source.name}`}
+            className="gap-3"
+            data-testid={`source-toggle-${source.id}`}
           >
-            <Switch.Content data-testid={`source-toggle-${source.id}`}>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <span className="select-none text-xs text-muted">
-                {source.enabled ? '已启用' : '已停用'}
-              </span>
-            </Switch.Content>
+            <span className="select-none text-xs text-muted">
+              {source.enabled ? '已启用' : '已停用'}
+            </span>
           </Switch>
         </div>
         {!hideViewContent && (source.kind === 'vod' || (source.kind !== 'epg' && source.lastSuccessAt !== null)) ? (
@@ -467,7 +475,7 @@ export function SettingsSourcesPage({
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 onPress={() => settleJob(job, 'confirm')}
                 data-testid={`job-confirm-${job.id}`}
@@ -475,7 +483,7 @@ export function SettingsSourcesPage({
                 确认发布
               </Button>
               <Button
-                variant="danger"
+                variant="destructive"
                 size="sm"
                 onPress={() => settleJob(job, 'discard')}
                 data-testid={`job-discard-${job.id}`}
@@ -504,11 +512,7 @@ export function SettingsSourcesPage({
             className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
             data-testid={`source-job-${source.id}`}
           >
-            <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">
-              <ProgressBar.Track>
-                <ProgressBar.Fill />
-              </ProgressBar.Track>
-            </ProgressBar>
+            <Progress isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full" />
             <span>
               正在同步…
               {job.counts != null
@@ -560,26 +564,26 @@ export function SettingsSourcesPage({
 
     if (isIptvScopedView) {
       return (
-        <Table.Row key={source.id} id={source.id} data-testid={`source-row-${source.id}`}>
-          <Table.Cell className="align-top">{info}</Table.Cell>
-          <Table.Cell className="min-w-64 align-top">
+        <TableRow key={source.id} id={source.id} data-testid={`source-row-${source.id}`}>
+          <TableCell className="align-top">{info}</TableCell>
+          <TableCell className="min-w-64 align-top">
             {job !== null ? details : <span className="text-muted">—</span>}
-          </Table.Cell>
-          <Table.Cell className="align-top">{actions}</Table.Cell>
-        </Table.Row>
+          </TableCell>
+          <TableCell className="align-top">{actions}</TableCell>
+        </TableRow>
       );
     }
 
     return (
       <li key={source.id} data-testid={`source-row-${source.id}`}>
-        <Card variant="default" className="rounded-none border-0 bg-transparent p-0 shadow-none">
-          <Card.Content className="-mx-5 flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-white/[0.02]">
+        <Card className="rounded-none border-0 bg-transparent p-0 shadow-none ring-0">
+          <CardContent className="-mx-5 flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-foreground/[0.02]">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               {info}
               {actions}
             </div>
             {details}
-          </Card.Content>
+          </CardContent>
         </Card>
       </li>
     );
@@ -592,7 +596,7 @@ export function SettingsSourcesPage({
           description={description ?? '管理直播、节目单与点播来源'}
           actions={
             <Button
-              variant="primary"
+              variant="default"
               size="sm"
               data-testid="create-source-open"
               onPress={() => {
@@ -623,7 +627,7 @@ export function SettingsSourcesPage({
               </p>
               <div className="flex gap-2">
                 <Button
-                  variant="primary"
+                  variant="default"
                   size="sm"
                   data-testid="source-start-test"
                   onPress={() => {
@@ -642,7 +646,7 @@ export function SettingsSourcesPage({
               <p className="text-success">来源「{createdSource.name}」已创建。下一步:立即同步,拉取目录内容。</p>
               <div className="flex gap-2">
                 <Button
-                  variant="primary"
+                  variant="default"
                   size="sm"
                   data-testid="source-start-import"
                   onPress={() => runImport(createdSource)}
@@ -662,23 +666,20 @@ export function SettingsSourcesPage({
         <>
           {/* 窄屏横向滚动提示(与频道管理同一视觉约定;表格在 ScrollContainer 内滚动,页面不溢出) */}
           <p className="text-sm text-muted md:hidden">左右滑动查看同步状态与更多操作</p>
-          <Table data-testid="source-list">
-            <Table.ScrollContainer>
-              <Table.Content aria-label="直播来源" className="min-w-[720px]">
-                <Table.Header>
-                  <Table.Column isRowHeader>来源</Table.Column>
-                  <Table.Column>同步状态</Table.Column>
-                  <Table.Column className="text-right">操作</Table.Column>
-                </Table.Header>
-                <Table.Body renderEmptyState={() => <EmptyState>暂无直播来源</EmptyState>}>
-                  {sources.map(renderSource)}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
+          {/* shadcn Table 自带横向滚动容器;TableHeader 直接收 Column(表头行隐式) */}
+          <Table data-testid="source-list" aria-label="直播来源" className="min-w-[720px]">
+            <TableHeader>
+              <TableHead isRowHeader>来源</TableHead>
+              <TableHead>同步状态</TableHead>
+              <TableHead className="text-right">操作</TableHead>
+            </TableHeader>
+            <TableBody renderEmptyState={() => <Empty>暂无直播来源</Empty>}>
+              {sources.map(renderSource)}
+            </TableBody>
           </Table>
         </>
       ) : sources !== null ? (
-        <ul className="flex flex-col divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.06] bg-surface/50" data-testid="source-list">
+        <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-surface/50" data-testid="source-list">
           {sources.map(renderSource)}
         </ul>
       ) : null}

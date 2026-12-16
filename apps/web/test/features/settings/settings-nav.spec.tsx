@@ -261,7 +261,7 @@ describe('T123 · 设置导航(013:无门禁,单一注册表驱动)', () => {
 });
 
 function withinNav(nav: HTMLElement, title: string): HTMLElement {
-  // 左菜单为 HeroUI ListBox:按选项定位(选项文本 = 标题 + 可选范围标注,故用前缀匹配)
+  // 左菜单为 ListBox:按选项定位(选项文本 = 标题 + 可选范围标注,故用前缀匹配)
   const option = within(nav)
     .getAllByRole('option')
     .find((item) => item.textContent?.startsWith(title));

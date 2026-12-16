@@ -1,7 +1,7 @@
 /**
  * 频道管理页(T134,US8;FR-038;018 IPTV 管理优化;作为「IPTV 管理」页的
  * 「频道管理」标签挂载,亦可独立渲染):
- * - HeroUI Table(v3 项目文档口径)呈现频道资产:列 = 多选 / 台标+名称 / 播放线路 /
+ * - shadcn Table(RAC)呈现频道资产:列 = 多选 / 台标+名称 / 播放线路 /
  *   节目单绑定 / 前台显隐 / 操作;表格在壳内最宽约 1120px,横向滚动兜底;
  * - 工具栏:搜索(SearchField,回车/按钮应用)、可见性切片(ToggleButtonGroup,
  *   三档计数 = 服务端 counts,家庭+关键词+类型过滤后、可见性过滤前真值)
@@ -21,22 +21,41 @@
  *   直播源线路管理与 EPG 节目单多源匹配/解除绑定(行为保持)。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Group, SearchField } from 'react-aria-components';
+import { CircleAlert, Ellipsis, Eye, EyeOff, Info, SlidersHorizontal, Tv, X } from 'lucide-react';
 import {
   AlertDialog,
-  Button,
-  Checkbox,
-  Chip,
-  Dropdown,
-  Label,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
   Pagination,
-  ProgressBar,
-  SearchField,
-  Switch,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from '@/components/ui/pagination';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import {
   Table,
-  ToggleButton,
-  ToggleButtonGroup,
-} from '@heroui/react';
-import { Ellipsis, Eye, EyeOff, SlidersHorizontal, Tv } from 'lucide-react';
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ChannelEditModal } from './components/ChannelEditModal';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppQuery } from '../../shared/query/hooks';
@@ -350,18 +369,18 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between" data-testid="channel-toolbar">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <SearchField
-            className="min-w-0 max-w-xs flex-1 basis-48"
+            className="group/search-field min-w-0 max-w-xs flex-1 basis-48"
             value={channelSearch}
             onChange={setChannelSearch}
             aria-label="搜索频道"
             onSubmit={runSearch}
           >
             <Label className="sr-only">频道名称</Label>
-            <SearchField.Group className="h-8">
-              <SearchField.Input
+            <Group className="flex h-8 items-center rounded-field border border-input bg-transparent text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-surface-secondary">
+              <Input
                 placeholder="输入频道名称搜索…"
                 data-testid="epg-channel-q"
-                className="py-1 text-xs"
+                className="min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 py-1 pe-2 text-xs placeholder:text-foreground/50 focus-visible:border-0 focus-visible:ring-0 sm:text-xs dark:bg-transparent"
                 onKeyDown={(e: React.KeyboardEvent) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -369,8 +388,17 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
                   }
                 }}
               />
-              <SearchField.ClearButton aria-label="清空搜索" onPress={clearSearch} />
-            </SearchField.Group>
+              {/* RAC SearchField 经 ButtonContext 注入 clear 语义;空值时隐去 */}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="清空搜索"
+                className="me-2 size-5 shrink-0 rounded-full p-0 text-muted group-data-empty/search-field:pointer-events-none group-data-empty/search-field:opacity-0"
+                onPress={clearSearch}
+              >
+                <X aria-hidden="true" data-icon className="size-3" />
+              </Button>
+            </Group>
           </SearchField>
           <Button
             variant="secondary"
@@ -383,11 +411,14 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
             {isLoading ? '查询中…' : '查询'}
           </Button>
 
-          <ToggleButtonGroup
+          {/* 分段切片取迁移前视觉基线:相连无隙、底 bg-default、选中 accent-soft */}
+          <ToggleGroup
             selectionMode="single"
             disallowEmptySelection
             aria-label="可见性切片"
             size="sm"
+            spacing={0}
+            className="overflow-hidden rounded-3xl"
             selectedKeys={new Set([visibilityFilter])}
             onSelectionChange={(keys) => {
               const key = [...keys][0];
@@ -396,48 +427,61 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
               }
             }}
           >
-            <ToggleButton id="all" data-testid="visibility-filter-all">
+            <ToggleGroupItem
+              id="all"
+              data-testid="visibility-filter-all"
+              className="h-9 bg-default px-3 text-sm text-foreground hover:bg-default-hover data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground data-selected:data-[hovered=true]:bg-accent-soft-hover data-selected:data-[hovered=true]:text-accent-soft-foreground data-selected:active:bg-accent-soft-hover data-selected:data-[pressed=true]:bg-accent-soft-hover md:h-8"
+            >
               全部{countOf('all') !== null ? ` (${countOf('all')})` : ''}
-            </ToggleButton>
-            <ToggleButton id="visible" data-testid="visibility-filter-visible">
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              id="visible"
+              data-testid="visibility-filter-visible"
+              className="h-9 bg-default px-3 text-sm text-foreground hover:bg-default-hover data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground data-selected:data-[hovered=true]:bg-accent-soft-hover data-selected:data-[hovered=true]:text-accent-soft-foreground data-selected:active:bg-accent-soft-hover data-selected:data-[pressed=true]:bg-accent-soft-hover md:h-8"
+            >
               前台显示{countOf('visible') !== null ? ` (${countOf('visible')})` : ''}
-            </ToggleButton>
-            <ToggleButton id="hidden" data-testid="visibility-filter-hidden">
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              id="hidden"
+              data-testid="visibility-filter-hidden"
+              className="h-9 bg-default px-3 text-sm text-foreground hover:bg-default-hover data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground data-selected:data-[hovered=true]:bg-accent-soft-hover data-selected:data-[hovered=true]:text-accent-soft-foreground data-selected:active:bg-accent-soft-hover data-selected:data-[pressed=true]:bg-accent-soft-hover md:h-8"
+            >
               已隐藏{countOf('hidden') !== null ? ` (${countOf('hidden')})` : ''}
-            </ToggleButton>
-          </ToggleButtonGroup>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         {/* 结果总数只在表底分页栏呈现一次(显示第 X - Y 条 · 共 N 条),工具栏不再重复 */}
         <div className="flex shrink-0 items-center gap-2.5">
-          <Dropdown>
-            <Dropdown.Trigger
-              className="inline-flex size-8 items-center justify-center rounded-lg bg-surface-secondary text-foreground"
+          <DropdownMenuTrigger>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="size-8 rounded-lg bg-surface-secondary p-0 text-foreground hover:bg-surface-secondary/80 data-[hovered=true]:bg-surface-secondary/80"
               aria-label="更多操作"
               data-testid="channel-more-menu"
               isDisabled={isBatchOperating}
             >
-              <Ellipsis className="size-4" aria-hidden="true" />
-            </Dropdown.Trigger>
-            <Dropdown.Popover placement="bottom end">
-              <Dropdown.Menu
-                onAction={(key) => {
-                  if (key === 'all-show') {
-                    setConfirmAllVisible(true);
-                  } else if (key === 'all-hide') {
-                    setConfirmAllVisible(false);
-                  }
-                }}
-              >
-                <Dropdown.Item id="all-show" textValue="全库设为显示">
-                  <Label>全库设为显示</Label>
-                </Dropdown.Item>
-                <Dropdown.Item id="all-hide" textValue="全库设为隐藏" variant="danger">
-                  <Label>全库设为隐藏</Label>
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+              <Ellipsis className="size-4" aria-hidden="true" data-icon />
+            </Button>
+            <DropdownMenu
+              placement="bottom end"
+              onAction={(key) => {
+                if (key === 'all-show') {
+                  setConfirmAllVisible(true);
+                } else if (key === 'all-hide') {
+                  setConfirmAllVisible(false);
+                }
+              }}
+            >
+              <DropdownMenuItem id="all-show" textValue="全库设为显示">
+                <Label>全库设为显示</Label>
+              </DropdownMenuItem>
+              <DropdownMenuItem id="all-hide" textValue="全库设为隐藏" variant="destructive">
+                <Label>全库设为隐藏</Label>
+              </DropdownMenuItem>
+            </DropdownMenu>
+          </DropdownMenuTrigger>
         </div>
       </div>
 
@@ -447,9 +491,9 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
           className="flex flex-wrap items-center gap-2 rounded-xl border border-border/40 bg-surface-secondary/30 px-3 py-2"
           data-testid="channel-batch-bar"
         >
-          <Chip size="sm" variant="soft" color="accent" className="text-xs">
+          <Badge className="bg-accent-soft px-1 text-accent-soft-foreground">
             已选 {selectedIds.size} 项(当前页)
-          </Chip>
+          </Badge>
           <Button
             variant="ghost"
             size="sm"
@@ -461,14 +505,14 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
           </Button>
           <div className="flex-1" />
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             className="h-7 gap-1.5 text-xs"
             isDisabled={isBatchOperating}
             onPress={() => void handleBatchVisibility(true)}
             data-testid="batch-visible-btn"
           >
-            <Eye className="size-3.5" aria-hidden="true" />
+            <Eye className="size-3.5" aria-hidden="true" data-icon />
             批量设为显示
           </Button>
           <Button
@@ -479,7 +523,7 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
             onPress={() => void handleBatchVisibility(false)}
             data-testid="batch-hide-btn"
           >
-            <EyeOff className="size-3.5" aria-hidden="true" />
+            <EyeOff className="size-3.5" aria-hidden="true" data-icon />
             批量设为隐藏
           </Button>
         </div>
@@ -500,67 +544,59 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
       ) : null}
       {channels !== null && queryError === null ? (
         <div className="w-full max-w-[1120px] overflow-hidden rounded-xl border border-border/40 bg-surface/30 shadow-xs" data-testid="channel-table">
-          <Table variant="secondary">
-            <Table.ScrollContainer className="max-h-[calc(100vh-410px)] min-h-[320px] overflow-auto">
-              <Table.Content
-                aria-label="频道资产列表"
-                className="min-w-[880px]"
-                selectionMode="multiple"
-                selectedKeys={selectedIds}
-                onSelectionChange={(keys) => {
-                  setSelectedIds(keys === 'all' ? new Set(pageIds) : new Set([...keys].map(String)));
-                }}
+          {/* 外层承载纵横滚动与 sticky 表头;ui/table 内层容器改 overflow-visible 避免双重滚动壳 */}
+          <div className="max-h-[calc(100vh-410px)] min-h-[320px] overflow-auto [&_[data-slot=table-container]]:overflow-visible">
+            <Table
+              variant="secondary"
+              aria-label="频道资产列表"
+              className="min-w-[880px]"
+              selectionMode="multiple"
+              selectedKeys={selectedIds}
+              onSelectionChange={(keys) => {
+                setSelectedIds(keys === 'all' ? new Set(pageIds) : new Set([...keys].map(String)));
+              }}
+            >
+              {/* secondary 观感:表头列 bg-surface-secondary、两端圆角;TableHeader 直接收 Column */}
+              <TableHeader className="sticky top-0 z-10 bg-background">
+                <TableHead className="w-12 pe-0" isRowHeader={false}>
+                  <Checkbox
+                    slot="selection"
+                    aria-label="全选当前页频道"
+                    data-testid="select-all-checkbox"
+                    className="border-border/60 bg-surface-secondary/80 dark:bg-surface-secondary/80"
+                  />
+                </TableHead>
+                <TableHead isRowHeader>频道</TableHead>
+                <TableHead className="w-28">播放线路</TableHead>
+                <TableHead className="w-56">节目单绑定</TableHead>
+                <TableHead className="w-32 text-center">前台显隐</TableHead>
+                <TableHead className="w-24 text-right">操作</TableHead>
+              </TableHeader>
+              <TableBody
+                items={channels}
+                data-testid="epg-channel-list"
+                renderEmptyState={() => (
+                  <div className="py-12 text-center text-sm text-muted" data-testid="epg-channel-empty">
+                    {channelSearch.trim() !== '' || visibilityFilter !== 'all'
+                      ? '当前搜索与筛选条件下没有频道。'
+                      : '尚无频道;请先在「直播源」标签添加 M3U 来源并完成同步。'}
+                  </div>
+                )}
               >
-                <Table.Header className="sticky top-0 z-10 bg-background">
-                  <Table.Column className="w-12 pe-0" isRowHeader={false}>
-                    <Checkbox
-                      slot="selection"
-                      aria-label="全选当前页频道"
-                      data-testid="select-all-checkbox"
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control className="border-border/60 bg-surface-secondary/80">
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </Table.Column>
-                  <Table.Column isRowHeader>频道</Table.Column>
-                  <Table.Column className="w-28">播放线路</Table.Column>
-                  <Table.Column className="w-56">节目单绑定</Table.Column>
-                  <Table.Column className="w-32 text-center">前台显隐</Table.Column>
-                  <Table.Column className="w-24 text-right">操作</Table.Column>
-                </Table.Header>
-                <Table.Body
-                  items={channels}
-                  data-testid="epg-channel-list"
-                  renderEmptyState={() => (
-                    <div className="py-12 text-center text-sm text-muted" data-testid="epg-channel-empty">
-                      {channelSearch.trim() !== '' || visibilityFilter !== 'all'
-                        ? '当前搜索与筛选条件下没有频道。'
-                        : '尚无频道;请先在「直播源」标签添加 M3U 来源并完成同步。'}
-                    </div>
-                  )}
-                >
-                  {(channel) => (
-                    <Table.Row key={channel.id} id={channel.id} data-testid={`channel-row-${channel.id}`}>
-                      {/* 选择复选框 */}
-                      <Table.Cell className="pe-0">
-                        <Checkbox
-                          slot="selection"
-                          aria-label={`选择频道 ${channel.title}`}
-                          data-testid={`select-channel-${channel.id}`}
-                        >
-                          <Checkbox.Content>
-                            <Checkbox.Control className="border-border/60 bg-surface-secondary/80">
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                          </Checkbox.Content>
-                        </Checkbox>
-                      </Table.Cell>
+                {(channel) => (
+                  <TableRow key={channel.id} id={channel.id} data-testid={`channel-row-${channel.id}`}>
+                    {/* 选择复选框 */}
+                    <TableCell className="pe-0">
+                      <Checkbox
+                        slot="selection"
+                        aria-label={`选择频道 ${channel.title}`}
+                        data-testid={`select-channel-${channel.id}`}
+                        className="border-border/60 bg-surface-secondary/80 dark:bg-surface-secondary/80"
+                      />
+                    </TableCell>
 
-                      {/* 频道主体: 台标 + 名称(隐藏态保持可读,用次要色文字而非整行透明度) */}
-                      <Table.Cell>
+                    {/* 频道主体: 台标 + 名称(隐藏态保持可读,用次要色文字而非整行透明度) */}
+                    <TableCell>
                         <div className="flex min-w-0 items-center gap-2.5">
                           <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/40 bg-surface/70 p-1 shadow-xs">
                             {channel.logoUrl ? (
@@ -583,225 +619,251 @@ export function SettingsEpgPage({ hideHeader }: SettingsEpgPageProps = {}): Reac
                             ) : null}
                           </div>
                         </div>
-                      </Table.Cell>
+                    </TableCell>
 
-                      {/* 线路数(直达线路管理) */}
-                      <Table.Cell>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(channel, 'streams')}
-                          className="inline-flex cursor-pointer items-center rounded-full transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
-                          title="点击查看并管理直播源线路"
+                    {/* 线路数(直达线路管理) */}
+                    <TableCell>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(channel, 'streams')}
+                        className="inline-flex cursor-pointer items-center rounded-full transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
+                        title="点击查看并管理直播源线路"
+                      >
+                        <Badge
+                          className="gap-1 bg-default-soft px-1 text-default-soft-foreground transition-colors hover:bg-surface-secondary/80"
+                          data-testid={`channel-lines-${channel.id}`}
                         >
-                          <Chip
-                            size="sm"
-                            variant="soft"
-                            color="default"
-                            className="gap-1 transition-colors hover:bg-surface-secondary/80"
-                            data-testid={`channel-lines-${channel.id}`}
-                          >
-                            {channel.lineCount != null ? `${channel.lineCount} 条线路` : '1 条线路'}
-                          </Chip>
-                        </button>
-                      </Table.Cell>
+                          {channel.lineCount != null ? `${channel.lineCount} 条线路` : '1 条线路'}
+                        </Badge>
+                      </button>
+                    </TableCell>
 
-                      {/* EPG 绑定:manual = 频道名 + 技术明细;auto = 自动匹配模式(不虚报已匹配) */}
-                      <Table.Cell>
-                        <div className="min-w-0" data-testid={`channel-binding-${channel.id}`}>
-                          {channel.epgBinding?.mode === 'manual' ? (
-                            <div className="flex min-w-0 flex-col gap-0.5">
-                              <span
-                                className="truncate text-sm text-foreground"
-                                title={`节目单 ID: ${channel.epgBinding.xmltvChannelId ?? '—'}`}
-                              >
-                                {channel.epgBinding.displayName ?? '名称不可用'}
-                              </span>
-                              <span className="text-xs text-muted">手动绑定</span>
-                              {channel.epgBinding.status === 'invalid' ? (
-                                <Chip size="sm" variant="soft" color="warning" className="w-fit text-xs">
-                                  绑定失效，请重新选择节目单
-                                </Chip>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <Chip size="sm" variant="soft" color="default">
-                              自动匹配模式
-                            </Chip>
-                          )}
-                        </div>
-                      </Table.Cell>
-
-                      {/* 可见性 Switch(直接操纵;状态以开关+文字表达) */}
-                      <Table.Cell className="text-center">
-                        <Switch
-                          isSelected={channel.visible !== false}
-                          onChange={(isSelected) => void toggleVisibility(channel, isSelected)}
-                          aria-label={`切换频道 ${channel.title} 显示状态`}
-                          data-testid={`channel-visibility-switch-${channel.id}`}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                            <span className="select-none text-xs text-muted">
-                              {channel.visible !== false ? '显示' : '隐藏'}
+                    {/* EPG 绑定:manual = 频道名 + 技术明细;auto = 自动匹配模式(不虚报已匹配) */}
+                    <TableCell>
+                      <div className="min-w-0" data-testid={`channel-binding-${channel.id}`}>
+                        {channel.epgBinding?.mode === 'manual' ? (
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span
+                              className="truncate text-sm text-foreground"
+                              title={`节目单 ID: ${channel.epgBinding.xmltvChannelId ?? '—'}`}
+                            >
+                              {channel.epgBinding.displayName ?? '名称不可用'}
                             </span>
-                          </Switch.Content>
-                        </Switch>
-                      </Table.Cell>
-
-                      {/* 操作 */}
-                      <Table.Cell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="h-7 gap-1 px-2.5 text-xs text-foreground"
-                            onPress={() => handleOpenEdit(channel, 'basic')}
-                            data-testid={`channel-edit-${channel.id}`}
-                          >
-                            <SlidersHorizontal className="size-3" aria-hidden="true" />
-                            编辑
-                          </Button>
-                          {/* 隐藏的匹配按钮供辅助功能与契约测试触发,功能由编辑弹窗 EPG 匹配页签承载 */}
-                          <Button
-                            className="sr-only"
-                            onPress={() => handleOpenEdit(channel, 'epg')}
-                            data-testid={`epg-match-${channel.id}`}
-                          >
-                            匹配 EPG
-                          </Button>
-                        </div>
-                      </Table.Cell>
-                    </Table.Row>
-                  )}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
-
-            {/* 表底:结果区间 / 每页容量 / 分页 */}
-            {total > 0 ? (
-              <Table.Footer className="flex flex-col items-center justify-between gap-3 border-t border-border/40 bg-surface/70 px-4 py-2.5 backdrop-blur-sm sm:flex-row">
-                <div className="flex items-center gap-3 text-sm text-muted">
-                  <span data-testid="channel-range" className="whitespace-nowrap">
-                    显示第 {(page - 1) * pageSize + 1} - {Math.min(page * pageSize, total)} 条 · 共 {total} 条
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5 border-l border-border/30 pl-3">
-                    <span className="whitespace-nowrap">每页</span>
-                    <div className="flex items-center gap-1">
-                      {[20, 50, 100].map((size) => (
-                        <Button
-                          key={size}
-                          size="sm"
-                          variant={pageSize === size ? 'primary' : 'secondary'}
-                          className="h-6 min-w-6 px-1.5 text-xs"
-                          onPress={() => handlePageSizeChange(size)}
-                        >
-                          {size}
-                        </Button>
-                      ))}
-                    </div>
-                    <span className="whitespace-nowrap">条</span>
-                  </div>
-                </div>
-
-                {totalPages > 1 ? (
-                  <Pagination.Root aria-label="频道分页" size="sm">
-                    <Pagination.Content>
-                      <Pagination.Item>
-                        <Pagination.Previous isDisabled={page <= 1 || isLoading} onPress={() => handlePageChange(page - 1)}>
-                          上一页
-                        </Pagination.Previous>
-                      </Pagination.Item>
-                      {getVisiblePages(page, totalPages).map((p, idx) =>
-                        p === 'ellipsis' ? (
-                          <Pagination.Item key={`ellipsis-${idx}`}>
-                            <Pagination.Ellipsis />
-                          </Pagination.Item>
+                            <span className="text-xs text-muted">手动绑定</span>
+                            {channel.epgBinding.status === 'invalid' ? (
+                              <Badge className="w-fit bg-warning-soft px-1 text-warning-soft-foreground">
+                                绑定失效，请重新选择节目单
+                              </Badge>
+                            ) : null}
+                          </div>
                         ) : (
-                          <Pagination.Item key={p}>
-                            <Pagination.Link isActive={p === page} isDisabled={isLoading} onPress={() => handlePageChange(p)}>
-                              {p}
-                            </Pagination.Link>
-                          </Pagination.Item>
-                        ),
-                      )}
-                      <Pagination.Item>
-                        <Pagination.Next isDisabled={page >= totalPages || isLoading} onPress={() => handlePageChange(page + 1)}>
-                          下一页
-                        </Pagination.Next>
-                      </Pagination.Item>
-                    </Pagination.Content>
-                  </Pagination.Root>
-                ) : null}
-              </Table.Footer>
-            ) : null}
-          </Table>
+                          <Badge className="bg-default-soft px-1 text-default-soft-foreground">
+                            自动匹配模式
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+
+                    {/* 可见性 Switch(直接操纵;状态以开关+文字表达) */}
+                    <TableCell className="text-center">
+                      <Switch
+                        isSelected={channel.visible !== false}
+                        onChange={(isSelected) => void toggleVisibility(channel, isSelected)}
+                        aria-label={`切换频道 ${channel.title} 显示状态`}
+                        className="gap-3"
+                        data-testid={`channel-visibility-switch-${channel.id}`}
+                      >
+                        <span className="select-none text-xs text-muted">
+                          {channel.visible !== false ? '显示' : '隐藏'}
+                        </span>
+                      </Switch>
+                    </TableCell>
+
+                    {/* 操作 */}
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 gap-1 px-2.5 text-xs text-foreground"
+                          onPress={() => handleOpenEdit(channel, 'basic')}
+                          data-testid={`channel-edit-${channel.id}`}
+                        >
+                          <SlidersHorizontal className="size-3" aria-hidden="true" data-icon />
+                          编辑
+                        </Button>
+                        {/* 隐藏的匹配按钮供辅助功能与契约测试触发,功能由编辑弹窗 EPG 匹配页签承载 */}
+                        <Button
+                          className="sr-only"
+                          onPress={() => handleOpenEdit(channel, 'epg')}
+                          data-testid={`epg-match-${channel.id}`}
+                        >
+                          匹配 EPG
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* 表底:结果区间 / 每页容量 / 分页(滚动壳外的普通 div,取迁移前 Table.Footer 呈现基线) */}
+          {total > 0 ? (
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-border/40 bg-surface/70 px-4 py-2.5 backdrop-blur-sm sm:flex-row">
+              <div className="flex items-center gap-3 text-sm text-muted">
+                <span data-testid="channel-range" className="whitespace-nowrap">
+                  显示第 {(page - 1) * pageSize + 1} - {Math.min(page * pageSize, total)} 条 · 共 {total} 条
+                </span>
+                <div className="flex shrink-0 items-center gap-1.5 border-l border-border/30 pl-3">
+                  <span className="whitespace-nowrap">每页</span>
+                  <div className="flex items-center gap-1">
+                    {[20, 50, 100].map((size) => (
+                      <Button
+                        key={size}
+                        size="sm"
+                        variant={pageSize === size ? 'default' : 'secondary'}
+                        className="h-6 min-w-6 px-1.5 text-xs"
+                        onPress={() => handlePageSizeChange(size)}
+                      >
+                        {size}
+                      </Button>
+                    ))}
+                  </div>
+                  <span className="whitespace-nowrap">条</span>
+                </div>
+              </div>
+
+              {totalPages > 1 ? (
+                <Pagination aria-label="频道分页">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs md:h-7"
+                        isDisabled={page <= 1 || isLoading}
+                        onPress={() => handlePageChange(page - 1)}
+                      >
+                        上一页
+                      </Button>
+                    </PaginationItem>
+                    {getVisiblePages(page, totalPages).map((p, idx) =>
+                      p === 'ellipsis' ? (
+                        <PaginationItem key={`ellipsis-${idx}`}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      ) : (
+                        <PaginationItem key={p}>
+                          <Button
+                            variant={p === page ? 'secondary' : 'ghost'}
+                            size="icon-sm"
+                            className="size-8 min-w-8 p-0 text-xs text-default-foreground md:size-7 md:min-w-7"
+                            aria-current={p === page ? 'page' : undefined}
+                            isDisabled={isLoading}
+                            onPress={() => handlePageChange(p)}
+                          >
+                            {p}
+                          </Button>
+                        </PaginationItem>
+                      ),
+                    )}
+                    <PaginationItem>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs md:h-7"
+                        isDisabled={page >= totalPages || isLoading}
+                        onPress={() => handlePageChange(page + 1)}
+                      >
+                        下一页
+                      </Button>
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : channels === null && queryError === null && isLoading ? (
         <div className="flex flex-col gap-3 py-10" data-testid="channel-loading">
           <LoadingSpinner label="正在读取频道…" />
-          <ProgressBar isIndeterminate aria-label="频道列表加载中" className="w-full">
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
+          <Progress isIndeterminate aria-label="频道列表加载中" className="w-full" />
         </div>
       ) : null}
 
       {/* 全库显隐确认:文案明确忽略当前搜索与筛选(all 语义 = 全库频道) */}
-      <AlertDialog.Backdrop
-        isOpen={confirmAllVisible !== null}
-        onOpenChange={(open: boolean) => {
-          if (!open) {
-            setConfirmAllVisible(null);
-          }
-        }}
-      >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[420px]" data-testid="all-visibility-confirm">
-            <AlertDialog.Header>
-              <AlertDialog.Icon status={confirmAllVisible === false ? 'danger' : 'accent'} />
-              <AlertDialog.Heading>
-                {confirmAllVisible === false ? '将全部频道设为隐藏?' : '将全部频道设为显示?'}
-              </AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              <p className="text-sm text-foreground">
-                此操作将作用于家庭内的{' '}
-                <strong>全部频道(忽略当前搜索与筛选条件)</strong>
-                ,共 {libraryCount ?? '…'} 个频道。
-              </p>
-              {libraryCountError !== null ? <p role="alert" className="mt-2 text-sm text-danger">无法读取全库数量：{libraryCountError}。请取消后重试。</p> : null}
-              <p className="mt-2 text-sm text-muted">
-                {confirmAllVisible === false
-                  ? '隐藏后频道将从前台直播列表与节目指南中消失,可随时再次设为显示。'
-                  : '全部频道将恢复在前台直播列表与节目指南中呈现。'}
-              </p>
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button variant="tertiary" size="sm" onPress={() => setConfirmAllVisible(null)} data-testid="all-visibility-cancel">
-                取消
-              </Button>
-              <Button
-                variant={confirmAllVisible === false ? 'danger' : 'primary'}
-                size="sm"
-                isDisabled={isBatchOperating || libraryCount === null || libraryCount === 0}
-                onPress={() => {
-                  const target = confirmAllVisible;
-                  setConfirmAllVisible(null);
-                  if (target !== null) {
-                    void handleBatchAllVisibility(target);
-                  }
-                }}
-                data-testid="all-visibility-confirm-btn"
-              >
-                {confirmAllVisible === false ? '全库设为隐藏' : '全库设为显示'}
-              </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+      {confirmAllVisible !== null ? (
+        <AlertDialog
+          isOpen
+          onOpenChange={(open: boolean) => {
+            if (!open) {
+              setConfirmAllVisible(null);
+            }
+          }}
+          isKeyboardDismissDisabled
+          className="gap-3 sm:max-w-[420px]"
+          data-testid="all-visibility-confirm"
+        >
+          <AlertDialogHeader className="flex flex-col items-start gap-3 text-left">
+            <AlertDialogMedia
+              className={
+                confirmAllVisible === false
+                  ? 'rounded-full bg-danger-soft text-danger-soft-foreground'
+                  : 'rounded-full bg-accent-soft text-accent-soft-foreground'
+              }
+            >
+              {confirmAllVisible === false ? (
+                <CircleAlert aria-hidden="true" data-icon className="size-5" />
+              ) : (
+                <Info aria-hidden="true" data-icon className="size-5" />
+              )}
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              {confirmAllVisible === false ? '将全部频道设为隐藏?' : '将全部频道设为显示?'}
+            </AlertDialogTitle>
+          </AlertDialogHeader>
+          <div>
+            <p className="text-sm text-foreground">
+              此操作将作用于家庭内的{' '}
+              <strong>全部频道(忽略当前搜索与筛选条件)</strong>
+              ,共 {libraryCount ?? '…'} 个频道。
+            </p>
+            {libraryCountError !== null ? <p role="alert" className="mt-2 text-sm text-danger">无法读取全库数量：{libraryCountError}。请取消后重试。</p> : null}
+            <p className="mt-2 text-sm text-muted">
+              {confirmAllVisible === false
+                ? '隐藏后频道将从前台直播列表与节目指南中消失,可随时再次设为显示。'
+                : '全部频道将恢复在前台直播列表与节目指南中呈现。'}
+            </p>
+          </div>
+          <div className="mt-2 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="text-foreground"
+              onPress={() => setConfirmAllVisible(null)}
+              data-testid="all-visibility-cancel"
+            >
+              取消
+            </Button>
+            <Button
+              variant={confirmAllVisible === false ? 'destructive' : 'default'}
+              size="sm"
+              isDisabled={isBatchOperating || libraryCount === null || libraryCount === 0}
+              onPress={() => {
+                const target = confirmAllVisible;
+                setConfirmAllVisible(null);
+                if (target !== null) {
+                  void handleBatchAllVisibility(target);
+                }
+              }}
+              data-testid="all-visibility-confirm-btn"
+            >
+              {confirmAllVisible === false ? '全库设为隐藏' : '全库设为显示'}
+            </Button>
+          </div>
+        </AlertDialog>
+      ) : null}
 
       {/* 编辑频道元数据弹窗 (自定义名称、台标 Logo 上传与预览、直播源线路管理、EPG 节目单匹配) */}
       <ChannelEditModal

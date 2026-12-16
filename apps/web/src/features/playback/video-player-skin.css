@@ -2,7 +2,7 @@
  * video.js 皮肤(T011 语义 token 约束下的品牌化覆写)——
  *
  * - 作用域:全部规则挂在 `.hmp-player`(video-player.tsx 初始化时 addClass),
- *   不污染默认皮肤;颜色一律派生自主题语义变量(tokens.css / @heroui/styles):
+ *   不污染默认皮肤;颜色一律派生自主题语义变量(shared/theme/semantic-tokens.css + tokens.css):
  *   品牌强调 var(--accent)(红,Netflix 式暗色基调)、遮罩 var(--overlay)、
  *   文字 var(--foreground)、边框 var(--border)、圆角 var(--radius),
  *   禁止出现第二套硬编码色值(ui.md §8 / delivery-constraints §2~§3);

@@ -1,5 +1,8 @@
 # shared/hooks —— 共享 util-hook 约定(006 ui-components 契约)
 
+组件层现为 shadcn/ui(React Aria 版,`apps/web/src/components/ui/`;迁移见
+ADR-0025);下文 006 规格目录名为历史沿用,其中组件库相关表述以现状为准。
+
 **唯一入口**:本目录(`apps/web/src/shared/hooks/`)。页面/组件**禁止**自带通用
 逻辑实现,也禁止直接从 `@mantine/hooks` 散装导入——统一经 `./index.ts` 的
 curated allowlist 引入(契约 FR-030/031/033;实施约束见

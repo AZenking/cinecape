@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollShadow } from '@heroui/react';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
 import type { ReactNode, RefObject } from 'react';
 import { consumeGuideSessionSnapshot, GUIDE_WALL_SESSION_KEY } from './guide-session-state';
 
@@ -195,7 +195,7 @@ export function GuideScrollContainer({
   return (
     <ScrollShadow
       ref={setContainer}
-      // 内部滚动条由 HeroUI ScrollShadow 接管:hideScrollBar 隐藏原生条,
+      // 内部滚动条由 ScrollShadow(shadcn 替代件)接管:hideScrollBar 隐藏原生条,
       // 边缘渐隐阴影表达可滚动方向;双轴仍由 overflow-auto 承担(横向为主)
       hideScrollBar
       orientation="horizontal"

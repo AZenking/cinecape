@@ -3,17 +3,19 @@
  *
  * 受控组件：只负责「产出一个合法的 avatar 值」，持久化交给调用方
  * （我的档案 = 选择即 PATCH；成员管理 = 随表单保存）：
- * - 预置：ToggleButtonGroup 单选（8 个语义色 + Lucide 图标按钮，带中文可读名，
- *   选中态由 HeroUI `data-selected` 着色 + 可见勾选环共同表达，不只靠颜色）；
- * - 上传：隐藏原生 `<input type="file">` + HeroUI Button 触发（约束 5 偏差记录，
- *   与 018 `ChannelEditModal` 既有模式一致：HeroUI v3.2.6 无文件选择组件，
- *   原生控件仅作浏览器能力载体，可见交互全部由 HeroUI 承载）；
+ * - 预置：ToggleGroup 单选（8 个语义色 + Lucide 图标按钮，带中文可读名，
+ *   选中态由 `data-selected` 着色 + 可见勾选环共同表达，不只靠颜色）；
+ * - 上传：隐藏原生 `<input type="file">` + shadcn Button 触发（约束 5 偏差记录，
+ *   与 018 `ChannelEditModal` 既有模式一致：组件库无文件选择组件，
+ *   原生控件仅作浏览器能力载体，可见交互全部由组件层承载）；
  * - 上传前本地预检（image/* + ≤5MiB），上传成功后把同源 URL 交给调用方；
  * - 清除：把 null 交给调用方（回落姓名首字）；
  * - 所有失败经 `role="alert"` 文本呈现（不只用颜色/图标）。
  */
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { Button, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Trash2, Upload } from 'lucide-react';
 import {
   AVATAR_COLOR_CLASS,
@@ -28,6 +30,16 @@ import { uploadAvatar } from './avatar-api';
 /** 与 server AVATAR_UPLOAD_MAX_BYTES 一致：解码后 ≤5 MiB */
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_MIME = 'image/png,image/jpeg,image/webp,image/gif';
+
+/** 预置钮状态色:抵消 toggleVariants 的 selected 弱面与 hover 弱字,
+ *  保持视觉基线「选中/悬停仍用预置自身语义色」(静态类供 Tailwind 分析) */
+const PRESET_STATE_CLASS: Record<AvatarColor, string> = {
+  accent: 'data-selected:bg-accent-soft hover:text-accent-soft-foreground',
+  success: 'data-selected:bg-success-soft hover:text-success-soft-foreground',
+  warning: 'data-selected:bg-warning-soft hover:text-warning-soft-foreground',
+  danger: 'data-selected:bg-danger-soft hover:text-danger-soft-foreground',
+  default: 'data-selected:bg-default-soft hover:text-default-soft-foreground',
+};
 
 export interface AvatarPickerIdentity {
   readonly name: string;
@@ -129,20 +141,20 @@ export function AvatarPicker({
       <Button
         variant="secondary"
         size="sm"
-        className="gap-1.5"
+        className="gap-1.5 [&>svg]:-mx-0.5"
         isDisabled={locked}
         isPending={uploading}
         onPress={() => inputRef.current?.click()}
         data-testid="avatar-upload"
       >
-        {uploading ? <Spinner size="sm" /> : <Upload className="size-3.5" aria-hidden="true" />}
+        {uploading ? <Spinner className="size-4 text-accent" /> : <Upload className="size-3.5" aria-hidden="true" />}
         上传本地图片
       </Button>
       {value !== null && value !== undefined ? (
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1.5 text-muted"
+          className="gap-1.5 text-muted [&>svg]:-mx-0.5"
           isDisabled={locked}
           onPress={() => {
             setError(null);
@@ -159,12 +171,11 @@ export function AvatarPicker({
 
   /** 预置选择网格（两种模式复用同一套） */
   const presetGrid = (
-    <ToggleButtonGroup
+    <ToggleGroup
       selectionMode="single"
       isDisabled={locked}
-      isDetached
       aria-label="预置头像"
-      className="flex flex-wrap gap-2"
+      className="flex flex-wrap justify-center gap-2"
       selectedKeys={currentPreset === null ? new Set<string>() : new Set([currentPreset.key])}
       onSelectionChange={(keys) => {
         const key = [...keys][0];
@@ -179,17 +190,17 @@ export function AvatarPicker({
         const Icon = preset.Icon;
         const tone = AVATAR_COLOR_CLASS[preset.color];
         return (
-          <ToggleButton
+          <ToggleGroupItem
             key={preset.key}
             id={preset.key}
             aria-label={`${preset.label}头像`}
-            className={`size-11 shrink-0 rounded-full p-0 ${tone.bg} ${tone.text} ${tone.hover} data-[selected=true]:ring-2 data-[selected=true]:ring-accent data-[selected=true]:ring-offset-2 data-[selected=true]:ring-offset-surface [&>svg]:!size-5`}
+            className={`size-11 shrink-0 rounded-full p-0 ${tone.bg} ${tone.text} ${tone.hover} ${PRESET_STATE_CLASS[preset.color]} data-[selected=true]:ring-2 data-[selected=true]:ring-accent data-[selected=true]:ring-offset-2 data-[selected=true]:ring-offset-surface [&>svg]:!size-5`}
           >
             <Icon className="size-5" aria-hidden="true" />
-          </ToggleButton>
+          </ToggleGroupItem>
         );
       })}
-    </ToggleButtonGroup>
+    </ToggleGroup>
   );
 
   // 名片模式（/settings/profile 使用）

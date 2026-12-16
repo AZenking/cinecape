@@ -3,8 +3,16 @@ import type { ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { parseDate } from '@internationalized/date';
 import type { ExperienceProgrammeDto } from '@hmp/shared';
-import { Alert, Button, Drawer, Label, ListBox, SearchField, Select, Skeleton } from '@heroui/react';
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { SearchField } from 'react-aria-components';
+import { Drawer } from '@/components/ui/drawer';
+import { Input } from '@/components/ui/input';
+import { InputGroup } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { RetryableAlert } from '../../shared/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchGuideWindow, useGuideWindow } from './useGuideWindow';
@@ -686,9 +694,9 @@ export function GuidePage(): ReactNode {
       {/* 409:日期已更新提示(回今天;旧窗口响应已丢弃) */}
       {expiredNotice ? (
         <div role="status">
-          <Alert status="warning" className="w-full">
-            <Alert.Title>日期已更新,已回到今天</Alert.Title>
-            <Alert.Description>原日期已不在可浏览范围(家庭日期跨日),已为您回到今天并丢弃旧窗口。</Alert.Description>
+          <Alert className="w-full" variant="warning">
+            <AlertTitle>日期已更新,已回到今天</AlertTitle>
+            <AlertDescription>原日期已不在可浏览范围(家庭日期跨日),已为您回到今天并丢弃旧窗口。</AlertDescription>
           </Alert>
         </div>
       ) : null}
@@ -696,9 +704,9 @@ export function GuidePage(): ReactNode {
       {/* 422:窗口内节目过多提示(保留频道页;全天窗口下的对策是减少每页频道数) */}
       {resource.windowTooLarge ? (
         <div role="alert">
-          <Alert status="warning" className="w-full">
-            <Alert.Title>窗口内节目过多</Alert.Title>
-            <Alert.Description>该日期全天节目数量超出单次上限,请把「每页频道数」调小后重试;当前日期与频道页已保留。</Alert.Description>
+          <Alert className="w-full" variant="warning">
+            <AlertTitle>窗口内节目过多</AlertTitle>
+            <AlertDescription>该日期全天节目数量超出单次上限,请把「每页频道数」调小后重试;当前日期与频道页已保留。</AlertDescription>
           </Alert>
         </div>
       ) : null}
@@ -732,7 +740,7 @@ export function GuidePage(): ReactNode {
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
           {url.view === 'wall' ? (
-            <Button size="sm" variant="ghost" isIconOnly aria-label="前两小时" isDisabled={data === null} onPress={() => moveTimeline(-1)}>
+            <Button size="icon-sm" variant="ghost" aria-label="前两小时" isDisabled={data === null} onPress={() => moveTimeline(-1)}>
               <ChevronLeft aria-hidden="true" className="size-4" />
             </Button>
           ) : null}
@@ -740,12 +748,17 @@ export function GuidePage(): ReactNode {
             回到现在
           </Button>
           {url.view === 'wall' ? (
-            <Button size="sm" variant="ghost" isIconOnly aria-label="后两小时" isDisabled={data === null} onPress={() => moveTimeline(1)}>
+            <Button size="icon-sm" variant="ghost" aria-label="后两小时" isDisabled={data === null} onPress={() => moveTimeline(1)}>
               <ChevronRight aria-hidden="true" className="size-4" />
             </Button>
           ) : null}
-          <Button size="sm" variant={customChannels ? 'secondary' : 'ghost'} aria-label="显示与筛选"
-            data-testid="guide-filter-button" onPress={() => setFilterOpen(true)}>
+          <Button
+            size="sm"
+            variant={customChannels ? 'secondary' : 'ghost'}
+            aria-label="显示与筛选"
+            data-testid="guide-filter-button"
+            onPress={() => setFilterOpen(true)}
+          >
             <SlidersHorizontal aria-hidden="true" className="size-4" />
             <span className="max-w-32 truncate sm:max-w-56">{[channelGroup, filterFavorites ? '仅收藏' : null, sortByName ? '名称排序' : null].filter(Boolean).join(' · ') || '筛选'}</span>
             {customChannels && selectedChannels !== undefined ? <span className="text-muted">{totalChannels} 个频道</span> : null}
@@ -831,13 +844,24 @@ export function GuidePage(): ReactNode {
             </Drawer.Header>
             <Drawer.Body>
               <div className="flex flex-col gap-5">
-                <SearchField value={channelSearch} onChange={setChannelSearch}>
+                <SearchField className="flex flex-col gap-1" value={channelSearch} onChange={setChannelSearch}>
                   <Label>搜频道</Label>
-                  <SearchField.Group>
-                    <SearchField.SearchIcon />
-                    <SearchField.Input placeholder="输入频道名称" />
-                    <SearchField.ClearButton />
-                  </SearchField.Group>
+                  <InputGroup className="h-9 gap-0 overflow-hidden rounded-field border-field-border bg-field shadow-field hover:not-focus-within:border-field-border-hover hover:not-focus-within:bg-field-hover focus-within:border-field-border-focus focus-within:bg-field-focus focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-0">
+                    <Search aria-hidden="true" className="pointer-events-none ms-3 size-4 shrink-0 text-field-placeholder" />
+                    <Input
+                      placeholder="输入频道名称"
+                      className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 py-2 text-base shadow-none placeholder:text-foreground/50 hover:not-focus:not-focus-visible:bg-transparent focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none sm:text-sm dark:bg-transparent"
+                    />
+                    {/* 清空钮:RAC clearButtonProps 经 ButtonContext 注入;空值时隐去 */}
+                    <Button
+                      aria-label="清空搜索"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="me-2 size-5 shrink-0 rounded-md p-0 text-muted [[data-empty=true]_&]:pointer-events-none [[data-empty=true]_&]:opacity-0"
+                    >
+                      <X aria-hidden="true" className="size-3" />
+                    </Button>
+                  </InputGroup>
                 </SearchField>
                 {directory.isError || (filterFavorites && guideFavorites.isError) ? (
                   <RetryableAlert title="频道列表加载失败" onRetry={() => {
@@ -907,19 +931,16 @@ export function GuidePage(): ReactNode {
                       });
                     }}
                   >
-                    <Select.Trigger data-testid="guide-view-select">
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {VIEWS.map((view) => (
-                          <ListBox.Item key={view} id={view} textValue={view === 'wall' ? '节目墙' : '按频道列表'}>
-                            {view === 'wall' ? '节目墙' : '按频道列表'}
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
+                    <SelectTrigger data-testid="guide-view-select" className="min-h-9 rounded-field border-field-border bg-field px-3 py-2 shadow-field hover:border-field-border-hover hover:bg-field-hover focus-visible:border-field-border-focus focus-visible:bg-field-focus dark:hover:bg-field-hover">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VIEWS.map((view) => (
+                        <SelectItem key={view} id={view} textValue={view === 'wall' ? '节目墙' : '按频道列表'}>
+                          {view === 'wall' ? '节目墙' : '按频道列表'}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -942,19 +963,16 @@ export function GuidePage(): ReactNode {
                       });
                     }}
                   >
-                    <Select.Trigger data-testid="guide-page-size-select">
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {PAGE_SIZES.map((size) => (
-                          <ListBox.Item key={size} id={String(size)} textValue={String(size)}>
-                            {size}
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
+                    <SelectTrigger data-testid="guide-page-size-select" className="min-h-9 rounded-field border-field-border bg-field px-3 py-2 shadow-field hover:border-field-border-hover hover:bg-field-hover focus-visible:border-field-border-focus focus-visible:bg-field-focus dark:hover:bg-field-hover">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAGE_SIZES.map((size) => (
+                        <SelectItem key={size} id={String(size)} textValue={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </div>
                 {data !== null && totalChannels > url.pageSize ? (

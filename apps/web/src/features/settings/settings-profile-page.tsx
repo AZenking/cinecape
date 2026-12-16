@@ -1,13 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Card, Chip, Separator } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import { Camera } from 'lucide-react';
 import { useOptionalAuthAction } from '../../app/action-coordinator';
 import { useOptionalSession } from '../../app/session-provider';
 import type { ProfileSummary } from '../../app/session-types';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
-import type { AvatarColor } from '../profiles/avatar-presets';
+import { AVATAR_COLOR_CLASS, type AvatarColor } from '../profiles/avatar-presets';
 import { ProfileAvatar } from '../profiles/profile-avatar';
 import { ProfileAvatarModal } from './profile-avatar-modal';
 import { ProfilePinModal } from './profile-pin-modal';
@@ -137,8 +140,8 @@ function ProfileCard({ profile, username, onRefreshSession, onPinUpdated }: Prof
   const contentRatingLabel = resolveContentRatingLabel(contentRatingState);
   return (
     <>
-      <Card variant="default" className="w-full gap-0 rounded-2xl border border-white/[0.06] p-0 shadow-none">
-        <Card.Content className="flex flex-col gap-0 p-0">
+      <Card className="w-full gap-0 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+        <CardContent className="flex flex-col gap-0 p-0">
           <div className="flex flex-col items-center gap-3 px-6 pb-6 pt-8" data-testid="profile-hero">
             <div className="relative inline-flex">
               <ProfileAvatar
@@ -149,8 +152,7 @@ function ProfileCard({ profile, username, onRefreshSession, onPinUpdated }: Prof
                 className="ring-2 ring-border"
               />
               <Button
-                isIconOnly
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
                 aria-label="修改头像"
                 data-testid="profile-avatar-edit-trigger"
@@ -163,15 +165,18 @@ function ProfileCard({ profile, username, onRefreshSession, onPinUpdated }: Prof
 
             <div className="flex flex-wrap items-center justify-center gap-2">
               <h2 className="text-lg font-semibold text-foreground">{profile.name}</h2>
-              <Chip color={roleMeta.color} variant="soft" size="sm" data-testid="profile-role-badge">
+              <Badge
+                className={`${AVATAR_COLOR_CLASS[roleMeta.color].bg} ${AVATAR_COLOR_CLASS[roleMeta.color].text} px-1.5`}
+                data-testid="profile-role-badge"
+              >
                 {roleMeta.label}
-              </Chip>
+              </Badge>
             </div>
           </div>
 
-          <Separator className="bg-white/[0.06]" />
+          <Separator />
 
-          <dl className="flex flex-col divide-y divide-white/[0.06] px-6 py-2 text-sm" data-testid="profile-info-list">
+          <dl className="flex flex-col divide-y divide-border/60 px-6 py-2 text-sm" data-testid="profile-info-list">
             <div
               className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:gap-6"
               data-testid="profile-info-name"
@@ -234,12 +239,12 @@ function ProfileCard({ profile, username, onRefreshSession, onPinUpdated }: Prof
               </dd>
             </div>
           </dl>
-        </Card.Content>
+        </CardContent>
 
         {!profile.isMain ? (
-          <Card.Footer className="border-t border-white/[0.06] px-6 py-4" data-testid="profile-non-main-note">
+          <CardFooter className="border-t border-border/60 bg-transparent px-6 py-4" data-testid="profile-non-main-note">
             <p className="text-sm text-muted">PIN 与内容分级由主管理员在「家庭成员」中维护。</p>
-          </Card.Footer>
+          </CardFooter>
         ) : null}
       </Card>
 
@@ -345,12 +350,11 @@ export function SettingsProfilePage(): ReactNode {
 
       {showPinResetNotice ? (
         <Card
-          variant="default"
           role="status"
-          className="w-full gap-0 rounded-2xl border border-white/[0.06] p-0 shadow-none"
+          className="w-full gap-0 rounded-2xl border border-border/60 p-0 shadow-none ring-0"
           data-testid="profile-pin-updated-notice"
         >
-          <Card.Content className="flex flex-col items-start gap-4 px-6 py-8">
+          <CardContent className="flex flex-col items-start gap-4 px-6 py-8">
             <div className="flex flex-col gap-1.5">
               <h2 className="text-base font-semibold text-foreground">PIN 已更新</h2>
               <p className="text-sm text-muted">
@@ -359,14 +363,14 @@ export function SettingsProfilePage(): ReactNode {
             </div>
             <Button
               type="button"
-              variant="primary"
+              variant="default"
               size="sm"
               onPress={handleReselectProfile}
               data-testid="profile-reselect-action"
             >
               重新选择档案
             </Button>
-          </Card.Content>
+          </CardContent>
         </Card>
       ) : profile !== null && activeSession !== null && sessionContext !== null ? (
         <ProfileCard
@@ -377,10 +381,10 @@ export function SettingsProfilePage(): ReactNode {
           onPinUpdated={handlePinSaved}
         />
       ) : (
-        <Card variant="default" className="w-full gap-0 rounded-2xl border border-white/[0.06] p-0 shadow-none">
-          <Card.Content className="px-6 py-8">
+        <Card className="w-full gap-0 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+          <CardContent className="px-6 py-8">
             <p className="text-sm text-muted">尚未选择档案。</p>
-          </Card.Content>
+          </CardContent>
         </Card>
       )}
     </section>

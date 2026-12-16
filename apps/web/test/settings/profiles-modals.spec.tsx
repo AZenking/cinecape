@@ -10,7 +10,7 @@ import { queryClient as appQueryClient } from '../../src/shared/query/client';
 
 /**
  * 成员管理全部操作弹层化(统一 Modal 承载):
- * - 新增成员/编辑与 PIN/主档案转移均为 HeroUI Modal(组件挂载即开弹层);
+ * - 新增成员/编辑与 PIN/主档案转移均为 shadcn Dialog(组件挂载即开弹层);
  * - 取消(按钮或 Escape)关闭弹层且不发起任何写请求;
  * - 停用/清 PIN 与单次密码确认本就是 Modal(T024 已覆盖,不在此重复)。
  */
@@ -30,6 +30,7 @@ vi.mocked(useAppToast).mockReturnValue({
   success: vi.fn(() => 'toast-id'),
   error: vi.fn(() => 'toast-id'),
   warning: vi.fn(() => 'toast-id'),
+  info: vi.fn(() => 'toast-id'),
 });
 
 interface FetchCall {

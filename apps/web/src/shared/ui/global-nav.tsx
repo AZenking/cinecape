@@ -5,7 +5,7 @@
  * AppHeader 共用:同一份菜单在**每一个页面**都视口居中、同一横坐标,样式与公共
  * 观看布局完全一致(react-router NavLink 自动携带 aria-current 激活态)。
  *
- * 样式(2026-11-23,照 HeroUI 站点导航):纯文字链接,无图标、无整块胶囊底 ——
+ * 样式(2026-11-23,照站点导航视觉基线):纯文字链接,无图标、无整块胶囊底 ——
  * 未激活 = muted,悬停 = 提亮 + 轻底色,激活 = 正文色 + 琥珀下划线。
  *
  * landmark 名称「公共导航」被 e2e(foundation-smoke / public-browse-guest /
@@ -41,7 +41,7 @@ export function PublicNav({ className = '' }: { className?: string }): ReactNode
             `relative whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-4 ${
               isActive
                 ? 'text-foreground'
-                : 'text-muted hover:bg-white/5 hover:text-foreground'
+                : 'text-muted hover:bg-foreground/5 hover:text-foreground'
             }`
           }
         >

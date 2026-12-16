@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ExperienceProgrammeDto, GuideWindowDto } from '@hmp/shared';
-import { Chip } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
 import { Star } from 'lucide-react';
 import { ChannelLogo } from '../live/components/channel-logo';
 import { ProgrammePoster } from '../shared-programme/programme-poster';
@@ -192,9 +192,9 @@ export function GuideChannelList({
                                 {current.title}
                               </span>
                               {/* LIVE 徽章:文字承载语义,不以颜色为唯一区分 */}
-                              <Chip aria-hidden="true" color="success" size="sm" variant="soft" className="h-4 shrink-0 px-1 text-3xs">
+                              <Badge aria-hidden="true" className="h-4 shrink-0 bg-success-soft px-1 py-0 text-3xs text-success-soft-foreground">
                                 LIVE
-                              </Chip>
+                              </Badge>
                             </span>
                             <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
                               <span>{range}</span>

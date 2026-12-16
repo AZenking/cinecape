@@ -36,7 +36,7 @@ export interface VideoPlayerProps {
   readonly onFatalError: () => void;
   /** 010 I4(T049):seek 能力不满足(none)时隐藏可用拖动入口;缺省/未知能力保持开启 */
   readonly controlsEnabled?: boolean;
-  /** 是否启用引擎(native/video.js)自带控制条。自绘 HeroUI 控制栏时传 false,
+  /** 是否启用引擎(native/video.js)自带控制条。自绘控制栏时传 false,
    *  底层仍保留媒体元素语义(timeupdate/currentTime/paused 同原生) */
   readonly nativeControls?: boolean;
   /** 010 T065:自动播放策略拒绝(NotAllowedError)回调 —— PlayerView 据此呈现

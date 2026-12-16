@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  Label,
-  SearchField,
-  Tabs,
-  ToggleButton,
-  ToggleButtonGroup,
-} from '@heroui/react';
-import { LayoutGrid, List } from 'lucide-react';
+import { SearchField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { InputGroup } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Search, X } from 'lucide-react';
 import { keepPreviousData } from '../../../shared/query/hooks';
 import { queryKeys } from '../../../shared/query/keys';
 import { fetchLiveChannels, fetchLiveGroups, type LiveChannelQuery } from '../live-api';
@@ -26,10 +27,11 @@ import { GuestActionNotice } from '../components/GuestActionNotice';
  * - 顶部「Live 频道库」+ 横向分类 Tabs:首 Tab 固定「全部」(前端伪分组 key='all',
  *   服务端不提供「全部」组) + fetchLiveGroups 的 {key,label} 清单;URL ?group= 缺省/非法
  *   回退 'all'(分组清单就绪后裁决;就绪前按 URL 原值取数——Screen 1 行尾入口只携带合法键);
- * - 搜索框(HeroUI SearchField)300ms 客户端防抖(api-reuse §2.3)后写 URL ?q= 并触发查询,
- *   SearchField 内置清除按钮提供一键清空(US3 验收 3);
+ * - 搜索框(RAC SearchField + ui/input 样式)300ms 客户端防抖(api-reuse §2.3)后写 URL ?q=
+ *   并触发查询,清除按钮提供一键清空(US3 验收 3);
  * - ?view 轻量视图切换('grid' 缺省多列网格 | 'list' 紧凑列表;lucide LayoutGrid/List 图标
- *   ToggleButtonGroup,契约允许,routing §2.2 view 参数):缺省态不带参数(地址整洁,
+ *   ToggleGroup(single 选择 = radiogroup/radio 语义),契约允许,routing §2.2 view 参数):
+ *   缺省态不带参数(地址整洁,
  *   settings-iptv-page ?tab= 同款约定);
  * - 数据:'all' → fetchLiveChannels({section:'all',page:1,pageSize:50,q});具体分类 →
  *   {section:'group',groupKey,page:1,pageSize:50,q};useLiveSection + queryKeys 工厂键 +
@@ -196,6 +198,24 @@ export function ChannelGridPage(): ReactNode {
     setGuestNotice(actionLabel);
   }, []);
 
+  /* ---------------- 分类条横滚(对齐 HeroUI Tabs.ListContainer scrollBy) ---------------- */
+
+  const tabScrollerRef = useRef<HTMLDivElement>(null);
+  /** chevron 点击:按容器宽 80% 平滑横滚,clamp 到可滚范围(与 HeroUI scrollBy 同算法) */
+  const scrollTabsBy = useCallback((direction: number): void => {
+    const el = tabScrollerRef.current;
+    if (el === null) {
+      return;
+    }
+    const size = el.clientWidth;
+    const maxScroll = Math.max(0, el.scrollWidth - size);
+    const next = Math.min(maxScroll, Math.max(0, el.scrollLeft + direction * size * 0.8));
+    if (next === el.scrollLeft) {
+      return;
+    }
+    el.scrollTo({ behavior: 'smooth', left: next });
+  }, []);
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -216,24 +236,64 @@ export function ChannelGridPage(): ReactNode {
           }}
           className="min-w-0 flex-1"
         >
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="频道分类">
-              <Tabs.Tab id={ALL_GROUP_KEY}>
-                全部
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              {groupsResource.data?.items.map((group) => (
-                <Tabs.Tab id={group.key} key={group.key}>
-                  {group.label}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
+          {/* 分类条横滚收口(对齐 HeroUI Tabs.ListContainer):ScrollShadow 横滑 + 溢出 chevron。
+              容器供 bg-default/圆角;ScrollShadow 输出 data-left/right-scroll 状态,chevron 据此显隐。 */}
+          <div className="group/tabwrap relative min-w-0 rounded-[calc(var(--radius)*2.5)] bg-default">
+            <ScrollShadow
+              ref={tabScrollerRef}
+              orientation="horizontal"
+              hideScrollBar
+              size={64}
+              className="min-w-0 rounded-[calc(var(--radius)*2.5)]"
+            >
+              <TabsList
+                aria-label="频道分类"
+                className="h-auto w-max min-w-full bg-transparent p-1"
+              >
+                <TabsTrigger
+                  id={ALL_GROUP_KEY}
+                  className="h-8 rounded-3xl px-4 text-muted data-selected:bg-segment data-selected:text-segment-foreground data-selected:shadow-surface group-data-[variant=default]/tabs-list:data-selected:shadow-surface dark:data-selected:bg-segment dark:data-selected:text-segment-foreground"
+                >
+                  全部
+                </TabsTrigger>
+                {groupsResource.data?.items.map((group) => (
+                  <TabsTrigger
+                    id={group.key}
+                    key={group.key}
+                    className="h-8 rounded-3xl px-4 text-muted data-selected:bg-segment data-selected:text-segment-foreground data-selected:shadow-surface group-data-[variant=default]/tabs-list:data-selected:shadow-surface dark:data-selected:bg-segment dark:data-selected:text-segment-foreground"
+                  >
+                    {group.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </ScrollShadow>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Scroll tabs left"
+              onClick={() => {
+                scrollTabsBy(-1);
+              }}
+              className="absolute start-1 top-1/2 z-[2] hidden size-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-foreground outline-none transition-opacity hover:opacity-70 group-has-[[data-left-scroll=true]]/tabwrap:inline-flex group-has-[[data-left-right-scroll=true]]/tabwrap:inline-flex"
+            >
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="Scroll tabs right"
+              onClick={() => {
+                scrollTabsBy(1);
+              }}
+              className="absolute end-1 top-1/2 z-[2] hidden size-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-foreground outline-none transition-opacity hover:opacity-70 group-has-[[data-right-scroll=true]]/tabwrap:inline-flex group-has-[[data-left-right-scroll=true]]/tabwrap:inline-flex"
+            >
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </button>
+          </div>
         </Tabs>
         <div className="flex shrink-0 items-center gap-3">
           <SearchField
-            className="min-w-0"
+            className="flex min-w-0 flex-col gap-1"
             value={searchDraft}
             onChange={(value) => {
               setSearchDraft(value);
@@ -241,17 +301,30 @@ export function ChannelGridPage(): ReactNode {
             aria-label="搜索频道"
           >
             <Label>搜索频道</Label>
-            <SearchField.Group>
-              <SearchField.SearchIcon />
-              <SearchField.Input placeholder="按频道名称搜索" />
-              {/* 一键清空(US3 验收 3):内置清除按钮,中文化可读名 */}
-              <SearchField.ClearButton aria-label="清空搜索" />
-            </SearchField.Group>
+            <InputGroup className="h-9 gap-0 overflow-hidden rounded-field border-field-border bg-field shadow-field hover:not-focus-within:border-field-border-hover hover:not-focus-within:bg-field-hover focus-within:border-field-border-focus focus-within:bg-field-focus focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-0">
+              <Search aria-hidden="true" className="pointer-events-none ms-3 size-4 shrink-0 text-field-placeholder" />
+              <Input
+                placeholder="按频道名称搜索"
+                className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 py-2 text-base shadow-none hover:not-focus:not-focus-visible:bg-transparent focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none sm:text-sm dark:bg-transparent"
+              />
+              {/* 一键清空(US3 验收 3):RAC clearButtonProps 经 ButtonContext 注入;
+                  空值时隐去(对齐原 data-empty 观感),中文化可读名 */}
+              <Button
+                aria-label="清空搜索"
+                variant="ghost"
+                size="icon-sm"
+                className="me-2 size-5 shrink-0 rounded-md p-0 text-muted [[data-empty=true]_&]:pointer-events-none [[data-empty=true]_&]:opacity-0"
+              >
+                <X aria-hidden="true" className="size-3" />
+              </Button>
+            </InputGroup>
           </SearchField>
-          <ToggleButtonGroup
+          <ToggleGroup
             selectionMode="single"
             disallowEmptySelection
             aria-label="视图切换"
+            size="sm"
+            spacing={0}
             selectedKeys={new Set([activeView])}
             onSelectionChange={(keys) => {
               const key = [...keys][0];
@@ -259,14 +332,23 @@ export function ChannelGridPage(): ReactNode {
                 selectView(key);
               }
             }}
+            className="[&_[data-slot=toggle-group-item]]:rounded-none [&_[data-slot=toggle-group-item]:first-child]:rounded-s-3xl [&_[data-slot=toggle-group-item]:last-child]:rounded-e-3xl"
           >
-            <ToggleButton id="grid" isIconOnly size="sm" aria-label="网格视图">
+            <ToggleGroupItem
+              id="grid"
+              aria-label="网格视图"
+              className="size-9 bg-default p-0 hover:bg-default-hover md:size-8 data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground data-selected:data-[hovered=true]:bg-accent-soft-hover data-selected:data-[hovered=true]:text-accent-soft-foreground data-selected:active:bg-accent-soft-hover data-selected:data-[pressed=true]:bg-accent-soft-hover"
+            >
               <LayoutGrid aria-hidden="true" className="size-4" />
-            </ToggleButton>
-            <ToggleButton id="list" isIconOnly size="sm" aria-label="列表视图">
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              id="list"
+              aria-label="列表视图"
+              className="size-9 bg-default p-0 hover:bg-default-hover md:size-8 data-selected:bg-accent-soft data-selected:text-accent-soft-foreground data-selected:hover:bg-accent-soft-hover data-selected:hover:text-accent-soft-foreground data-selected:data-[hovered=true]:bg-accent-soft-hover data-selected:data-[hovered=true]:text-accent-soft-foreground data-selected:active:bg-accent-soft-hover data-selected:data-[pressed=true]:bg-accent-soft-hover"
+            >
               <List aria-hidden="true" className="size-4" />
-            </ToggleButton>
-          </ToggleButtonGroup>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 

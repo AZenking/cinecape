@@ -7,21 +7,22 @@
  * - 图片：同源上传路径或外部 URL，`object-cover` 圆形裁剪；
  * - 回退：姓名首字 + 角色语义色（主体/儿童/其他，与 013 我的档案既有口径一致）。
  *
- * 图片态用原生 `<img>` 承载而非 HeroUI `Avatar.Image`（约束 5 偏差记录，
+ * 图片态用原生 `<img>` 承载而非 `AvatarImage`（约束 5 偏差记录，
  * 见 spec.md「Constitution Compliance」）：
- * - 原因与 014 `ChannelLogo` 同款：HeroUI Avatar 基于 Radix，`Avatar.Image` 在
- *   加载完成前**不挂载 img 节点**，且 jsdom 永不触发 load —— 组件测试无法断言
- *   `src`，线上也无法在图片解码前保持既有首字底色；本组件按 ChannelLogo 的
- *   「首字打底 + img 覆盖淡入」状态机实现（零布局位移、加载失败即回到首字）；
- * - 容器仍复用 HeroUI `Avatar`/`Avatar.Fallback`（尺寸/圆角/语义 soft 色），
- *   只有图片图层是原生 img；交互与可访问性由宿主承担（每个展示点都有相邻姓名文本）。
+ * - 原因与 014 `ChannelLogo` 同款：组件库图片层在加载完成前不呈现 img，
+ *   且 jsdom 永不触发 load —— 组件测试无法断言 `src`，线上也无法在图片解码前
+ *   保持既有首字底色；本组件按 ChannelLogo 的「首字打底 + img 覆盖淡入」状态机
+ *   实现（零布局位移、加载失败即回到首字）；
+ * - 容器用 shadcn `Avatar`/`AvatarFallback`（尺寸/圆角/语义 soft 色经
+ *   AVATAR_COLOR_CLASS 取迁移前 soft 档基线），只有图片图层是原生 img；
+ *   交互与可访问性由宿主承担（每个展示点都有相邻姓名文本）。
  *
  * 装饰性约定：本组件 `aria-hidden`（不提供可读名），可读名称由相邻文本
  * （身份菜单姓名、档案行名称、选档按钮文本）承担，避免重复朗读。
  */
 import { useState, type ReactNode } from 'react';
-import { Avatar } from '@heroui/react';
-import { isPresetAvatar, presetOfAvatar, type AvatarColor } from './avatar-presets';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { AVATAR_COLOR_CLASS, isPresetAvatar, presetOfAvatar, type AvatarColor } from './avatar-presets';
 
 export type ProfileAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -109,20 +110,19 @@ export function ProfileAvatar({
   return (
     <Avatar
       aria-hidden="true"
-      variant="soft"
-      className={`${SIZE_CLASS[size]} shrink-0 rounded-full ring-1 ring-inset ring-border ${className ?? ''}`}
+      className={`${SIZE_CLASS[size]} shrink-0 overflow-hidden rounded-full ring-1 ring-inset ring-border after:hidden ${className ?? ''}`}
       data-testid="profile-avatar"
       data-avatar-kind={preset !== null ? 'preset' : imageSrc !== null ? 'image' : 'initial'}
     >
-      {/* 首字/图标打底层：图片加载完成后淡出（DOM 序在 img 之前 = 绘制序在下） */}
-      <Avatar.Fallback
-        color={fallbackColor}
-        className={`${INITIAL_CLASS[size]} font-semibold transition-opacity duration-200 ${
+      {/* 首字/图标打底层：图片加载完成后淡出（DOM 序在 img 之前 = 绘制序在下）；
+          soft 语义色经 AVATAR_COLOR_CLASS 取迁移前 Avatar.Fallback color 档基线 */}
+      <AvatarFallback
+        className={`${AVATAR_COLOR_CLASS[fallbackColor].bg} ${AVATAR_COLOR_CLASS[fallbackColor].text} ${INITIAL_CLASS[size]} font-semibold transition-opacity duration-200 ${
           loaded ? 'opacity-0' : 'opacity-100'
         }`}
       >
         {preset !== null ? <preset.Icon className={ICON_CLASS[size]} aria-hidden="true" /> : initial}
-      </Avatar.Fallback>
+      </AvatarFallback>
       {imageSrc !== null && !failed ? (
         <img
           src={imageSrc}

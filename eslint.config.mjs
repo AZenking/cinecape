@@ -38,6 +38,18 @@ export default tseslint.config(
       },
     },
     rules: {
+      // 防回流:HeroUI 已整体移除(见 docs/adr/0025),禁止再引入 @heroui/* 任何包
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@heroui/*'],
+              message: 'HeroUI 已移除,组件一律用 @/components/ui(shadcn/ui,React Aria 版)。',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       // `_` 前缀参数为「占位/刻意未用」约定(settings-access.guard.ts 占位 authorize

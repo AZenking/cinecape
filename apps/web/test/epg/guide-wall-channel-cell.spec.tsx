@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { GuideWindowDto } from '@hmp/shared';
 import { GuideWall } from '../../src/features/epg/GuideWall';
 
@@ -88,15 +89,22 @@ describe('GuideWall · 频道列只展示台标 + Tooltip 名称', () => {
     expect(screen.queryByText('例牌体育台')).toBeNull();
   });
 
-  it('频道格挂在 Tooltip 触发器上(名称走悬浮提示,不占列宽)', () => {
+  it('频道格挂在 Tooltip 触发层上(名称走悬浮提示,不占列宽)', async () => {
     renderWall();
     const cell = screen.getByRole('button', { name: '播放 例牌新闻台 当前直播' });
-    // Tooltip.Trigger 包裹整格(sticky 在触发器上,保证横滚时列不漂移)
-    const trigger = cell.closest('[data-slot="tooltip-trigger"]');
-    expect(trigger).not.toBeNull();
-    expect(trigger?.className).toContain('sticky');
-    // 名称文案在 Tooltip.Content(仅在打开时挂载,这里断言触发器已接线)
-    expect(trigger?.contains(cell)).toBe(true);
+    // sticky 容器即 Tooltip 触发层(shadcn TooltipTrigger 把触发 props 落在
+    // 触发元素上,无额外包装层);sticky 在触发层上,保证横滚时列不漂移
+    const trigger = cell.parentElement as HTMLElement;
+    expect(trigger.className).toContain('sticky');
+    expect(trigger.contains(cell)).toBe(true);
+    // 名称经 Tooltip 展全:键盘聚焦触发层出现 role=tooltip 全名
+    // (先 tab 建立键盘 modality,再聚焦触发层)
+    await userEvent.tab();
+    act(() => {
+      trigger.focus();
+    });
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toBe('例牌新闻台');
   });
 
   it('点击整格 = 播放该频道当前直播', () => {

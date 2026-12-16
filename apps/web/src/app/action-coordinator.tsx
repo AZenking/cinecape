@@ -33,7 +33,10 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router';
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Modal, Spinner } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import type { PlaybackDto, TicketReply } from '@hmp/shared';
 import { LogIn, Maximize } from 'lucide-react';
 import { isFetchApiError, privateFetch, publicFetch } from '../shared/fetch';
@@ -1072,7 +1075,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
       case 'setup-unavailable':
         return (
           <div className="flex flex-col gap-4">
-            <Alert status="warning">
+            <Alert variant="warning">
               <AlertContent>
                 <AlertTitle>初始化状态未知</AlertTitle>
                 <AlertDescription>无法确认部署是否已初始化,请稍后重试。</AlertDescription>
@@ -1082,7 +1085,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
               <Button variant="ghost" size="sm" onPress={cancel}>
                 取消
               </Button>
-              <Button variant="primary" size="sm" onPress={() => startLogin(state.returnTo)}>
+              <Button variant="default" size="sm" onPress={() => startLogin(state.returnTo)}>
                 重试
               </Button>
             </div>
@@ -1140,44 +1143,52 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
             播放面头部开关与 PlayerView 本地门同源消费,状态全局一致 */}
         <VodAutoplayPreferenceProvider>
         {children}
-        <Modal.Root
-          isOpen={open}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) {
-              cancel(); // Esc/点击遮罩 = 取消:清凭据与意图,返回原页面
-            }
-          }}
-        >
-          {/* RAC 组合:Backdrop(Overlay)内嵌 Container(Modal);随 open 条件挂载,
-              保证关闭后遮罩彻底卸载、不拦截公共区点击(ui.md §3 单受控 Modal) */}
-          {open ? (
-            <Modal.Backdrop variant="blur">
-              <Modal.Container placement="center" scroll="inside" size={state.step === 'picker' ? 'lg' : 'md'}>
-                <Modal.Dialog aria-label={stepTitles[state.step as Exclude<AuthStep, 'idle'>]}>
-                  {/* slot="close" 由 RAC Dialog 消费 → 回到 onOpenChange(false) → cancel(),
-                      与 Esc/点击遮罩同一条关闭收口,不新增关闭路径 */}
-                  <Modal.CloseTrigger aria-label="关闭" className="end-6 top-6 size-9 rounded-full bg-surface-secondary" />
-                  <Modal.Header className="gap-4">
-                    {/* 登录步按参考图补圆形图标徽章 + 说明;其余步骤维持原「仅标题」结构,
-                        标题文案仍统一取 stepTitles(不改各步语义) */}
-                    {state.step === 'login' ? (
-                      <>
-                        <Modal.Icon className="rounded-full bg-accent-soft text-accent">
-                          <LogIn aria-hidden className="size-5" />
-                        </Modal.Icon>
-                        <Modal.Heading className="text-lg font-semibold">{stepTitles.login}</Modal.Heading>
-                        <p className="text-sm leading-relaxed text-muted">{LOGIN_HINT}</p>
-                      </>
-                    ) : (
-                      <Modal.Heading>{stepTitles[state.step as Exclude<AuthStep, 'idle'>]}</Modal.Heading>
-                    )}
-                  </Modal.Header>
-                  <Modal.Body>{renderStep()}</Modal.Body>
-                </Modal.Dialog>
-              </Modal.Container>
-            </Modal.Backdrop>
-          ) : null}
-        </Modal.Root>
+        {/* shadcn Dialog(aria 版,RAC ModalOverlay/Modal/Dialog):受控 isOpen,
+            随 open 条件挂载,保证关闭后遮罩彻底卸载、不拦截公共区点击
+            (ui.md §3 单受控 Modal)。Esc/点击遮罩经 onOpenChange(false) → cancel()。
+            尺寸基线:md=max-w-md、picker lg=max-w-lg;内部滚动 = max-h +
+            内容区 overflow-y-auto;variant="blur"(基线登录弹层有模糊)。 */}
+        {open ? (
+          <Dialog
+            isOpen={open}
+            onOpenChange={(isOpen) => {
+              if (!isOpen) {
+                cancel(); // Esc/点击遮罩 = 取消:清凭据与意图,返回原页面
+              }
+            }}
+            showCloseButton={false}
+            variant="blur"
+            className={`max-h-[calc(100%-2rem)] ${state.step === 'picker' ? 'sm:max-w-lg' : 'sm:max-w-md'}`}
+          >
+            {/* slot="close" 由 RAC Dialog 消费 → 回到 onOpenChange(false) → cancel(),
+                与 Esc/点击遮罩同一条关闭收口,不新增关闭路径 */}
+            <DialogClose
+              aria-label="关闭"
+              variant="ghost"
+              size="icon"
+              className="absolute end-6 top-6 size-9 rounded-full bg-surface-secondary text-muted"
+            />
+            <DialogHeader className="gap-4">
+              {/* 登录步按参考图补圆形图标徽章 + 说明;其余步骤维持原「仅标题」结构,
+                  标题文案仍统一取 stepTitles(不改各步语义)。DialogTitle = RAC
+                  Heading slot="title",弹层可访问名仍为各步标题。 */}
+              {state.step === 'login' ? (
+                <>
+                  <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <LogIn aria-hidden className="size-5" />
+                  </span>
+                  <DialogTitle className="text-lg font-semibold">{stepTitles.login}</DialogTitle>
+                  <p className="text-sm leading-relaxed text-muted">{LOGIN_HINT}</p>
+                </>
+              ) : (
+                <DialogTitle>{stepTitles[state.step as Exclude<AuthStep, 'idle'>]}</DialogTitle>
+              )}
+            </DialogHeader>
+            {/* HeroUI modal__body 的 p-[3px] -m-[3px] my-0:纵向 +6px、横向净 0,
+                给子元素焦点环留出不被裁剪的空间 */}
+            <div className="-mx-[3px] min-h-0 overflow-y-auto p-[3px]">{renderStep()}</div>
+          </Dialog>
+        ) : null}
         {/* 播放面(T055):authorize/prepare 为非阻塞浮动面板 —— FR-013「准备中换目标」
             要求底层内容仍可点击,新目标即时取代旧意图(见最终报告)。 */}
         {playback !== null && (playback.phase === 'authorizing' || playback.phase === 'preparing') ? (
@@ -1186,7 +1197,7 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
             role="status"
             className="fixed bottom-4 end-4 z-40 flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-lg"
           >
-            <Spinner aria-label="正在准备播放" />
+            <Spinner className="size-6" aria-label="正在准备播放" />
             <span className="text-sm text-foreground">
               {playback.phase === 'authorizing' ? '正在请求播放授权…' : `正在准备「${playback.target.title}」…`}
             </span>
@@ -1196,12 +1207,10 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
           </div>
         ) : null}
         {/* 播放面(T055;009 非模态浮层):playing/unavailable 为 fixed 居中浮层 ——
-            与 preparing 浮动面板同一先例(fixed div + HeroUI Button + 语义 token)。
-            组件裁决(spec 009 修正留档):HeroUI Modal 族与本场景语义错配——
-            Modal.Root 是 DialogTrigger 型(带触发器包装/Pressable 警告,不适配无触发器
-            常驻浮层);Modal.Backdrop 模态链会把弹层外全部内容 aria-hidden + inert
-            (useModalOverlay,首版「设置入口没了」根因:遮罩劫持点击 + 页面级禁用);
-            Modal.Container 类型层面 Exclude 掉 isOpen(假定 state 来自 Root context)。
+            与 preparing 浮动面板同一先例(fixed div + shadcn Button + 语义 token)。
+            组件裁决(spec 009 修正留档):模态 Dialog 族与本场景语义错配——
+            模态遮罩链会把弹层外全部内容 aria-hidden + inert
+            (useModalOverlay,首版「设置入口没了」根因:遮罩劫持点击 + 页面级禁用)。
             故浮层壳用语义 token 样式 + role="dialog",页面在播放期间全部可点可用;
             路由切换不掉不变(协调器位于路由树之外);无遮罩/Esc dismiss 通道(防误关),
             关闭仅经「退出」走 close() 统一路径。 */}
@@ -1344,9 +1353,8 @@ export function ActionCoordinator({ children }: { children: ReactNode }): ReactN
                 playing/unavailable 两相位均可见,不参与控制栏的自动隐藏。 */}
             {minimized ? (
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
-                isIconOnly
                 aria-label="还原播放器"
                 className="absolute bottom-2 end-2 z-30 cursor-pointer"
                 onPress={toggleMinimize}

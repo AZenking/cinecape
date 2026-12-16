@@ -31,7 +31,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'bash ../../scripts/e2e-servers.sh',
-    url: 'http://127.0.0.1:5173',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

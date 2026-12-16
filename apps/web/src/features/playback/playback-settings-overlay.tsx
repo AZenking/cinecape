@@ -2,8 +2,8 @@
  * 播放设置浮层(012 T028 修补;FR-020 第 4 项「字幕/音轨/清晰度当前控制」、
  * FR-023「浮层开关不中断播放、不跳转完整设置页」、ui.md §4.4/§4.5、§5.5):
  *
- * - 浮层形态:HeroUI v3 `Popover` 复合组件(019 T015 迁移,替换自绘绝对定位弹层)。
- *   `Popover.Content` 走 portal 渲染到 body,锚定触发钮(`placement="top end"`),
+ * - 浮层形态:shadcn aria `Popover/PopoverTrigger`(RAC DialogTrigger + Popover)。
+ *   Popover 走 portal 渲染到 body,锚定触发钮(`placement="top end"`),
  *   脱离播放器外壳的 `overflow-hidden` 裁切;`isNonModal` 不做焦点陷阱/不 aria-hidden
  *   播放面,打开/关闭不触媒体元素 —— 无 src/pause/play 副作用,播放不中断;
  * - Esc / 外部点击关闭:React Aria 的非模态 popover 只关闭 aria-hidden 与焦点陷阱,
@@ -19,7 +19,9 @@
  * - 视觉:语义 token(bg-accent/10、text-accent、text-muted 等),无硬编码色值。
  */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Button, Popover } from '@heroui/react';
+import { Dialog } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { Check, Settings } from 'lucide-react';
 import type { StreamLineDto } from '@hmp/shared';
 import { DELIVERY_LABEL, type PlaybackTrackSelectionApi } from './use-playback-track-selection';
@@ -94,7 +96,7 @@ export function PlaybackSettingsOverlay({
   }, [open, close]);
 
   return (
-    <Popover
+    <PopoverTrigger
       isOpen={open}
       onOpenChange={(next) => {
         if (next === open) {
@@ -108,17 +110,24 @@ export function PlaybackSettingsOverlay({
       }}
     >
       {/* 触发钮 = 控制栏里的齿轮;aria-expanded/aria-haspopup 由 React Aria 注入 */}
-      <Button ref={triggerRef} size="sm" variant="ghost" isIconOnly aria-label="播放设置" className="text-foreground">
+      <Button ref={triggerRef} size="icon-sm" variant="ghost" aria-label="播放设置" className="text-foreground">
         <Settings className="size-4" aria-hidden="true" />
       </Button>
-      <Popover.Content placement="top end" isNonModal offset={8} className="w-72 max-w-[calc(100vw-1rem)]">
-        <Popover.Dialog
+      <Popover
+        placement="top end"
+        isNonModal
+        offset={8}
+        className="w-72 max-w-[calc(100vw-1rem)] gap-0 rounded-3xl p-0 shadow-overlay ring-0"
+      >
+        {/* isNonModal 的 Popover 不自带 role=dialog(RAC 契约),dialog 语义落
+            内层 RAC Dialog(非模态,不包 Modal) */}
+        <Dialog
           ref={dialogRef}
           aria-label="播放设置"
           data-testid="playback-settings"
-          className="max-h-[min(60vh,420px)] overflow-y-auto p-3"
+          className="max-h-[min(60vh,420px)] overflow-y-auto p-3 outline-none"
         >
-          <Popover.Heading className="text-sm font-medium text-foreground">播放设置</Popover.Heading>
+          <PopoverTitle className="text-sm font-medium text-foreground">播放设置</PopoverTitle>
           <div className="mt-3 flex flex-col gap-3">
             {/* 音轨(当前值控制;探测未完成为空,不虚构可选轨) */}
             <section aria-label="音轨" className="flex flex-col gap-1">
@@ -245,8 +254,8 @@ export function PlaybackSettingsOverlay({
               关闭
             </Button>
           </div>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+        </Dialog>
+      </Popover>
+    </PopoverTrigger>
   );
 }

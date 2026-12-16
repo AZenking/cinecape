@@ -1,6 +1,28 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertDialog, Button, Chip, Input, Label, ListBox, Modal, Select, Switch, Tabs, TextField } from '@heroui/react';
-import { Check, Copy, Plus, Radio, Search, Star, Trash2, Tv, Upload } from 'lucide-react';
+import { TextField } from 'react-aria-components';
+import { Check, CircleAlert, Copy, Plus, Radio, Search, Star, Trash2, Tv, Upload } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAppToast } from '../../../shared/ui';
 import {
   settingsApi,
@@ -421,50 +443,48 @@ export function ChannelEditModal({
   const showPreviewImage = trimmedPreviewUrl.length > 0 && !imgError;
   const primaryStream = (streams ?? [])[0] ?? null;
 
+  // shadcn Dialog:受控 isOpen,条件挂载保证关闭即卸载;静态 aria-label「编辑频道元数据」
+  // 由 Dialog 转发到 role=dialog(基础批),RAC 在有 aria-label 时抑制 aria-labelledby,
+  // 故可访问名取静态名;DialogTitle 仍呈现动态可见标题。
   return (
-    <Modal.Root isOpen={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="lg">
-          <Modal.Dialog
-            aria-label="编辑频道元数据"
-            data-testid="channel-edit-modal"
-            className="gap-4 max-h-[90vh] flex flex-col"
-          >
-            <div data-testid="epg-match-panel" className="contents">
-              <Modal.Header className="flex items-center justify-between pb-2 border-b border-border/30">
-                <Modal.Heading className="text-base font-semibold">
-                  {channel !== null ? `编辑频道「${channel.title}」` : '编辑频道'}
-                </Modal.Heading>
-              </Modal.Header>
+    <>
+      {isOpen ? (
+        <Dialog
+          isOpen={isOpen}
+          onOpenChange={(open) => { if (!open) onClose(); }}
+          showCloseButton={false}
+          aria-label="编辑频道元数据"
+          data-testid="channel-edit-modal"
+          className="max-h-[90vh] sm:max-w-lg"
+        >
+          <div data-testid="epg-match-panel" className="contents">
+            <DialogHeader className="flex-row items-center justify-between border-b border-border/30 pb-2">
+              <DialogTitle className="text-base font-semibold">
+                {channel !== null ? `编辑频道「${channel.title}」` : '编辑频道'}
+              </DialogTitle>
+            </DialogHeader>
 
-              {channel !== null ? (
-                <Modal.Body className="flex flex-1 flex-col gap-4 overflow-y-auto pt-2">
+            {channel !== null ? (
+              <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-2">
                   <Tabs
                     selectedKey={activeTab}
                     onSelectionChange={(key) => setActiveTab(key as 'basic' | 'streams' | 'epg')}
                     className="flex flex-col gap-4"
                   >
-                    <Tabs.ListContainer>
-                      <Tabs.List aria-label="频道编辑分区">
-                        <Tabs.Tab id="basic">
-                          基本资料与台标
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="streams" data-testid="tab-streams">
+                    <ScrollShadow orientation="horizontal" hideScrollBar size={64} className="max-w-full self-start rounded-lg">
+                      <TabsList aria-label="频道编辑分区">
+                        <TabsTrigger id="basic">基本资料与台标</TabsTrigger>
+                        <TabsTrigger id="streams" data-testid="tab-streams">
                           直播源线路 {streams.length > 0 ? `(${streams.length})` : ''}
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                        <Tabs.Tab id="epg">
-                          EPG 节目单匹配
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      </Tabs.List>
-                    </Tabs.ListContainer>
+                        </TabsTrigger>
+                        <TabsTrigger id="epg">EPG 节目单匹配</TabsTrigger>
+                      </TabsList>
+                    </ScrollShadow>
 
                     {/* 基本资料 Panel */}
-                    <Tabs.Panel id="basic" className="flex flex-col gap-4">
+                    <TabsContent id="basic" className="flex flex-col gap-4">
                       <TextField
-                        className="w-full"
+                        className="flex w-full flex-col gap-1"
                         name="channel-title"
                         isRequired
                       >
@@ -472,7 +492,7 @@ export function ChannelEditModal({
                         <Input
                           id="channel-title"
                           data-testid="channel-edit-title-input"
-                          variant="secondary"
+                          className="bg-default hover:bg-default-hover dark:bg-default dark:hover:bg-default-hover"
                           placeholder="输入频道标准显示名称"
                           value={title}
                           onChange={(e) => setTitle(e.target.value)}
@@ -491,15 +511,11 @@ export function ChannelEditModal({
                           isSelected={visible}
                           onChange={setVisible}
                           aria-label="前台显隐开关"
+                          className="gap-3"
                         >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                            <span className="text-xs font-medium select-none">
-                              {visible ? '显示' : '隐藏'}
-                            </span>
-                          </Switch.Content>
+                          <span className="text-xs font-medium select-none">
+                            {visible ? '显示' : '隐藏'}
+                          </span>
                         </Switch>
                       </div>
 
@@ -509,9 +525,9 @@ export function ChannelEditModal({
                           <div className="flex items-center gap-2">
                             <Radio className="size-4 text-accent shrink-0" />
                             <span className="text-sm font-medium text-foreground">直播播放线路</span>
-                            <Chip size="sm" variant="soft" color="default">
+                            <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                               {streams.length} 条可用线路
-                            </Chip>
+                            </Badge>
                           </div>
                           {primaryStream ? (
                             <span className="text-sm text-muted font-mono truncate max-w-md">
@@ -541,7 +557,7 @@ export function ChannelEditModal({
                             <Input
                               id="channel-logo-url"
                               data-testid="channel-edit-logo-input"
-                              variant="secondary"
+                              className="bg-default hover:bg-default-hover dark:bg-default dark:hover:bg-default-hover"
                               placeholder="输入图片 URL (支持 http/https 或点击右侧上传)"
                               value={logoUrl}
                               onChange={(e) => {
@@ -564,7 +580,7 @@ export function ChannelEditModal({
                                 isPending={isUploading}
                                 className="gap-1.5"
                               >
-                                <Upload className="size-3.5" />
+                                <Upload className="size-3.5" data-icon />
                                 上传本地图片
                               </Button>
                               {logoUrl && (
@@ -614,17 +630,17 @@ export function ChannelEditModal({
                       <div className="rounded-lg bg-surface/30 p-2.5 text-sm text-muted">
                         提示：自定义修改频道名称或台标后，系统将自动锁定该资产，后续 M3U 订阅源刷新时绝不会覆盖您的个性化设置。
                       </div>
-                    </Tabs.Panel>
+                    </TabsContent>
 
                     {/* 直播源线路配置 Panel */}
-                    <Tabs.Panel id="streams" className="flex flex-col gap-4" data-testid="channel-streams-panel">
+                    <TabsContent id="streams" className="flex flex-col gap-4" data-testid="channel-streams-panel">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-muted">
                           管理当前频道的各条播放流 URL。优先级最高的线路将作为首选直播流播放。
                         </span>
-                        <Chip size="sm" variant="soft" color="default">
+                        <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                           共 {streams.length} 条线路
-                        </Chip>
+                        </Badge>
                       </div>
 
                       {/* 线路列表 */}
@@ -653,18 +669,18 @@ export function ChannelEditModal({
                                       线路 #{idx + 1}
                                     </span>
                                     {isPrimary ? (
-                                      <Chip size="sm" variant="soft" color="success" className="gap-1">
-                                        <Star className="size-3 fill-current" />
+                                      <Badge className="gap-1 bg-success-soft px-1 text-success-soft-foreground">
+                                        <Star className="size-3 fill-current" data-icon />
                                         首选主线路
-                                      </Chip>
+                                      </Badge>
                                     ) : (
-                                      <Chip size="sm" variant="soft" color="default">
+                                      <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                                         备用线路
-                                      </Chip>
+                                      </Badge>
                                     )}
-                                    <Chip size="sm" variant="soft" color="default" className="text-xs">
+                                    <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                                       {stream.protocol.toUpperCase()}
-                                    </Chip>
+                                    </Badge>
                                     {stream.sourceName ? (
                                       <span className="text-xs text-muted truncate max-w-[140px]">
                                         源: {stream.sourceName}
@@ -694,20 +710,20 @@ export function ChannelEditModal({
                                       data-testid={`copy-stream-${stream.id}`}
                                     >
                                       {copiedStreamId === stream.id ? (
-                                        <Check className="size-3.5 text-success" />
+                                        <Check className="size-3.5 text-success" data-icon />
                                       ) : (
-                                        <Copy className="size-3.5" />
+                                        <Copy className="size-3.5" data-icon />
                                       )}
                                     </Button>
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      className="h-7 w-7 p-0 text-muted hover:text-danger hover:bg-danger-soft/20"
+                                      className="h-7 w-7 p-0 text-muted hover:bg-danger-soft/20 hover:text-danger"
                                       onPress={() => void handleDeleteStream(stream)}
                                       aria-label="删除线路"
                                       data-testid={`delete-stream-${stream.id}`}
                                     >
-                                      <Trash2 className="size-3.5" />
+                                      <Trash2 className="size-3.5" data-icon />
                                     </Button>
                                   </div>
                                 </div>
@@ -715,8 +731,7 @@ export function ChannelEditModal({
                                 {/* URL 编辑框 */}
                                 <div className="flex items-center gap-2">
                                   <Input
-                                    variant="secondary"
-                                    className="flex-1 font-mono text-xs"
+                                    className="flex-1 bg-default font-mono text-xs hover:bg-default-hover dark:bg-default dark:hover:bg-default-hover"
                                     value={currentVal}
                                     placeholder="输入直播源流 URL"
                                     onChange={(e) =>
@@ -728,9 +743,9 @@ export function ChannelEditModal({
                                     data-testid={`stream-input-${stream.id}`}
                                   />
                                   <Button
-                                    variant={isChanged ? 'primary' : 'secondary'}
+                                    variant={isChanged ? 'default' : 'secondary'}
                                     size="sm"
-                                    className="shrink-0 h-9 text-xs"
+                                    className="h-9 shrink-0 text-xs"
                                     isDisabled={!isChanged}
                                     isPending={isSavingStreamId === stream.id}
                                     onPress={() => void handleSaveStream(stream)}
@@ -750,8 +765,7 @@ export function ChannelEditModal({
                         <Label className="text-sm font-medium text-foreground">添加新直播线路</Label>
                         <div className="flex items-center gap-2">
                           <Input
-                            variant="secondary"
-                            className="flex-1 font-mono text-xs"
+                            className="flex-1 bg-default font-mono text-xs hover:bg-default-hover dark:bg-default dark:hover:bg-default-hover"
                             placeholder="输入新直播流 URL (如 http://.../live.m3u8)"
                             value={newStreamUrl}
                             onChange={(e) => setNewStreamUrl(e.target.value)}
@@ -764,39 +778,37 @@ export function ChannelEditModal({
                             }}
                           />
                           <Button
-                            variant="primary"
+                            variant="default"
                             size="sm"
-                            className="shrink-0 h-9 text-xs gap-1"
+                            className="h-9 shrink-0 gap-1 text-xs"
                             isPending={isAddingStream}
                             onPress={() => void handleAddStream()}
                             data-testid="add-stream-btn"
                           >
-                            <Plus className="size-3.5" />
+                            <Plus className="size-3.5" data-icon />
                             添加线路
                           </Button>
                         </div>
                       </div>
-                    </Tabs.Panel>
+                    </TabsContent>
 
                     {/* EPG 节目单匹配 Panel */}
-                    <Tabs.Panel id="epg" className="flex flex-col gap-4">
+                    <TabsContent id="epg" className="flex flex-col gap-4">
                       {/* 当前绑定状态卡片 */}
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface/60 p-3 text-sm text-muted">
                         <div className="flex min-w-0 items-center gap-2">
                           <span>当前绑定状态:</span>
                           {binding?.mode === 'manual' ? (
-                            <Chip
-                              size="sm"
-                              variant="soft"
-                              color="warning"
+                            <Badge
+                              className="bg-warning-soft px-1 text-warning-soft-foreground"
                               title={`XMLTV ID: ${binding.xmltvChannelId ?? ''}`}
                             >
                               手动锁定: {binding.displayName ?? '名称不可用'} ({binding.status === 'invalid' ? '已失效' : '已绑定'})
-                            </Chip>
+                            </Badge>
                           ) : (
-                            <Chip size="sm" variant="soft" color="default">
+                            <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                               自动匹配模式
-                            </Chip>
+                            </Badge>
                           )}
                         </div>
                         {binding?.mode === 'manual' && (
@@ -818,7 +830,7 @@ export function ChannelEditModal({
                           <Label className="text-sm font-medium text-foreground">目标 EPG 来源</Label>
                           <Select
                             aria-label="选择目标 EPG 来源"
-                            variant="secondary"
+                            className="w-full"
                             selectedKey={selectedEpgSourceId}
                             onSelectionChange={(key) => {
                               if (key !== null && String(key) !== '') {
@@ -826,19 +838,18 @@ export function ChannelEditModal({
                               }
                             }}
                           >
-                            <Select.Trigger data-testid="epg-source-select-trigger">
-                              <Select.Value />
-                              <Select.Indicator />
-                            </Select.Trigger>
-                            <Select.Popover>
-                              <ListBox>
+                            <SelectTrigger data-testid="epg-source-select-trigger">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectGroup>
                                 {epgSources.map((source) => (
-                                  <ListBox.Item key={source.id} id={source.id} textValue={source.name}>
+                                  <SelectItem key={source.id} id={source.id} textValue={source.name}>
                                     {source.name} {source.enabled ? '(已启用)' : '(已停用)'}
-                                  </ListBox.Item>
+                                  </SelectItem>
                                 ))}
-                              </ListBox>
-                            </Select.Popover>
+                              </SelectGroup>
+                            </SelectContent>
                           </Select>
                         </div>
                       ) : (
@@ -850,7 +861,7 @@ export function ChannelEditModal({
                       {/* 候选关键词搜索 */}
                       <div className="flex items-end gap-2">
                         <TextField
-                          className="flex-1"
+                          className="flex flex-1 flex-col gap-1"
                           name="epg-candidate-q"
                           value={candidateQuery}
                           onChange={setCandidateQuery}
@@ -859,7 +870,7 @@ export function ChannelEditModal({
                           <Input
                             id="epg-candidate-q"
                             data-testid="epg-candidates-filter-q"
-                            variant="secondary"
+                            className="bg-default hover:bg-default-hover dark:bg-default dark:hover:bg-default-hover"
                             placeholder="输入节目单名称搜索…"
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
@@ -876,7 +887,7 @@ export function ChannelEditModal({
                           data-testid="epg-candidates-filter-btn"
                           isPending={isLoadingEpg}
                         >
-                          <Search className="size-3.5" />
+                          <Search className="size-3.5" data-icon />
                           筛选
                         </Button>
                       </div>
@@ -908,14 +919,14 @@ export function ChannelEditModal({
                                     </div>
                                     <Button
                                       size="sm"
-                                      variant={isCurrent ? 'primary' : 'secondary'}
-                                      className="shrink-0 h-7 text-xs"
+                                      variant={isCurrent ? 'default' : 'secondary'}
+                                      className="h-7 shrink-0 text-xs"
                                       onPress={() => void handleBindCandidate(cand)}
                                       data-testid={`epg-candidate-${cand.xmltvChannelId}`}
                                     >
                                       {isCurrent ? (
                                         <>
-                                          <Check className="size-3 mr-1" />
+                                          <Check className="mr-1 size-3" data-icon />
                                           当前锁定
                                         </>
                                       ) : (
@@ -929,83 +940,89 @@ export function ChannelEditModal({
                           )}
                         </div>
                       </div>
-                    </Tabs.Panel>
+                    </TabsContent>
                   </Tabs>
-                </Modal.Body>
-              ) : null}
+              </div>
+            ) : null}
 
-              <Modal.Footer className="flex justify-end gap-2 pt-2 border-t border-border/30">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onPress={onClose}
-                  isDisabled={isSubmitting}
-                  data-testid="channel-edit-cancel-btn"
-                >
-                  取消
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onPress={() => void handleSave()}
-                  isPending={isSubmitting}
-                  data-testid="channel-edit-save-btn"
-                >
-                  保存修改
-                </Button>
-              </Modal.Footer>
-            </div>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
-      {/* 删除最后一条线路的二次确认(替代原生 window.confirm;宪章约束 5 禁原生对话框) */}
-      <AlertDialog.Backdrop
-        isOpen={pendingDeleteStream !== null}
-        onOpenChange={(open: boolean) => {
-          if (!open) {
-            setPendingDeleteStream(null);
-          }
-        }}
-      >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[420px]" data-testid="channel-stream-delete-confirm">
-            <AlertDialog.Header>
-              <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>删除最后一条线路?</AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              <p className="text-sm text-foreground">
-                该频道仅剩此 1 条线路,删除后该频道将无法正常播放。
-              </p>
-              {pendingDeleteStream !== null ? (
-                <p className="mt-2 text-sm text-muted">
-                  待删除:{pendingDeleteStream.sourceName} · {pendingDeleteStream.protocol} · 优先级 {pendingDeleteStream.priority}
-                </p>
-              ) : null}
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button variant="tertiary" size="sm" onPress={() => setPendingDeleteStream(null)} data-testid="channel-stream-delete-cancel">
+            <div className="flex justify-end gap-2 border-t border-border/30 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onPress={onClose}
+                isDisabled={isSubmitting}
+                data-testid="channel-edit-cancel-btn"
+              >
                 取消
               </Button>
               <Button
-                variant="danger"
+                variant="default"
                 size="sm"
-                data-testid="channel-stream-delete-confirm-btn"
-                onPress={() => {
-                  const target = pendingDeleteStream;
-                  setPendingDeleteStream(null);
-                  if (target !== null) {
-                    void performDeleteStream(target);
-                  }
-                }}
+                onPress={() => void handleSave()}
+                isPending={isSubmitting}
+                data-testid="channel-edit-save-btn"
               >
-                确认删除
+                保存修改
               </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
-    </Modal.Root>
+            </div>
+          </div>
+        </Dialog>
+      ) : null}
+
+      {/* 删除最后一条线路的二次确认(替代原生 window.confirm;宪章约束 5 禁原生对话框) */}
+      {pendingDeleteStream !== null ? (
+        <AlertDialog
+          isOpen
+          onOpenChange={(open: boolean) => {
+            if (!open) {
+              setPendingDeleteStream(null);
+            }
+          }}
+          isKeyboardDismissDisabled
+          className="gap-3 sm:max-w-[420px]"
+          data-testid="channel-stream-delete-confirm"
+        >
+          <AlertDialogHeader className="flex flex-col items-start gap-3 text-left">
+            <AlertDialogMedia className="rounded-full bg-danger-soft text-danger-soft-foreground">
+              <CircleAlert aria-hidden="true" data-icon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>删除最后一条线路?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <div>
+            <p className="text-sm text-foreground">
+              该频道仅剩此 1 条线路,删除后该频道将无法正常播放。
+            </p>
+            <p className="mt-2 text-sm text-muted">
+              待删除:{pendingDeleteStream.sourceName} · {pendingDeleteStream.protocol} · 优先级 {pendingDeleteStream.priority}
+            </p>
+          </div>
+          <div className="mt-2 flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="text-foreground"
+              onPress={() => setPendingDeleteStream(null)}
+              data-testid="channel-stream-delete-cancel"
+            >
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              data-testid="channel-stream-delete-confirm-btn"
+              onPress={() => {
+                const target = pendingDeleteStream;
+                setPendingDeleteStream(null);
+                if (target !== null) {
+                  void performDeleteStream(target);
+                }
+              }}
+            >
+              确认删除
+            </Button>
+          </div>
+        </AlertDialog>
+      ) : null}
+    </>
   );
 }

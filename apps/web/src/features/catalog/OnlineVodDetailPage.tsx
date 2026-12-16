@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, Button } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { Vod } from '@hmp/shared';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -262,19 +263,19 @@ export function OnlineVodDetailPage(): ReactNode {
           {/* 物化失败(409/410/其他):明确呈现,不自动重试;恢复动作按 api.md §6 */}
           {materializeError !== null && isFetchApiError(materializeError) ? (
             <div role="alert">
-              <Alert status="danger" className="w-full">
-                <Alert.Content>
-                  <Alert.Title>
+              <Alert className="w-full" variant="destructive">
+                <AlertContent>
+                  <AlertTitle>
                     {materializeError.code === 'VOD_DETAIL_CHANGED'
                       ? '内容已更新，请重新选择'
                       : materializeError.code === 'VOD_PREVIEW_EXPIRED'
                         ? '预览已过期，已重新预览'
                         : formatApiError(materializeError)}
-                  </Alert.Title>
-                  <Alert.Description>
+                  </AlertTitle>
+                  <AlertDescription>
                     预览已刷新为最新内容，请重新选择集数；不会自动重试先前的选择。
-                  </Alert.Description>
-                </Alert.Content>
+                  </AlertDescription>
+                </AlertContent>
               </Alert>
             </div>
           ) : null}

@@ -156,7 +156,7 @@ function putBodies(): Record<string, unknown>[] {
     .map((f) => (f.body ?? {}) as Record<string, unknown>);
 }
 
-/** 真实指针交互:点击 Select.Trigger → 点击弹层选项(HeroUI Select 无隐藏原生 select) */
+/** 真实指针交互:点击 SelectTrigger → 点击弹层选项(shadcn Select 无隐藏原生 select) */
 async function chooseOption(triggerTestId: string, optionLabel: string): Promise<void> {
   const user = userEvent.setup();
   await user.click(screen.getByTestId(triggerTestId));
@@ -251,14 +251,11 @@ describe('T009 / T011 / T012 · 个人偏好设置契约与组件交互(自动�
     const control = screen.getByRole('switch', { name: '自动播放下一集' });
     const user = userEvent.setup();
 
-    // 真实指针路径:点击可见轨道(switch-control,须位于可点击 Switch.Content label 内;
-    // 回归钉——Control 在 Content 外时点击轨道无效,getByRole 直点 input 探不到)
-    const track = screen
-      .getByTestId('switch-autoplay-next')
-      .querySelector('[data-slot="switch-control"]') as HTMLElement | null;
-    expect(track).not.toBeNull();
-    expect(track?.closest('label')?.contains(control)).toBe(true);
-    await user.click(track as HTMLElement);
+    // 真实指针路径:Switch 根即可点击 label(可见轨道),点它等价于点可见开关;
+    // 回归钉——可见开关须在可点击 label 内,直点隐藏 input 探不到该回归
+    const visibleSwitch = control.closest('label');
+    expect(visibleSwitch).not.toBeNull();
+    await user.click(visibleSwitch as HTMLElement);
     await waitFor(() => {
       expect(screen.getByTestId('playback-save-status')).toHaveTextContent('已保存');
     });

@@ -330,7 +330,7 @@ test.describe.serial('T124 · 设置七子模块纯键盘代表性读写与持�
           .catch(() => undefined);
       }
     });
-    // 优先级看板自 018 起为 HeroUI Table(ARIA grid 键盘模型:行持有焦点,需先
+    // 优先级看板自 018 起为 shadcn Table(ARIA grid 键盘模型:行持有焦点,需先
     // 方向键进「操作」单元格,再 Tab 入按钮 —— 不能直接 focus() 按钮,行会把焦点抢回)
     await expect(page.getByTestId('epg-priorities-list').getByRole('grid', { name: 'EPG 来源优先级列表' })).toBeVisible();
     // 纯键盘:从标签页 Tab 到优先级看板内部(焦点按 grid 模型落在行上)

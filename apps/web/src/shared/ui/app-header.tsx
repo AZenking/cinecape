@@ -1,7 +1,7 @@
 /**
  * AppHeader · 全站唯一顶栏(单一事实源)。
  *
- * 需求(2026-11-23,照 HeroUI 站点导航):
+ * 需求(2026-11-23,照站点导航视觉基线):
  * - **悬浮圆角导航条**:吸顶 + 发丝描边 + 半透明毛玻璃,左右各留视口内边距,
  *   整条铺满视口宽度(100%),不进入「侧栏右侧」的内容列 —— 任何页面都不被挤窄/裁切;
  * - 三段网格 [1fr auto 1fr]:最左 logo / 菜单名称视口居中 / 最右操作
@@ -43,7 +43,7 @@ export function HeaderBrand(): ReactNode {
         <BrandLogo />
         <span
           aria-hidden="true"
-          className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-background bg-red-500"
+          className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-background bg-danger"
         />
       </span>
       <span className="hidden min-w-0 flex-col leading-tight md:flex">
@@ -64,7 +64,7 @@ function HeaderSearch(): ReactNode {
       aria-label="搜索频道"
       title="搜索频道"
       /* 窄屏收一档尺寸让位导航与身份区;<360px 隐藏,搜索仍可从频道库页面进入 */
-      className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[359px]:hidden sm:size-9"
+      className="inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-foreground/5 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-[359px]:hidden sm:size-9"
     >
       <Search aria-hidden="true" className="size-4" />
     </Link>
@@ -80,12 +80,12 @@ export function AppHeader({ leading, nav, trailing }: AppHeaderProps = {}): Reac
           <sm:弹性横排 —— 等宽 1fr 侧栏在 360–640px 会挤占中区导致导航与搜索
           边界盒重叠,改为「品牌/身份两侧按内容定宽 + 导航居中弹性填充」,
           配合导航窄屏内边距收拢,360px 起零重叠、零页面横向溢出。 */}
-      <div className="flex h-16 w-full min-w-0 items-center gap-1.5 rounded-2xl border border-white/10 bg-background/70 px-2.5 shadow-lg shadow-black/20 backdrop-blur-2xl sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-4">
+      <div className="flex h-16 w-full min-w-0 items-center gap-1.5 rounded-2xl border border-border bg-background/70 px-2.5 shadow-lg shadow-background/20 backdrop-blur-2xl sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-4">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:justify-self-start">{leading ?? <HeaderBrand />}</div>
         <div className="flex min-w-0 flex-1 items-center justify-center sm:flex-none sm:justify-self-center">{nav ?? <PublicNav />}</div>
         <div className="flex min-w-0 shrink-0 items-center gap-1 sm:justify-self-end">
           <HeaderSearch />
-          <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-white/10 sm:block" />
+          <span aria-hidden="true" className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
           {trailing}
         </div>
       </div>

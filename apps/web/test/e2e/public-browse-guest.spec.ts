@@ -82,11 +82,11 @@ test.describe('游客直接浏览家庭内容(T021)', () => {
       }
     });
     await page.getByRole('button', { name: `播放 ${availableMediaTitle}` }).click();
-    await expect(page.locator('[role="dialog"][data-slot="modal-dialog"]').getByRole('heading', { name: '登录' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '登录' }).getByRole('heading', { name: '登录' })).toBeVisible();
     expect(playRequests).toEqual([]);
     // 取消:回原页面,弹层关闭(不自动播放)
-    await page.locator('[role="dialog"][data-slot="modal-dialog"]').getByRole('button', { name: '取消' }).click();
-    await expect(page.locator('[role="dialog"][data-slot="modal-dialog"]')).toBeHidden();
+    await page.getByRole('dialog', { name: '登录' }).getByRole('button', { name: '取消' }).click();
+    await expect(page.getByRole('dialog', { name: '登录' })).toBeHidden();
     expect(playRequests).toEqual([]);
 
     await page.reload();

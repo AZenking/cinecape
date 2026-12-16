@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Button, Drawer, ProgressBar } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Drawer } from '@/components/ui/drawer';
+import { Progress } from '@/components/ui/progress';
 import { Play, Star } from 'lucide-react';
 import { formatRangeInZone, formatTimeInZone } from '../live/live-format';
 import { useServerNow } from '../../shared/time/use-server-now';
@@ -12,7 +14,7 @@ import { ProgrammePoster } from './programme-poster';
  *
  * 行为契约(docs/specs/012-live-settings-experience/contracts/ui.md §2,T003 单测钉面):
  * - 受控 `open`/`onClose`:关闭态不渲染 dialog;Escape/关闭按钮经 onOpenChange(false)
- *   回调 onClose,焦点恢复由 HeroUI(React Aria)overlay 语义负责(回到触发元素);
+ *   回调 onClose,焦点恢复由 shadcn Drawer(React Aria)overlay 语义负责(回到触发元素);
  * - 六要素:频道名称+标识、节目标题+简介、起止时间(家庭时区 HH:mm–HH:mm)+时长、
  *   状态文案、主操作、次操作(收藏频道、查看节目单);
  * - 四状态由宿主裁决(`status`,取代旧组件内 serverNowIso 推导):
@@ -24,7 +26,7 @@ import { ProgrammePoster } from './programme-poster';
  *   不锁定具体节目」);`source` 仅记录入口(data-model §2),不影响面板结构;
  * - 面板打开期间数据刷新(props 更新)不关闭面板、焦点不跳出(§2.4,SC-003)。
  *
- * 视觉:HeroUI 语义 token(css 类引用主题变量),不引入裸值(宪章第 5/8 条)。
+ * 视觉:语义 token(css 类引用主题变量),不引入裸值(宪章第 5/8 条)。
  */
 
 export type ProgrammeStatus = 'now' | 'upcoming' | 'ended' | 'none';
@@ -110,7 +112,7 @@ export function ProgrammeDetailPanel(props: ProgrammeDetailPanelProps): ReactNod
           {/* 关闭由右上角 X 承担;可访问名「关闭」的既有键盘/测试契约不变 */}
           <Drawer.CloseTrigger aria-label="关闭" className="z-20" />
           <Drawer.Body className="flex flex-col gap-0 p-0">
-            {/* 参考 HeroUI 促销卡样式:顶部 16:9 图像横幅(节目海报,缺省回退频道台标),
+            {/* 促销卡样式(迁移前视觉基线):顶部 16:9 图像横幅(节目海报,缺省回退频道台标),
                 下方标题/简介/元信息。 */}
             <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-surface-secondary via-surface-tertiary to-surface">
               {programme !== null && programme.posterRef !== undefined && programme.posterRef !== null ? (
@@ -181,11 +183,11 @@ export function ProgrammeDetailPanel(props: ProgrammeDetailPanelProps): ReactNod
                   <span>直播进度</span>
                   <span className="hmp-tabular-nums text-accent">{Math.round(livePercent)}%</span>
                 </div>
-                <ProgressBar aria-label="直播进度" value={Math.round(livePercent)} className="w-full">
-                  <ProgressBar.Track>
-                    <ProgressBar.Fill />
-                  </ProgressBar.Track>
-                </ProgressBar>
+                <Progress
+                  aria-label="直播进度"
+                  value={Math.round(livePercent)}
+                  className="w-full [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:rounded-sm [&_[data-slot=progress-track]]:bg-default"
+                />
               </div>
             ) : null}
             {status === 'upcoming' ? (
@@ -197,7 +199,7 @@ export function ProgrammeDetailPanel(props: ProgrammeDetailPanelProps): ReactNod
           <Drawer.Footer className="flex flex-col gap-2 px-6 pb-6">
             {/* 主/次操作各占一行、按钮拉满宽度;关闭由右上角 X 承担 */}
             {canPlay ? (
-              <Button variant="primary" className="w-full" onPress={onPlay}>
+              <Button variant="default" className="w-full" onPress={onPlay}>
                 <Play aria-hidden="true" className="size-4" />
                 播放
               </Button>

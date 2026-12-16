@@ -10,7 +10,10 @@
  * 页内分区使用 SettingsSection(扁平分区,替代嵌套 Card,DESIGN.md)。
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Label, ListBox, Select } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { formatApiError } from '../../shared/query/error';
 import { useOptionalSession } from '../../app/session-provider';
@@ -138,23 +141,21 @@ export function SettingsAppearancePage(): ReactNode {
             <div className={SETTINGS_CONTROL_CLASS}>
               <Select
                 aria-label="色彩主题"
-                variant="secondary"
                 selectedKey={themeValue}
                 onSelectionChange={(key) => setThemeMode(String(key) as 'system' | 'dark' | 'light')}
               >
-                <Select.Trigger data-testid="select-theme-mode" className="w-full">
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
+                <SelectTrigger data-testid="select-theme-mode" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
                     {THEME_OPTIONS.map((opt) => (
-                      <ListBox.Item key={opt.id} id={opt.id} textValue={opt.label}>
+                      <SelectItem key={opt.id} id={opt.id} textValue={opt.label}>
                         {opt.label}
-                      </ListBox.Item>
+                      </SelectItem>
                     ))}
-                  </ListBox>
-                </Select.Popover>
+                  </SelectGroup>
+                </SelectContent>
               </Select>
             </div>
           </div>
@@ -172,23 +173,21 @@ export function SettingsAppearancePage(): ReactNode {
             <div className={SETTINGS_CONTROL_CLASS}>
               <Select
                 aria-label="海报排版密度"
-                variant="secondary"
                 selectedKey={densityValue}
                 onSelectionChange={(key) => setPosterDensity(String(key) as 'comfortable' | 'compact')}
               >
-                <Select.Trigger data-testid="select-poster-density" className="w-full">
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
+                <SelectTrigger data-testid="select-poster-density" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
                     {POSTER_DENSITY_OPTIONS.map((opt) => (
-                      <ListBox.Item key={opt.id} id={opt.id} textValue={opt.label}>
+                      <SelectItem key={opt.id} id={opt.id} textValue={opt.label}>
                         {opt.label}
-                      </ListBox.Item>
+                      </SelectItem>
                     ))}
-                  </ListBox>
-                </Select.Popover>
+                  </SelectGroup>
+                </SelectContent>
               </Select>
             </div>
           </div>

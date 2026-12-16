@@ -6,7 +6,8 @@
  * confirmed 语义无缓存写入;PIN/密码计数与锁定均在服务端,客户端仅呈现。
  */
 import { useState, type ReactNode } from 'react';
-import { Button, Form } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
 import { isFetchApiError } from '../../shared/fetch';
 import { validateBootstrapInput } from '../../app/action-coordinator-core';
 import { bootstrapMainProfile } from './auth-api';
@@ -108,7 +109,7 @@ export function BootstrapStep({ formEpoch, onSuccess, onCancel }: BootstrapStepP
         <Button variant="ghost" size="sm" onPress={onCancel} isDisabled={busy}>
           取消
         </Button>
-        <Button variant="primary" size="sm" type="submit" isDisabled={busy}>
+        <Button variant="default" size="sm" type="submit" isDisabled={busy}>
           {busy ? '正在创建…' : '创建主档案'}
         </Button>
       </div>

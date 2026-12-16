@@ -6,10 +6,11 @@
  *   长名称截断同时提供完整可读名称、时间数字用等宽数字、尊重 prefers-reduced-motion;
  * - docs/specs/005-pc-browsing-flow/delivery-constraints.md §2~§3。
  *
- * 分层说明:全部规则置于 @layer base / utilities,遵守 @heroui/styles 声明的
- * layer 顺序(theme, base, components, utilities;HEROUI-NOTES §2.2)——
- * 组件自身焦点样式(components 层)优先于本基线,基线只兜底无组件样式的原生元素;
- * 工具类(utilities 层)可在组件之上按需使用。
+ * 分层说明:全部规则置于 @layer base / utilities,使用 Tailwind CSS v4 声明的
+ * layer 顺序(theme, base, components, utilities)。shadcn/ui(React Aria 版)组件的
+ * 焦点样式是 utilities 层的工具类(focus-visible:ring-*、outline-none/outline-hidden),
+ * 会压过 base 层的普通声明 —— 故焦点基线带 important 强化(见下),保证键盘焦点
+ * 在一切组件之上可见;工具类(utilities 层)供页面按需使用。
  */
 
 @layer base {
@@ -25,13 +26,11 @@
   }
 
   /*
-   * 焦点可见强化(T087 D-B 修复):上层 base 基线(无 important)会被后序层级
-   * 的 outline-style:none 压制 —— HeroUI Button 组件样式与页面工具类
-   * (focus:outline-none)都声明 outline 消失,键盘焦点指示只剩 HeroUI
-   * focus-ring 的 box-shadow 一条链,该链失效即完全不可见(T087 层1 实测)。
+   * 焦点可见强化(T087 D-B 修复):上层 base 基线(无 important)会被 utilities 层
+   * 的 outline-none/outline-hidden(shadcn 组件与页面 focus:outline-none 工具类)
+   * 压制,键盘焦点指示只剩组件 ring(box-shadow)一条链,该链失效即完全不可见。
    * 故在同一 base 基线处加 important 强化版:
-   *   - important 声明胜过一切层级的常规声明(components 的 outline-style:none、
-   *     utilities 的 focus:outline-none 均被压过),对 :focus-visible 与
+   *   - important 声明胜过一切层级的常规声明,对 :focus-visible 与
    *     data-focus-visible(React Aria 键盘焦点标记,含程序化聚焦时
    *     UA :focus-visible 不命中的场景)双通道兜底;
    *   - .hmp-player 作用域除外:video.js 皮肤(video-player-skin.css,未分层)
@@ -44,7 +43,8 @@
   }
 
   /*
-   * prefers-reduced-motion 基线:偏好减少动效时收敛全局动画/过渡/平滑滚动。
+   * prefers-reduced-motion 基线:偏好减少动效时收敛全局动画/过渡/平滑滚动
+   * (含 tw-animate-css 的进出场动画与 scroll-fade 渐隐)。
    * 个别必须保留的指示性动效(如加载 Spinner)由组件自行豁免并说明。
    */
   @media (prefers-reduced-motion: reduce) {
@@ -63,12 +63,13 @@
   /*
    * .hmp-sr-only —— 仅屏幕阅读器可见的文本。
    *
-   * 非颜色唯一提示与错误关联约定(ui.md §8「错误不可仅用颜色」,组件层用法留给故事任务):
+   * 非颜色唯一提示与错误关联约定(ui.md §8「错误不可仅用颜色」):
    *   1. 状态/错误除颜色外必须携带可感知信息:图标节点配 `.hmp-sr-only` 文本说明,
-   *      或直接渲染可见文字(如 HeroUI Alert.Title/Description、FieldError);
-   *   2. 错误关联:表单错误用 HeroUI Form/TextField 上下文自动关联(RAC 自动生成
-   *      aria-describedby/aria-invalid,见 HEROUI-NOTES §3.2),自建区域用
-   *      role="alert"/aria-live="polite" 通告,不用 toast 承载唯一错误信息;
+   *      或直接渲染可见文字(如 components/ui/alert 的 AlertTitle/AlertDescription、
+   *      FieldError);
+   *   2. 错误关联:表单错误用 RAC Form/TextField 上下文自动关联(react-aria-components
+   *      自动生成 aria-describedby/aria-invalid),自建区域用 role="alert"/
+   *      aria-live="polite" 通告,不用 toast 承载唯一错误信息;
    *   3. 禁用理由:disabled 控件配 aria-describedby 指向可见或 .hmp-sr-only 的理由文本。
    */
   .hmp-sr-only {
@@ -86,7 +87,8 @@
   /*
    * .hmp-truncate —— 单行截断(ui.md §8「长名称截断同时提供完整可读名称」)。
    * 约定:截断容器须同时提供完整名称 —— title 属性,或相邻 `.hmp-sr-only` 全文,
-   * 保证截断不丢信息;多行截断场景在组件层自行扩展,不在此处预设行数。
+   * 或宿主 aria-label/Tooltip 全名,保证截断不丢信息;多行截断场景在组件层自行扩展,
+   * 不在此处预设行数。
    */
   .hmp-truncate {
     overflow: hidden;

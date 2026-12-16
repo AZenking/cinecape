@@ -28,9 +28,9 @@ function programmeButton(page: Page): Locator {
     .first();
 }
 
-/** 登录弹层(HeroUI Modal;与播放面 data-testid 区分) */
+/** 登录弹层:role + 排除播放面(应用契约 testid 区分;不依赖组件库 DOM) */
 function authDialog(page: Page): Locator {
-  return page.locator('[role="dialog"][data-slot="modal-dialog"]');
+  return page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
 }
 
 async function guideUrlParams(page: Page): Promise<string> {
@@ -82,7 +82,7 @@ test.describe('EPG 节目单键盘、滚动与位置恢复(T110)', () => {
     expect(focusedLabel).toContain(',');
     expect(focusedLabel).toContain('–');
     // 焦点可见:键盘焦点触发 :focus-visible;应用约定为 outline 或 ring 阴影
-    // (组件层 focus:outline-none + focus-visible:ring-2 ring-focus,HEROUI/ a11y 基线)
+    // (组件层 focus:outline-none + focus-visible:ring-2 ring-focus,shadcn/a11y 基线)
     const focusStyle = await page.evaluate(() => {
       const active = document.activeElement;
       if (!(active instanceof HTMLElement)) {

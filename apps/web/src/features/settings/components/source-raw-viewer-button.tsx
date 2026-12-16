@@ -1,5 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Label, ListBox, Modal, Select, Spinner } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { FileCode2 } from 'lucide-react';
 import { useAppQuery } from '../../../shared/query/hooks';
 import { queryKeys } from '../../../shared/query/keys';
@@ -102,104 +113,103 @@ export function SourceRawViewerModal({
       ? `/api/settings/sources/${encodeURIComponent(sourceId)}/snapshots/${encodeURIComponent(selectedId)}/download`
       : null;
 
-  return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <Modal.Container>
-        <Modal.Dialog className="sm:max-w-5xl">
-          <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading>原始导入数据 · {sourceName}</Modal.Heading>
-            <p className="text-sm text-muted">
-              {sourceKind === 'epg' ? 'XMLTV 节目单原文' : 'M3U 播放列表原文'} · 仅保存最近一次成功读取
-            </p>
-          </Modal.Header>
-          <Modal.Body className="flex min-h-0 flex-col gap-3">
-            {snapshotsQuery.isPending ? (
-              <div className="flex items-center gap-2 py-10 text-sm text-muted">
-                <Spinner size="sm" /> 正在读取快照…
-              </div>
-            ) : snapshotsQuery.isError ? (
-              <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft/20 p-3 text-sm text-danger">
-                {formatApiError(snapshotsQuery.error)}
-              </p>
-            ) : snapshots.length === 0 ? (
-              <div className="rounded-xl border border-border/50 bg-surface-secondary/30 p-4 text-sm text-muted">
-                暂无原始快照。执行一次「立即同步」成功后，系统会保存一份压缩原文，可在这里查看与下载。
-              </div>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    aria-label="选择快照"
-                    className="w-[18rem]"
-                    value={selectedId}
-                    onChange={(value) => setSelectedId(value === null ? null : String(value))}
-                  >
-                    <Label className="text-xs text-muted">快照</Label>
-                    <Select.Trigger>
-                      <Select.Value />
-                      <Select.Indicator />
-                    </Select.Trigger>
-                    <Select.Popover>
-                      <ListBox>
-                        {snapshots.map((snapshot) => (
-                          <ListBox.Item
-                            key={snapshot.id}
-                            id={snapshot.id}
-                            textValue={`${formatDateTimeInZone(snapshot.capturedAt, timezone, { seconds: true })} · ${formatBytes(snapshot.byteSize)}`}
-                          >
-                            {formatDateTimeInZone(snapshot.capturedAt, timezone, { seconds: true })} · {formatBytes(snapshot.byteSize)}
-                            <ListBox.ItemIndicator />
-                          </ListBox.Item>
-                        ))}
-                      </ListBox>
-                    </Select.Popover>
-                  </Select>
-                  {selected !== null ? (
-                    <span className="text-xs text-muted">
-                      {selected.kind === 'epg' ? 'XMLTV' : 'M3U'} · SHA-256 {selected.sha256.slice(0, 12)}…
-                    </span>
-                  ) : null}
-                  {downloadHref !== null ? (
-                    <a
-                      href={downloadHref}
-                      className="ml-auto inline-flex h-8 items-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                      下载完整原文
-                    </a>
-                  ) : null}
-                </div>
+  // shadcn Dialog:受控 isOpen,条件挂载保证关闭即卸载;缺省关闭按钮的
+  // 可访问名为「Close」(sr-only 文案,测试按该名定位)。
+  return isOpen ? (
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      className="max-h-[calc(100%-2rem)] sm:max-w-5xl"
+    >
+      <DialogHeader>
+        <DialogTitle>原始导入数据 · {sourceName}</DialogTitle>
+        <p className="text-sm text-muted">
+          {sourceKind === 'epg' ? 'XMLTV 节目单原文' : 'M3U 播放列表原文'} · 仅保存最近一次成功读取
+        </p>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+        {snapshotsQuery.isPending ? (
+          <div className="flex items-center gap-2 py-10 text-sm text-muted">
+            <Spinner className="size-4" /> 正在读取快照…
+          </div>
+        ) : snapshotsQuery.isError ? (
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft/20 p-3 text-sm text-danger">
+            {formatApiError(snapshotsQuery.error)}
+          </p>
+        ) : snapshots.length === 0 ? (
+          <div className="rounded-xl border border-border/50 bg-surface-secondary/30 p-4 text-sm text-muted">
+            暂无原始快照。执行一次「立即同步」成功后，系统会保存一份压缩原文，可在这里查看与下载。
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                aria-label="选择快照"
+                className="w-[18rem]"
+                value={selectedId}
+                onChange={(value) => setSelectedId(value === null ? null : String(value))}
+              >
+                <Label className="text-xs text-muted">快照</Label>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {snapshots.map((snapshot) => (
+                      <SelectItem
+                        key={snapshot.id}
+                        id={snapshot.id}
+                        textValue={`${formatDateTimeInZone(snapshot.capturedAt, timezone, { seconds: true })} · ${formatBytes(snapshot.byteSize)}`}
+                      >
+                        {formatDateTimeInZone(snapshot.capturedAt, timezone, { seconds: true })} · {formatBytes(snapshot.byteSize)}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              {selected !== null ? (
+                <span className="text-xs text-muted">
+                  {selected.kind === 'epg' ? 'XMLTV' : 'M3U'} · SHA-256 {selected.sha256.slice(0, 12)}…
+                </span>
+              ) : null}
+              {downloadHref !== null ? (
+                <a
+                  href={downloadHref}
+                  className="ml-auto inline-flex h-8 items-center rounded-lg border border-border/60 bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  下载完整原文
+                </a>
+              ) : null}
+            </div>
 
-                {previewQuery.isPending ? (
-                  <div className="flex items-center gap-2 py-10 text-sm text-muted">
-                    <Spinner size="sm" /> 正在解码预览…
-                  </div>
-                ) : previewQuery.isError ? (
-                  <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft/20 p-3 text-sm text-danger">
-                    {formatApiError(previewQuery.error)}
+            {previewQuery.isPending ? (
+              <div className="flex items-center gap-2 py-10 text-sm text-muted">
+                <Spinner className="size-4" /> 正在解码预览…
+              </div>
+            ) : previewQuery.isError ? (
+              <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft/20 p-3 text-sm text-danger">
+                {formatApiError(previewQuery.error)}
+              </p>
+            ) : (
+              <div className="flex min-h-0 flex-col gap-2">
+                <pre
+                  data-testid={`source-raw-preview-${sourceId}`}
+                  className="max-h-[55vh] min-h-[16rem] overflow-auto rounded-xl border border-border/50 bg-background/60 p-4 font-mono text-xs leading-relaxed text-foreground/90 whitespace-pre-wrap break-words"
+                >
+                  {previewQuery.data?.previewText ?? ''}
+                </pre>
+                {previewQuery.data?.truncated === true ? (
+                  <p className="text-sm text-muted">
+                    仅展示前 256 KiB；完整文件请使用「下载完整原文」。
                   </p>
-                ) : (
-                  <div className="flex min-h-0 flex-col gap-2">
-                    <pre
-                      data-testid={`source-raw-preview-${sourceId}`}
-                      className="max-h-[55vh] min-h-[16rem] overflow-auto rounded-xl border border-border/50 bg-background/60 p-4 font-mono text-xs leading-relaxed text-foreground/90 whitespace-pre-wrap break-words"
-                    >
-                      {previewQuery.data?.previewText ?? ''}
-                    </pre>
-                    {previewQuery.data?.truncated === true ? (
-                      <p className="text-sm text-muted">
-                        仅展示前 256 KiB；完整文件请使用「下载完整原文」。
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-              </>
+                ) : null}
+              </div>
             )}
-          </Modal.Body>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
-  );
+          </>
+        )}
+      </div>
+    </Dialog>
+  ) : null;
 }
 
 /** 独立原始数据按钮(原入口不变):触发器 + 受控查看弹层 */
@@ -214,7 +224,7 @@ export function SourceRawViewerButton(props: SourceRawViewerButtonProps): ReactN
         data-testid={`source-raw-open-${props.sourceId}`}
         onPress={() => setOpen(true)}
       >
-        <FileCode2 aria-hidden="true" className="size-4" />
+        <FileCode2 aria-hidden="true" data-icon className="size-4" />
         原始数据
       </Button>
       <SourceRawViewerModal {...props} isOpen={open} onOpenChange={setOpen} />

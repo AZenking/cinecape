@@ -9,7 +9,7 @@
  *   Chip 或点播播放/暂停;右:业务动作 + 最小化/全屏)。
  *   业务动作区以 `children` 插槽组合(播放设置/换源/线路/节目单等由宿主传入),
  *   保证「控制栏只管基础播放,业务动作只挂不散」;
- * - 样式全走 HeroUI 语义 token(半透明底 + 前景色),不引入裸色值;
+ * - 样式全走语义 token(半透明底 + 前景色),不引入裸色值;
  * - 播放/暂停/音量/全屏直接操作 PlayerView 持有的原生 `<video>` 元素(video.js
  *   只做包装,媒体语义同原生),不经过第二套状态机;
  * - 直播(isLive)不呈现可拖动进度条,第 1 行呈现只读节目进度(数据由宿主经
@@ -24,7 +24,10 @@
  *   收紧横向/顶部间距;≥ 28rem 保持完整大窗排版。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Button, Chip, ProgressBar, Slider } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Slider } from '@/components/ui/slider';
 import { Maximize, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 
 /** 直播第 1 行节目时间窗(标签已按家庭时区格式化;progress 为 0–100 百分比) */
@@ -273,9 +276,8 @@ export function PlayerControls({
 
   const playButton = (
     <Button
-      size="sm"
+      size="icon-sm"
       variant="ghost"
-      isIconOnly
       aria-label={playing ? '暂停' : '播放'}
       className="shrink-0 text-foreground data-[hovered=true]:bg-foreground/15 @max-[28rem]:size-8"
       onPress={togglePlay}
@@ -287,9 +289,8 @@ export function PlayerControls({
   const volumeGroup = (
     <div className="group/vol flex shrink-0 items-center gap-1">
       <Button
-        size="sm"
+        size="icon-sm"
         variant="ghost"
-        isIconOnly
         aria-label={muted ? '取消静音' : '静音'}
         className="text-foreground data-[hovered=true]:bg-foreground/15 @max-[28rem]:size-8"
         onPress={toggleMute}
@@ -298,7 +299,7 @@ export function PlayerControls({
       </Button>
       <Slider
         aria-label="音量"
-        className="w-16 @max-[28rem]:hidden"
+        className="w-16 @max-[28rem]:hidden [&_[data-slot=slider-track]]:rounded-xl [&_[data-slot=slider-track]]:bg-default [&_[data-slot=slider-track]]:border-x-[0.75rem] [&_[data-slot=slider-track]]:border-x-transparent [&_[data-slot=slider-thumb]]:h-4 [&_[data-slot=slider-thumb]]:w-6 [&_[data-slot=slider-thumb]]:rounded-lg [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-accent-foreground [&_[data-slot=slider-thumb]]:shadow-field [&_[data-slot=slider-thumb]]:hover:ring-0"
         minValue={0}
         maxValue={1}
         step={0.05}
@@ -307,12 +308,7 @@ export function PlayerControls({
           const value = typeof next === 'number' ? next : (next[0] ?? 0);
           applyVolume(value);
         }}
-      >
-        <Slider.Track className="h-1">
-          <Slider.Fill />
-          <Slider.Thumb />
-        </Slider.Track>
-      </Slider>
+      />
     </div>
   );
 
@@ -337,17 +333,11 @@ export function PlayerControls({
       {isLive && liveWindow !== null ? (
         <div className="flex items-center gap-2 @max-[28rem]:gap-1 text-2xs text-foreground/85">
           <span className="hmp-tabular-nums shrink-0 whitespace-nowrap">{liveWindow.startLabel}</span>
-          <ProgressBar
+          <Progress
             aria-label="节目进度"
             value={liveWindow.progress}
-            color="accent"
-            size="sm"
-            className="min-w-0 flex-1"
-          >
-            <ProgressBar.Track className="h-1">
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
+            className="w-full min-w-0 flex-1 [&_[data-slot=progress-track]]:rounded-xs [&_[data-slot=progress-track]]:bg-default"
+          />
           <span className="hmp-tabular-nums shrink-0 whitespace-nowrap">{liveWindow.endLabel}</span>
         </div>
       ) : null}
@@ -360,7 +350,7 @@ export function PlayerControls({
           </span>
           <Slider
             aria-label="播放进度"
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 [&_[data-slot=slider-track]]:rounded-xl [&_[data-slot=slider-track]]:bg-default [&_[data-slot=slider-track]]:border-x-[0.75rem] [&_[data-slot=slider-track]]:border-x-transparent [&_[data-slot=slider-thumb]]:h-4 [&_[data-slot=slider-thumb]]:w-6 [&_[data-slot=slider-thumb]]:rounded-lg [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-accent-foreground [&_[data-slot=slider-thumb]]:shadow-field [&_[data-slot=slider-thumb]]:hover:ring-0"
             minValue={0}
             maxValue={progressMax}
             step={1}
@@ -375,12 +365,7 @@ export function PlayerControls({
               seekTo(value);
               setScrubValue(null);
             }}
-          >
-            <Slider.Track className="h-1">
-              <Slider.Fill />
-              <Slider.Thumb />
-            </Slider.Track>
-          </Slider>
+          />
           <span className="hmp-tabular-nums shrink-0 whitespace-nowrap text-2xs text-foreground/85">
             {formatClock(progressMax)}
           </span>
@@ -397,10 +382,10 @@ export function PlayerControls({
 
         <div className="flex shrink-0 items-center justify-center @max-[24rem]:hidden">
           {isLive ? (
-            <Chip size="sm" variant="soft" color="success" className="shrink-0">
+            <Badge className="h-auto shrink-0 gap-0.5 bg-success-soft px-1 py-0 text-success-soft-foreground">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-              <Chip.Label>LIVE · 正在直播</Chip.Label>
-            </Chip>
+              <span className="px-0.5">LIVE · 正在直播</span>
+            </Badge>
           ) : (
             playButton
           )}
@@ -414,9 +399,8 @@ export function PlayerControls({
               本栏只在大窗渲染,故这里只保留「最小化」一种动作 */}
           {onToggleMinimize !== undefined ? (
             <Button
-              size="sm"
+              size="icon-sm"
               variant="ghost"
-              isIconOnly
               aria-label="最小化播放器"
               className="shrink-0 text-foreground data-[hovered=true]:bg-foreground/15 @max-[28rem]:size-8"
               onPress={onToggleMinimize}
@@ -426,9 +410,8 @@ export function PlayerControls({
           ) : null}
 
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            isIconOnly
             aria-label={isFullscreen ? '退出全屏' : '全屏'}
             className="shrink-0 text-foreground data-[hovered=true]:bg-foreground/15 @max-[28rem]:size-8"
             onPress={toggleFullscreen}

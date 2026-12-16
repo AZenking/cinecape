@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChannelPageDto } from '@hmp/shared';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { CalendarDays } from 'lucide-react';
 import { ChannelTile, LIVE_TILE_WIDTH_CLASS } from './ChannelTile';
 import { MediaScroller } from './MediaScroller';

@@ -58,7 +58,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
     await page.locator('article').first().hover();
     await playButton.click();
     // 统一登录选档弹层(游客不直达播放)
-    const dialog = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const dialog = page.getByRole('dialog', { name: '登录' });
     await expect(dialog.getByRole('heading', { name: '登录' })).toBeVisible();
     // 授权前零敏感请求(SC-006 负向)
     expect(counts.playback).toBe(0);
@@ -76,7 +76,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
     const watchButton = page.locator('button[aria-label^="播放 "][aria-label$="当前直播"]').first();
     await watchButton.waitFor({ state: 'visible' });
     await watchButton.click();
-    const dialog = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const dialog = page.getByRole('dialog', { name: '登录' });
     await expect(dialog.getByRole('heading', { name: '登录' })).toBeVisible();
     expect(counts.playback).toBe(0);
     expect(counts.personal).toBe(0);
@@ -92,7 +92,9 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
     // 墙内节目块与 sticky 频道列重叠/远端定位,常规 click 命中检测会被拦截重试超时
     // (guide 套件同款处理):dispatchEvent 直发 DOM click,真实触发同一条 onClick 链路
     await programmeBlock.dispatchEvent('click');
-    const detail = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    // 详情面板名是动态的(节目详情:频道名),按 role 定位并排除播放面
+    // (data-testid 为应用契约,README 规则 1 保证不变;不依赖组件库 DOM)
+    const detail = page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
     await expect(detail).toHaveCount(1);
     await expect(detail.getByText(/家庭时区/)).toBeVisible();
     await expect(detail.getByRole('button', { name: '收藏频道' })).toBeVisible();
@@ -107,7 +109,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
       .locator('button[data-programme-key][aria-label$=",正在直播"]')
       .first();
     await currentBlock.dispatchEvent('click');
-    const playDialog = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const playDialog = page.getByRole('dialog', { name: '登录' });
     await expect(playDialog.getByRole('heading', { name: '登录' })).toBeVisible();
     expect(counts.playback).toBe(0);
     await playDialog.getByRole('button', { name: '取消' }).click();
@@ -126,7 +128,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
     // 随 group-hover 切换)—— 先悬停所在卡片再点击(等价用户悬停后点击)
     await page.locator('article').first().hover();
     await playButton.click();
-    const dialog = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const dialog = page.getByRole('dialog', { name: '登录' });
     await expect(dialog.getByRole('heading', { name: '登录' })).toBeVisible();
     expect(counts.playback).toBe(0);
     expect(counts.personal).toBe(0);
@@ -137,7 +139,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
   test('面板一致(SC-002):直播 Hero 详情与 EPG 节目块详情 dialog 结构特征一致', async ({ page }) => {
     await page.goto('/live');
     await openLiveCardDetail(page);
-    const liveDetail = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const liveDetail = page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
     await expect(liveDetail).toHaveCount(1);
     const liveFeatures = {
       hasZoneNote: (await liveDetail.getByText(/家庭时区/).count()) > 0,
@@ -156,7 +158,7 @@ test.describe('012 T006 · 游客统一播放链路与面板一致', () => {
     // 墙内节目块与 sticky 频道列重叠/远端定位,常规 click 命中检测会被拦截重试超时
     // (guide 套件同款处理):dispatchEvent 直发 DOM click,真实触发同一条 onClick 链路
     await programmeBlock.dispatchEvent('click');
-    const guideDetail = page.locator('[role="dialog"][data-slot="modal-dialog"]');
+    const guideDetail = page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
     await expect(guideDetail).toHaveCount(1);
     const guideFeatures = {
       hasZoneNote: (await guideDetail.getByText(/家庭时区/).count()) > 0,

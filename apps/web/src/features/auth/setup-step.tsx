@@ -10,7 +10,8 @@
  *   本组件仅保留内联错误/busy 呈现(confirmed 语义,无缓存写入)。
  */
 import { useState, type ReactNode } from 'react';
-import { Button, Form } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
 import { isFetchApiError } from '../../shared/fetch';
 import { initializeSetup } from './auth-api';
 import { FormError, FormField } from './field';
@@ -99,7 +100,7 @@ export function SetupStep({ formEpoch, onSuccess, onCancel }: SetupStepProps): R
         <Button variant="ghost" size="sm" onPress={onCancel} isDisabled={busy}>
           取消
         </Button>
-        <Button variant="primary" size="sm" type="submit" isDisabled={busy}>
+        <Button variant="default" size="sm" type="submit" isDisabled={busy}>
           {busy ? '正在创建…' : '创建家庭账号'}
         </Button>
       </div>

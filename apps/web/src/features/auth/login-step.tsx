@@ -7,7 +7,8 @@
  *   内联错误/busy 呈现(confirmed 语义,无缓存写入)。
  */
 import { useState, type ReactNode } from 'react';
-import { Button, Form } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
 import { isFetchApiError } from '../../shared/fetch';
 import { loginRequest } from './auth-api';
 import { FormError, FormField } from './field';
@@ -78,10 +79,10 @@ export function LoginStep({ formEpoch, onSuccess, onCancel }: LoginStepProps): R
       <FormError message={error} />
       {/* 按钮行与末个字段的间距按参考图约 44:gap-5 的 20 之外再补 mt-6 */}
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="tertiary" onPress={onCancel} isDisabled={busy}>
+        <Button variant="secondary" className="text-muted" onPress={onCancel} isDisabled={busy}>
           取消
         </Button>
-        <Button variant="primary" type="submit" isDisabled={busy}>
+        <Button variant="default" type="submit" isDisabled={busy}>
           {busy ? '正在登录…' : '登录'}
         </Button>
       </div>

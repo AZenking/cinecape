@@ -2,9 +2,9 @@
  * 预置头像登记表（022-user-avatar, spec FR-001）。
  *
  * - 预置头的「服务端表示」是稳定字符串 `preset:<key>`；本文件是 key → 视觉
- *   （Lucide 线性图标 + HeroUI 语义 soft 色）的唯一映射表，服务端只校验形态
+ *   （Lucide 线性图标 + 语义 soft 色）的唯一映射表，服务端只校验形态
  *   （见 server `profile/domain/avatar-value.ts` 的 AVATAR_PRESET_KEYS，两表键集必须一致）；
- * - 颜色取 HeroUI 语义色档（accent/success/warning/danger/default），不写裸色值
+ * - 颜色取语义色档（accent/success/warning/danger/default），不写裸色值
  *   （宪章技术约束 8）；图标来自已安装的 lucide-react（约束 9），不引入图标包。
  *
  * 新增预置 = 同时改本表与 server 键表（契约测试钉住非法 key → 400）。
@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-/** HeroUI Avatar.Fallback 支持的语义色档 */
+/** 头像底色支持的语义色档 */
 export type AvatarColor = 'accent' | 'success' | 'warning' | 'danger' | 'default';
 
 export interface AvatarPreset {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Button } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { useAuthAction } from '../../../app/action-coordinator';
 
 /**
@@ -26,15 +27,15 @@ export function GuestActionNotice({ actionLabel, onClose }: GuestActionNoticePro
     return null;
   }
   return (
-    <Alert status="accent" role="status" className="mt-2">
-      <Alert.Title>{`${actionLabel}需要先登录并选择档案`}</Alert.Title>
-      <Alert.Description>游客观看与收藏均不发起任何播放;登录选档后由服务端授权。</Alert.Description>
-      <Alert.Content>
+    <Alert role="status" className="mt-2" variant="accent">
+      <AlertTitle>{`${actionLabel}需要先登录并选择档案`}</AlertTitle>
+      <AlertDescription>游客观看与收藏均不发起任何播放;登录选档后由服务端授权。</AlertDescription>
+      <AlertContent>
         <div className="flex items-center gap-2">
           {/* 统一意图协调器:登录选档完成后回到当前页(returnTo 缺省取当前路径) */}
           <Button
             size="sm"
-            variant="primary"
+            variant="default"
             onPress={() => {
               startLogin();
               onClose();
@@ -53,7 +54,7 @@ export function GuestActionNotice({ actionLabel, onClose }: GuestActionNoticePro
             知道了
           </Button>
         </div>
-      </Alert.Content>
+      </AlertContent>
     </Alert>
   );
 }

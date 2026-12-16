@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import { Alert, Button, EmptyState, Skeleton } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Empty } from '@/components/ui/empty';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * 分区框架(T067/T071;ui.md §8「统一加载骨架/空状态/可重试 Alert」、FR-004):
@@ -84,28 +87,28 @@ export function SectionFrame(props: SectionFrameProps): ReactNode {
       )}
 
       {status === 'error' && !hasStaleContent ? (
-        <Alert status="danger" role="alert" className="mb-3">
-          <Alert.Title>本区加载失败</Alert.Title>
-          <Alert.Description>
+        <Alert role="alert" className="mb-3" variant="destructive">
+          <AlertTitle>本区加载失败</AlertTitle>
+          <AlertDescription>
             网络或服务暂时不可用,本区内容未能加载(其他分区不受影响)。
-          </Alert.Description>
-          <Alert.Content>
+          </AlertDescription>
+          <AlertContent>
             <Button size="sm" variant="outline" onPress={onRetry}>
               重试
             </Button>
-          </Alert.Content>
+          </AlertContent>
         </Alert>
       ) : null}
 
       {status === 'error' && hasStaleContent ? (
-        <Alert status="danger" role="alert" className="mb-3">
-          <Alert.Title>更新失败,显示的是上次内容</Alert.Title>
-          <Alert.Description>自动刷新未能取得最新数据,以下为上次成功内容。</Alert.Description>
-          <Alert.Content>
+        <Alert role="alert" className="mb-3" variant="destructive">
+          <AlertTitle>更新失败,显示的是上次内容</AlertTitle>
+          <AlertDescription>自动刷新未能取得最新数据,以下为上次成功内容。</AlertDescription>
+          <AlertContent>
             <Button size="sm" variant="outline" onPress={onRetry}>
               重试
             </Button>
-          </Alert.Content>
+          </AlertContent>
         </Alert>
       ) : null}
 
@@ -136,9 +139,9 @@ export function SectionFrame(props: SectionFrameProps): ReactNode {
       {status !== 'loading' || hasStaleContent ? (
         <>
           {isEmpty && status === 'ready' ? (
-            <EmptyState className="py-12 text-center">
+            <Empty className="py-12 text-center">
               <p className="text-base font-medium text-foreground">{emptyText}</p>
-            </EmptyState>
+            </Empty>
           ) : null}
           {children}
         </>

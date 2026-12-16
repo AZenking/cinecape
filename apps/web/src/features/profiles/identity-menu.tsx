@@ -9,7 +9,8 @@
  *   隐藏入口不替代 API 校验(FR-005/US7;/settings 路由权限最终由服务端 API 校验)。
  */
 import type { ReactNode } from 'react';
-import { Button, Dropdown } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useOptionalSession } from '../../app/session-provider';
 import { useOptionalAuthAction } from '../../app/action-coordinator';
 import { PERSONAL_PREFS_ENABLED } from '../../shared/feature-flags';
@@ -37,7 +38,7 @@ export function IdentityMenu(): ReactNode {
   // 游客:登录入口
   if (status !== 'authenticated' || session === null) {
     return (
-      <Button size="sm" variant="primary" className="rounded-full px-3 sm:px-4" onPress={() => auth.startLogin()}>
+      <Button size="sm" variant="default" className="rounded-full px-3 sm:px-4" onPress={() => auth.startLogin()}>
         登录
       </Button>
     );
@@ -61,9 +62,12 @@ export function IdentityMenu(): ReactNode {
   // 已选档:账号 + 头像/名称菜单(切档/设置/退出)
   const profile = session.activeProfile;
   return (
-    <Dropdown>
-      <Dropdown.Trigger
-        className="flex items-center gap-2 rounded px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+    <DropdownMenuTrigger>
+      {/* 触发器观感取迁移前视觉基线:无固定高度/无 hover 底/常规字重,
+          仅头像+姓名的紧凑行内按钮 */}
+      <Button
+        variant="ghost"
+        className="h-auto gap-2 rounded px-2 py-1 font-normal hover:bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus data-[hovered=true]:bg-transparent md:h-auto"
         aria-label={`身份菜单:${profile.name}`}
       >
         {/* 022：头像三态统一渲染（预置图标 / 上传图片 / 首字），可读名由相邻姓名承担 */}
@@ -71,29 +75,29 @@ export function IdentityMenu(): ReactNode {
         {/* 窄屏(<sm)仅头像:姓名字段让位导航/搜索,避免 360–640px 顶栏重叠;
             可读名由触发器 aria-label 承担,桌面姓名照常呈现 */}
         <span className="hidden text-sm sm:inline">{profile.name}</span>
-      </Dropdown.Trigger>
-      <Dropdown.Popover placement="bottom end">
-        <Dropdown.Menu
-          aria-label="身份菜单"
-          onAction={(key) => {
-            if (key === 'switch') {
-              auth.startProfileSelection();
-            } else if (key === 'settings') {
-              auth.startSettings(profile.isMain ? '/settings/account' : PERSONAL_PREFS_ENABLED ? '/settings/playback' : '/settings/profile');
-            } else if (key === 'logout') {
-              void logout();
-            }
-          }}
-        >
-          <Dropdown.Item id="account" isDisabled>
-            {session.account.username}
-          </Dropdown.Item>
-          <Dropdown.Item id="settings">设置</Dropdown.Item>
-          <Dropdown.Item id="switch">切换 Profile</Dropdown.Item>
-          <Dropdown.Item id="logout">退出登录</Dropdown.Item>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+      </Button>
+      <DropdownMenu
+        placement="bottom end"
+        className="max-w-[48svw] md:min-w-55"
+        aria-label="身份菜单"
+        onAction={(key) => {
+          if (key === 'switch') {
+            auth.startProfileSelection();
+          } else if (key === 'settings') {
+            auth.startSettings(profile.isMain ? '/settings/account' : PERSONAL_PREFS_ENABLED ? '/settings/playback' : '/settings/profile');
+          } else if (key === 'logout') {
+            void logout();
+          }
+        }}
+      >
+        <DropdownMenuItem id="account" isDisabled>
+          {session.account.username}
+        </DropdownMenuItem>
+        <DropdownMenuItem id="settings">设置</DropdownMenuItem>
+        <DropdownMenuItem id="switch">切换 Profile</DropdownMenuItem>
+        <DropdownMenuItem id="logout">退出登录</DropdownMenuItem>
+      </DropdownMenu>
+    </DropdownMenuTrigger>
   );
 }
 

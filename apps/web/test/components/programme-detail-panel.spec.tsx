@@ -123,7 +123,7 @@ describe('T003 · 共享节目详情面板 ProgrammeDetailPanel(ui.md §2;T005 �
   it('六要素:频道名称+标识、节目标题+简介、起止时间+时长(家庭时区标注)、状态、主操作、次操作', () => {
     renderPanel(panelProps());
 
-    // §2.2 呈现:浮层/抽屉(dialog 语义)。说明:HeroUI Modal 打开期间对背景做
+    // §2.2 呈现:浮层/抽屉(dialog 语义)。说明:模态弹层打开期间对背景做
     // aria-hidden(009 已知语义),「底层页面保持可见」指视觉层;触发按钮可达性
     // 断言在关闭态覆盖(见下方焦点/Escape 用例的受控宿主)。
     expect(screen.getByRole('dialog')).toBeVisible();

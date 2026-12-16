@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ChannelPageDto, ChannelRowDto } from '@hmp/shared';
-import { Button, ProgressBar } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { ArrowLeft } from 'lucide-react';
 import { useAppQuery } from '../../../shared/query/hooks';
 import { queryKeys } from '../../../shared/query/keys';
@@ -222,9 +223,8 @@ export function LiveWatchPage(): ReactNode {
               />
             ) : (
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
-                isIconOnly
                 aria-label={`收藏 ${channelTitle}`}
                 onPress={() => {
                   setGuestNotice(`收藏 ${channelTitle}`);
@@ -252,16 +252,12 @@ export function LiveWatchPage(): ReactNode {
                   <span>{` · 已播 ${progressPct}%`}</span>
                   <span>{` · ${programme.remainingText}`}</span>
                 </p>
-                <ProgressBar
+                <Progress
                   aria-label="当前节目播出进度"
                   value={progressPct}
                   valueLabel={`已播 ${progressPct}%`}
-                  size="sm"
-                >
-                  <ProgressBar.Track>
-                    <ProgressBar.Fill />
-                  </ProgressBar.Track>
-                </ProgressBar>
+                  className="w-full [&_[data-slot=progress-track]]:rounded-xs [&_[data-slot=progress-track]]:bg-default"
+                />
               </div>
             ) : null}
             {current?.description != null && current.description !== '' ? (

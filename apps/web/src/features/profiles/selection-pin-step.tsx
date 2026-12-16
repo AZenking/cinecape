@@ -7,7 +7,9 @@
  * - PIN 仅表单内存,取消/切换步骤即清。
  */
 import { useState, type ReactNode } from 'react';
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Form } from '@heroui/react';
+import { Form } from 'react-aria-components';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { isFetchApiError } from '../../shared/fetch';
 import { validatePinInput, type FieldIssue } from '../../app/action-coordinator-core';
 import { PinField } from '../../shared/ui';
@@ -66,7 +68,7 @@ export function SelectionPinStep({
   if (locked) {
     return (
       <div className="flex flex-col gap-4">
-        <Alert status="danger">
+        <Alert variant="destructive">
           <AlertContent>
             <AlertTitle>PIN 已锁定</AlertTitle>
             <AlertDescription>连续错误次数已达上限,请稍后再试。锁定期间正确 PIN 也无法验证。</AlertDescription>
@@ -77,7 +79,7 @@ export function SelectionPinStep({
             取消
           </Button>
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             onPress={() => {
               setLocked(false);
@@ -131,7 +133,7 @@ export function SelectionPinStep({
           <Button variant="ghost" size="sm" onPress={onCancel} isDisabled={busy}>
             取消
           </Button>
-          <Button variant="primary" size="sm" type="submit" isDisabled={busy}>
+          <Button variant="default" size="sm" type="submit" isDisabled={busy}>
             {busy ? '正在验证…' : '解锁并选择'}
           </Button>
         </div>

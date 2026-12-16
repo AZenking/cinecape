@@ -12,7 +12,11 @@
  * - 沿用 PUT /profile/preferences 部分字段合并语义,外观字段互不覆盖。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Label, ListBox, Select, Spinner, Switch } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
 import { LoadingSpinner, RetryableAlert } from '../../shared/ui';
 import { formatApiError } from '../../shared/query/error';
 import { useOptionalSession } from '../../app/session-provider';
@@ -195,7 +199,7 @@ export function SettingsPlaybackPage(): ReactNode {
       case 'saving':
         return (
           <span className="flex items-center gap-1.5 text-sm text-muted">
-            <Spinner size="sm" /> 保存中…
+            <Spinner className="size-4" /> 保存中…
           </span>
         );
       case 'saved':
@@ -232,7 +236,6 @@ export function SettingsPlaybackPage(): ReactNode {
               <div className={SETTINGS_CONTROL_CLASS}>
                 <Select
                   aria-label="默认音频语言"
-                  variant="secondary"
                   selectedKey={values.defaultAudioLanguage}
                   onSelectionChange={(key) => {
                     if (key !== null) {
@@ -240,19 +243,18 @@ export function SettingsPlaybackPage(): ReactNode {
                     }
                   }}
                 >
-                  <Select.Trigger data-testid="select-audio-language" className="w-full">
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
+                  <SelectTrigger data-testid="select-audio-language" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
                       {AUDIO_LANGUAGES.map((lang) => (
-                        <ListBox.Item key={lang.id} id={lang.id} textValue={lang.label}>
+                        <SelectItem key={lang.id} id={lang.id} textValue={lang.label}>
                           {lang.label}
-                        </ListBox.Item>
+                        </SelectItem>
                       ))}
-                    </ListBox>
-                  </Select.Popover>
+                    </SelectGroup>
+                  </SelectContent>
                 </Select>
               </div>
             </div>
@@ -265,7 +267,6 @@ export function SettingsPlaybackPage(): ReactNode {
               <div className={SETTINGS_CONTROL_CLASS}>
                 <Select
                   aria-label="默认字幕语言"
-                  variant="secondary"
                   selectedKey={values.defaultSubtitleLanguage}
                   onSelectionChange={(key) => {
                     if (key !== null) {
@@ -273,19 +274,18 @@ export function SettingsPlaybackPage(): ReactNode {
                     }
                   }}
                 >
-                  <Select.Trigger data-testid="select-subtitle-language" className="w-full">
-                    <Select.Value />
-                    <Select.Indicator />
-                  </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox>
+                  <SelectTrigger data-testid="select-subtitle-language" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
                       {SUBTITLE_LANGUAGES.map((lang) => (
-                        <ListBox.Item key={lang.id} id={lang.id} textValue={lang.label}>
+                        <SelectItem key={lang.id} id={lang.id} textValue={lang.label}>
                           {lang.label}
-                        </ListBox.Item>
+                        </SelectItem>
                       ))}
-                    </ListBox>
-                  </Select.Popover>
+                    </SelectGroup>
+                  </SelectContent>
                 </Select>
               </div>
             </div>
@@ -314,16 +314,9 @@ export function SettingsPlaybackPage(): ReactNode {
                   isSelected={values.autoPlayNext}
                   onChange={(selected) => updateField('autoPlayNext', selected)}
                 >
-                  {/* Switch 根(react-aria SwitchField)是无交互 div,唯一可点击区域是
-                      Switch.Content(SwitchButton,label 元素):Control 必须位于其内,
-                      否则可见轨道在 label 外,点击轨道不触发 onChange */}
-                  <Switch.Content>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                    {/* 无可见文字时的无障碍名称(HeroUI 规范:Label 关联开关控件;sr-only 不渲染视觉文本) */}
-                    <Label className="sr-only">自动播放下一集</Label>
-                  </Switch.Content>
+                  {/* shadcn Switch 根即 RAC label(整块可点击),Control/Thumb 内置;
+                      无可见文字,用 sr-only 文本提供无障碍名称「自动播放下一集」 */}
+                  <span className="sr-only">自动播放下一集</span>
                 </Switch>
               </div>
             </div>

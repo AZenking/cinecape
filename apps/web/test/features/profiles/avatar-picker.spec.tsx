@@ -6,7 +6,7 @@ import { AVATAR_PRESETS } from '../../../src/features/profiles/avatar-presets';
 
 /**
  * 022 头像选择器（spec FR-001/FR-002/FR-010）：
- * - 8 个预置按钮均带中文可读名（HeroUI ToggleButtonGroup 语义为 radiogroup，
+ * - 8 个预置按钮均带中文可读名（ToggleButtonGroup 语义为 radiogroup，
  *   单选键呈 role="radio"，选中态 aria-checked=true + data-selected）；
  * - 点选预置 → onChange(`preset:<key>`)；
  * - 上传：本地预检（非图片/超 5MB → role=alert 且不上传）、成功 → onChange(url)；

@@ -1,6 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { AlertDialog, Button } from '@heroui/react';
-import { Trash2 } from 'lucide-react';
+import { CircleAlert, Trash2, X } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { useAppMutation } from '../../../shared/query/hooks';
 import { queryKeys } from '../../../shared/query/keys';
 import { privateFetch } from '../../../shared/fetch';
@@ -48,46 +54,57 @@ export function ArchiveSourceDialog({
     invalidate: [queryKeys.settings.sources(), queryKeys.settings.epg()],
   });
 
-  return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[440px]">
-          <AlertDialog.CloseTrigger />
-          <AlertDialog.Header>
-            <AlertDialog.Icon status="danger" />
-            <AlertDialog.Heading>删除「{sourceName}」？</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body>
-            <p className="text-sm leading-relaxed text-muted">
-              删除后该{sourceKind === 'epg' ? '节目单' : '直播'}源会立即停用并从列表隐藏，
-              已导入的频道与节目数据会保留；可在「数据治理」中恢复，或按保留期永久清理。
-            </p>
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              取消
-            </Button>
-            <Button
-              variant="danger"
-              isPending={archive.isPending}
-              onPress={() => {
-                void archive
-                  .mutateAsync()
-                  .then(() => {
-                    onOpenChange(false);
-                  })
-                  .catch(() => {
-                    // 失败经数据层 toast(409 SOURCE_BUSY 等);弹层保留可重试
-                  });
-              }}
-            >
-              归档来源
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
-  );
+  // shadcn AlertDialog(role=alertdialog 内置):受控 isOpen,条件挂载保证关闭即卸载;
+  // isKeyboardDismissDisabled:Esc 不关闭(基线交互语义,防误触丢失归档确认)。
+  return isOpen ? (
+    <AlertDialog
+      isOpen
+      onOpenChange={onOpenChange}
+      isKeyboardDismissDisabled
+      className="gap-3 sm:max-w-[440px]"
+    >
+      <Button
+        slot="close"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Close"
+        className="absolute end-2 top-2"
+      >
+        <X aria-hidden="true" data-icon />
+      </Button>
+      <AlertDialogHeader className="flex flex-col items-start gap-3 text-left">
+        <AlertDialogMedia className="rounded-full bg-danger-soft text-danger-soft-foreground">
+          <CircleAlert aria-hidden="true" data-icon className="size-5" />
+        </AlertDialogMedia>
+        <AlertDialogTitle>删除「{sourceName}」？</AlertDialogTitle>
+      </AlertDialogHeader>
+      <p className="text-sm leading-relaxed text-muted">
+        删除后该{sourceKind === 'epg' ? '节目单' : '直播'}源会立即停用并从列表隐藏，
+        已导入的频道与节目数据会保留；可在「数据治理」中恢复，或按保留期永久清理。
+      </p>
+      <div className="mt-2 flex justify-end gap-2">
+        <Button slot="close" variant="secondary" className="text-foreground">
+          取消
+        </Button>
+        <Button
+          variant="destructive"
+          isPending={archive.isPending}
+          onPress={() => {
+            void archive
+              .mutateAsync()
+              .then(() => {
+                onOpenChange(false);
+              })
+              .catch(() => {
+                // 失败经数据层 toast(409 SOURCE_BUSY 等);弹层保留可重试
+              });
+          }}
+        >
+          归档来源
+        </Button>
+      </div>
+    </AlertDialog>
+  ) : null;
 }
 
 /** 独立归档按钮(原入口不变):触发器 + 受控确认弹层 */
@@ -96,15 +113,14 @@ export function ArchiveSourceButton(props: ArchiveSourceButtonProps): ReactNode 
   return (
     <>
       <Button
-        isIconOnly
-        size="sm"
+        size="icon-sm"
         variant="ghost"
         className="text-muted hover:text-danger"
         aria-label={`删除 ${props.sourceName}`}
         data-testid={`source-delete-${props.sourceId}`}
         onPress={() => setOpen(true)}
       >
-        <Trash2 aria-hidden="true" className="size-4" />
+        <Trash2 aria-hidden="true" data-icon className="size-4" />
       </Button>
       <ArchiveSourceDialog {...props} isOpen={open} onOpenChange={setOpen} />
     </>

@@ -38,7 +38,8 @@ V1 采用一个 Household、一个主要 Account、多个 Profile 的模型。�
 | [项目宪章](docs/constitution.md) | 工程原则、技术约束与质量门禁 | Ratified 1.0.1 |
 | [`docs/adr/0001-household-account-profile.md`](docs/adr/0001-household-account-profile.md) | 原身份模型，保留决策历史 | Superseded by ADR-0003 |
 | [`docs/adr/0003-constitution-alignment.md`](docs/adr/0003-constitution-alignment.md) | 按宪章统一身份归属、规格目录与 ADR 门禁 | Accepted |
-| [`docs/adr/0004-technology-stack.md`](docs/adr/0004-technology-stack.md) | 技术栈选型（TS 单体 + SQLite + HeroUI v3） | Accepted |
+| [`docs/adr/0004-technology-stack.md`](docs/adr/0004-technology-stack.md) | 技术栈选型（TS 单体 + SQLite；UI 组件库部分由 ADR-0025 取代） | Accepted |
+| [`docs/adr/0025-shadcn-ui-migration.md`](docs/adr/0025-shadcn-ui-migration.md) | 组件库迁移：HeroUI v3 → shadcn/ui（React Aria 版），HeroUI 整体移除 | Accepted |
 | [`docs/adr/0005-stage1-delivery-details.md`](docs/adr/0005-stage1-delivery-details.md) | 阶段 1 迁移、就绪检查和同源交付实施补充 | Accepted |
 | [`docs/specs/001-scaffold-identity-foundation/spec.md`](docs/specs/001-scaffold-identity-foundation/spec.md) | 阶段 1 功能规格：应用脚手架与身份基础 | Verified |
 | [`docs/specs/002-profile-policy/spec.md`](docs/specs/002-profile-policy/spec.md) | 阶段 2 功能规格：ProfilePolicy 内容策略 | Verified |

@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { useSession } from '../../app/session-provider';
 import { useAuthAction } from '../../app/action-coordinator';
 import { useFavoriteToggleMutation } from './use-favorites';

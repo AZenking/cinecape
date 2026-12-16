@@ -8,8 +8,8 @@ import { afterEach, vi } from 'vitest';
 // 不放松任何断言;真正的行为回归仍会让断言失败。
 configure({ asyncUtilTimeout: 5000 });
 
-// jsdom 未实现 window.matchMedia:HeroUI Toast.Provider(经 useMediaQuery)等
-// 组件需要它。提供最小可用垫片(默认不匹配,可用属性手动触发)。
+// jsdom 未实现 window.matchMedia:RAC 组件与 Sonner 等需要它。
+// 提供最小可用垫片(默认不匹配,可用属性手动触发)。
 if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

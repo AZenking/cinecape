@@ -18,7 +18,9 @@
  */
 import { useState, type ReactNode } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
-import { Button, Tabs } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SettingsSourcesPage } from './settings-sources-page';
 import { SettingsEpgPage } from './settings-epg-page';
 import { SettingsEpgPriorities } from './settings-epg-priorities';
@@ -104,7 +106,7 @@ export function SettingsIptvPage(): ReactNode {
         actions={
           activeTab === 'iptv' || activeTab === 'epg' ? (
             <Button
-              variant="primary"
+              variant="default"
               size="sm"
               data-testid="create-source-open"
               onPress={() => setCreatingKind(activeTab === 'iptv' ? 'iptv' : 'epg')}
@@ -125,7 +127,7 @@ export function SettingsIptvPage(): ReactNode {
           </p>
           <div className="flex gap-2">
             <Button
-              variant="primary"
+              variant="default"
               size="sm"
               data-testid="source-start-sync"
               isPending={startRefresh.isPending}
@@ -153,33 +155,33 @@ export function SettingsIptvPage(): ReactNode {
         }}
         className="flex flex-1 flex-col gap-4"
       >
-        <Tabs.ListContainer className="w-fit max-w-full self-start">
-          <Tabs.List aria-label="IPTV 管理分区" className="w-fit max-w-full">
-            <Tabs.Tab id="iptv" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
+        <ScrollShadow orientation="horizontal" hideScrollBar size={64} className="w-fit max-w-full self-start rounded-lg">
+          <TabsList aria-label="IPTV 管理分区" className="w-fit max-w-full">
+            <TabsTrigger id="iptv" className="whitespace-nowrap data-selected:bg-surface data-selected:text-foreground dark:data-selected:bg-surface">
               直播源
-            </Tabs.Tab>
-            <Tabs.Tab id="epg" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
+            </TabsTrigger>
+            <TabsTrigger id="epg" className="whitespace-nowrap data-selected:bg-surface data-selected:text-foreground dark:data-selected:bg-surface">
               节目单
-            </Tabs.Tab>
-            <Tabs.Tab id="matching" className="whitespace-nowrap data-[selected]:bg-surface data-[selected]:text-foreground">
+            </TabsTrigger>
+            <TabsTrigger id="matching" className="whitespace-nowrap data-selected:bg-surface data-selected:text-foreground dark:data-selected:bg-surface">
               频道管理
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
+            </TabsTrigger>
+          </TabsList>
+        </ScrollShadow>
 
-        <Tabs.Panel id="iptv" className="flex flex-1 flex-col">
+        <TabsContent id="iptv" className="flex flex-1 flex-col">
           <SettingsSourcesPage
             kinds={['iptv'] satisfies readonly SettingsSourceKind[]}
             hideHeader
             hideViewContent
           />
-        </Tabs.Panel>
-        <Tabs.Panel id="epg" className="flex flex-1 flex-col">
+        </TabsContent>
+        <TabsContent id="epg" className="flex flex-1 flex-col">
           <SettingsEpgPriorities />
-        </Tabs.Panel>
-        <Tabs.Panel id="matching" className="flex flex-1 flex-col">
+        </TabsContent>
+        <TabsContent id="matching" className="flex flex-1 flex-col">
           <SettingsEpgPage hideHeader />
-        </Tabs.Panel>
+        </TabsContent>
       </Tabs>
 
       {creatingKind !== null ? (

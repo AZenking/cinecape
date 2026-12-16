@@ -3,10 +3,10 @@
  * - 按压一律经 usePlayAction().play 发起(游客→登录选档意图;已选档→直接受控授权),
  *   本组件不自行请求 /playback/*、不预取媒体、不展示播放凭据;
  * - 不可播放目标(如失效媒体)以禁用 + 理由呈现(错误不只靠颜色,ui.md §8);
- * - label 缺省「播放」;样式沿用 HeroUI v3 Button(onPress,HEROUI-NOTES §1②)。
+ * - label 缺省「播放」;样式走 shadcn aria Button(onPress,RAC 契约不变)。
  */
 import type { ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { usePlayAction, type PlayActionRequest } from './use-play-action';
 
 export interface PlayButtonProps {
@@ -23,6 +23,17 @@ export interface PlayButtonProps {
   readonly ariaLabel?: string;
 }
 
+/** 对外 props 契约不变;内部映射到 shadcn Button 的 variant/size。
+ *  tertiary = default 面 + 继承前景色,对应 secondary + text-current。 */
+const BUTTON_SIZE = { sm: 'sm', md: 'default', lg: 'lg' } as const;
+const BUTTON_VARIANT = {
+  primary: 'default',
+  secondary: 'secondary',
+  ghost: 'ghost',
+  outline: 'outline',
+  tertiary: 'secondary',
+} as const;
+
 export function PlayButton({
   mediaId,
   title,
@@ -38,8 +49,9 @@ export function PlayButton({
   return (
     <span className="inline-flex items-center gap-2">
       <Button
-        size={size}
-        variant={variant}
+        size={BUTTON_SIZE[size]}
+        variant={BUTTON_VARIANT[variant]}
+        className={variant === 'tertiary' ? 'text-current' : undefined}
         isDisabled={disabled}
         aria-label={ariaLabel ?? `${label} ${title}`}
         onPress={() => {

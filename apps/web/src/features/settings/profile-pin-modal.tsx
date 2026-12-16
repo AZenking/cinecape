@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Input, Label, Modal, TextField } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { isFetchApiError } from '../../shared/fetch';
 import { formatApiError } from '../../shared/query/error';
 import { PinField } from '../../shared/ui/pin-field';
@@ -99,91 +103,91 @@ export function ProfilePinModal({
     })();
   };
 
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):组件由父层条件挂载,挂载即开;
+  // 取消/保存成功经父层卸载。Esc/遮罩同走 onOpenChange(提交中拒绝关闭)。
+  // DialogTitle = RAC Heading slot="title",弹层可访问名仍为「修改 PIN」。
   return (
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next && !isSubmitting) {
           onClose();
         }
       }}
+      isDismissable={!isSubmitting}
+      isKeyboardDismissDisabled={isSubmitting}
+      showCloseButton={false}
+      className="sm:max-w-sm"
+      data-testid="profile-pin-modal"
     >
-      <Modal.Backdrop isDismissable={!isSubmitting} isKeyboardDismissDisabled={isSubmitting}>
-        <Modal.Container placement="center" size="sm">
-          <Modal.Dialog aria-label="修改 PIN" data-testid="profile-pin-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">修改 PIN</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <Form onSubmit={handleSubmit} className="flex flex-col gap-4" aria-label="修改 PIN">
-                <PinField
-                  name="pin"
-                  label="新 PIN（6 位数字）"
-                  value={pin}
-                  onValueChange={(next) => {
-                    setPin(next);
-                    setPinError(null);
-                    setFormError(null);
-                  }}
-                  isRequired={false}
-                  isDisabled={isSubmitting}
-                  isInvalid={pinError !== null}
-                  errorMessage={pinError ?? undefined}
-                  autoFocus
-                />
-                <TextField
-                  className="w-full"
-                  value={ownerPassword}
-                  onChange={(next) => {
-                    setOwnerPassword(next);
-                    setFormError(null);
-                  }}
-                  isDisabled={isSubmitting}
-                  autoComplete="off"
-                >
-                  <Label>当前账号密码</Label>
-                  <Input
-                    name="ownerPassword"
-                    type="password"
-                    placeholder="请输入主账号密码"
-                    autoComplete="current-password"
-                  />
-                </TextField>
-                {formError !== null ? (
-                  <p role="alert" className="text-sm text-danger" data-testid="profile-pin-error">
-                    {formError}
-                  </p>
-                ) : null}
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => {
-                      if (!isSubmitting) {
-                        onClose();
-                      }
-                    }}
-                    isDisabled={isSubmitting}
-                    data-testid="profile-pin-cancel"
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    isDisabled={isSubmitting}
-                    data-testid="profile-pin-submit"
-                  >
-                    {isSubmitting ? '保存中…' : '保存'}
-                  </Button>
-                </div>
-              </Form>
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">修改 PIN</DialogTitle>
+      </DialogHeader>
+      <Form onSubmit={handleSubmit} className="flex flex-col gap-4" aria-label="修改 PIN">
+        <PinField
+          name="pin"
+          label="新 PIN（6 位数字）"
+          value={pin}
+          onValueChange={(next) => {
+            setPin(next);
+            setPinError(null);
+            setFormError(null);
+          }}
+          isRequired={false}
+          isDisabled={isSubmitting}
+          isInvalid={pinError !== null}
+          errorMessage={pinError ?? undefined}
+          autoFocus
+        />
+        <TextField
+          className="flex w-full flex-col gap-1"
+          value={ownerPassword}
+          onChange={(next) => {
+            setOwnerPassword(next);
+            setFormError(null);
+          }}
+          isDisabled={isSubmitting}
+          autoComplete="off"
+        >
+          <Label>当前账号密码</Label>
+          <Input
+            name="ownerPassword"
+            type="password"
+            placeholder="请输入主账号密码"
+            autoComplete="current-password"
+          />
+        </TextField>
+        {formError !== null ? (
+          <p role="alert" className="text-sm text-danger" data-testid="profile-pin-error">
+            {formError}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              if (!isSubmitting) {
+                onClose();
+              }
+            }}
+            isDisabled={isSubmitting}
+            data-testid="profile-pin-cancel"
+          >
+            取消
+          </Button>
+          <Button
+            type="submit"
+            variant="default"
+            size="sm"
+            isDisabled={isSubmitting}
+            data-testid="profile-pin-submit"
+          >
+            {isSubmitting ? '保存中…' : '保存'}
+          </Button>
+        </div>
+      </Form>
+    </Dialog>
   );
 }

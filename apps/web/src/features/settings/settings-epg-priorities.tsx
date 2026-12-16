@@ -21,8 +21,19 @@
  *   体系,本区块不重复鉴权)。
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, EmptyState, ProgressBar, Switch, Table } from '@heroui/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Empty } from '@/components/ui/empty';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -425,7 +436,7 @@ export function SettingsEpgPriorities(): ReactNode {
             取消
           </Button>
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             isDisabled={isSaving}
             onPress={runSave}
@@ -465,179 +476,168 @@ export function SettingsEpgPriorities(): ReactNode {
           </p>
           {/* 窄屏横向滚动提示(与频道管理同一视觉约定;表格在 ScrollContainer 内滚动,页面不溢出) */}
           <p className="text-sm text-muted md:hidden">左右滑动查看优先级、同步状态与更多操作</p>
-          <Table data-testid="epg-priorities-list">
-            <Table.ScrollContainer>
-              <Table.Content aria-label="EPG 来源优先级列表" className="min-w-[860px]">
-                <Table.Header>
-                  <Table.Column isRowHeader>来源</Table.Column>
-                  <Table.Column>优先级</Table.Column>
-                  <Table.Column>同步状态</Table.Column>
-                  <Table.Column className="text-right">操作</Table.Column>
-                </Table.Header>
-                <Table.Body renderEmptyState={() => <EmptyState>暂无节目单来源。点击「新建来源」添加。</EmptyState>}>
-                  {displayRows.map((row, index) => {
-                    const { source, priority } = row;
-                    const job = source.lastJobId !== null ? (jobs[source.lastJobId] ?? null) : null;
-                    /** 同源活动任务(服务端互斥):同步中禁用入口 */
-                    const jobActive =
-                      job !== null && (job.status === 'queued' || job.status === 'running' || job.status === 'awaiting_confirmation');
-                    return (
-                      <Table.Row key={source.id} id={source.id} data-testid={`epg-priority-row-${source.id}`}>
-                        <Table.Cell className="align-top">
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <span className="truncate text-sm font-medium text-foreground">{source.name}</span>
-                            <span className="truncate text-sm text-muted" data-testid={`epg-source-domain-${source.id}`}>
-                              {source.locationLabel}
-                            </span>
-                            <span className="text-sm text-muted">
-                              {priority !== null ? `${priority.channelCount} 个频道` : '频道数量暂不可用'}
-                              {source.lastSuccessAt !== null
-                                ? ` · 上次同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}`
-                                : ' · 尚无成功同步'}
+          {/* shadcn Table 自带横向滚动容器(原 Table.ScrollContainer 语义) */}
+          <Table data-testid="epg-priorities-list" aria-label="EPG 来源优先级列表" className="min-w-[860px]">
+            {/* RAC TableHeader 直接收 Column(表头行隐式);包 Row 会令列计数为 1 */}
+            <TableHeader>
+              <TableHead isRowHeader>来源</TableHead>
+              <TableHead>优先级</TableHead>
+              <TableHead>同步状态</TableHead>
+              <TableHead className="text-right">操作</TableHead>
+            </TableHeader>
+            <TableBody renderEmptyState={() => <Empty>暂无节目单来源。点击「新建来源」添加。</Empty>}>
+              {displayRows.map((row, index) => {
+                const { source, priority } = row;
+                const job = source.lastJobId !== null ? (jobs[source.lastJobId] ?? null) : null;
+                /** 同源活动任务(服务端互斥):同步中禁用入口 */
+                const jobActive =
+                  job !== null && (job.status === 'queued' || job.status === 'running' || job.status === 'awaiting_confirmation');
+                return (
+                  <TableRow key={source.id} id={source.id} data-testid={`epg-priority-row-${source.id}`}>
+                    <TableCell className="align-top">
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <span className="truncate text-sm font-medium text-foreground">{source.name}</span>
+                        <span className="truncate text-sm text-muted" data-testid={`epg-source-domain-${source.id}`}>
+                          {source.locationLabel}
+                        </span>
+                        <span className="text-sm text-muted">
+                          {priority !== null ? `${priority.channelCount} 个频道` : '频道数量暂不可用'}
+                          {source.lastSuccessAt !== null
+                            ? ` · 上次同步 ${formatDateTimeInZone(source.lastSuccessAt, timezone, { seconds: true })}`
+                            : ' · 尚无成功同步'}
+                        </span>
+                      </div>
+                    </TableCell>
+                    {/* 优先级列(A3):名次 + 上移/下移,与原始数据/删除完全分离 */}
+                    <TableCell className="align-top">
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`min-w-7 text-sm font-medium ${source.enabled ? 'text-foreground' : 'text-muted'}`}
+                          data-testid={`epg-priority-rank-${source.id}`}
+                        >
+                          {source.enabled && prioritiesError === null ? `#${enabledRankById.get(source.id) ?? ''}` : '—'}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          isDisabled={index === 0 || isSaving}
+                          onPress={() => moveRow(index, -1)}
+                          aria-label={`上移 ${source.name}`}
+                          data-testid={`epg-priority-up-${source.id}`}
+                        >
+                          <ArrowUp size={16} aria-hidden="true" data-icon />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          isDisabled={index === displayRows.length - 1 || isSaving}
+                          onPress={() => moveRow(index, 1)}
+                          aria-label={`下移 ${source.name}`}
+                          data-testid={`epg-priority-down-${source.id}`}
+                        >
+                          <ArrowDown size={16} aria-hidden="true" data-icon />
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell className="min-w-56 align-top">
+                      {job === null ? <span className="text-muted">—</span> : null}
+                      {job?.status === 'succeeded' ? (
+                        /* 状态点 + 语义色:与直播源看板同一呈现(A2) */
+                        <span className="flex items-center gap-2 text-success">
+                          <span className="inline-block size-1.5 rounded-full bg-success" aria-hidden="true" />
+                          同步完成
+                        </span>
+                      ) : null}
+                      {job !== null && job.status === 'awaiting_confirmation' ? (
+                        <div
+                          className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          data-testid={`epg-source-job-${source.id}`}
+                        >
+                          <div className="flex flex-col gap-0.5 text-sm">
+                            <span className="font-medium text-warning">待确认快照 (awaiting_confirmation)</span>
+                            <span className="text-muted">
+                              {job.counts != null
+                                ? `新增 ${job.counts.added} · 更新 ${job.counts.updated} · 缺失 ${job.counts.missing}`
+                                : '就绪'}
                             </span>
                           </div>
-                        </Table.Cell>
-                        {/* 优先级列(A3):名次 + 上移/下移,与原始数据/删除完全分离 */}
-                        <Table.Cell className="align-top">
-                          <div className="flex items-center gap-1">
-                            <span
-                              className={`min-w-7 text-sm font-medium ${source.enabled ? 'text-foreground' : 'text-muted'}`}
-                              data-testid={`epg-priority-rank-${source.id}`}
-                            >
-                              {source.enabled && prioritiesError === null ? `#${enabledRankById.get(source.id) ?? ''}` : '—'}
-                            </span>
+                          <div className="flex items-center gap-2">
                             <Button
-                              variant="ghost"
+                              variant="default"
                               size="sm"
-                              isIconOnly
-                              isDisabled={index === 0 || isSaving}
-                              onPress={() => moveRow(index, -1)}
-                              aria-label={`上移 ${source.name}`}
-                              data-testid={`epg-priority-up-${source.id}`}
+                              onPress={() => settleJob(job, 'confirm')}
+                              data-testid={`job-confirm-${job.id}`}
                             >
-                              <ArrowUp size={16} aria-hidden="true" />
+                              确认发布
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="destructive"
                               size="sm"
-                              isIconOnly
-                              isDisabled={index === displayRows.length - 1 || isSaving}
-                              onPress={() => moveRow(index, 1)}
-                              aria-label={`下移 ${source.name}`}
-                              data-testid={`epg-priority-down-${source.id}`}
+                              onPress={() => settleJob(job, 'discard')}
+                              data-testid={`job-discard-${job.id}`}
                             >
-                              <ArrowDown size={16} aria-hidden="true" />
+                              丢弃快照
                             </Button>
                           </div>
-                        </Table.Cell>
-                        <Table.Cell className="min-w-56 align-top">
-                          {job === null ? <span className="text-muted">—</span> : null}
-                          {job?.status === 'succeeded' ? (
-                            /* 状态点 + 语义色:与直播源看板同一呈现(A2) */
-                            <span className="flex items-center gap-2 text-success">
-                              <span className="inline-block size-1.5 rounded-full bg-success" aria-hidden="true" />
-                              同步完成
-                            </span>
-                          ) : null}
-                          {job !== null && job.status === 'awaiting_confirmation' ? (
-                            <div
-                              className="flex flex-col gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/20 p-3 sm:flex-row sm:items-center sm:justify-between"
-                              data-testid={`epg-source-job-${source.id}`}
-                            >
-                              <div className="flex flex-col gap-0.5 text-sm">
-                                <span className="font-medium text-warning">待确认快照 (awaiting_confirmation)</span>
-                                <span className="text-muted">
-                                  {job.counts != null
-                                    ? `新增 ${job.counts.added} · 更新 ${job.counts.updated} · 缺失 ${job.counts.missing}`
-                                    : '就绪'}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  onPress={() => settleJob(job, 'confirm')}
-                                  data-testid={`job-confirm-${job.id}`}
-                                >
-                                  确认发布
-                                </Button>
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  onPress={() => settleJob(job, 'discard')}
-                                  data-testid={`job-discard-${job.id}`}
-                                >
-                                  丢弃快照
-                                </Button>
-                              </div>
-                            </div>
-                          ) : null}
+                        </div>
+                      ) : null}
 
-                          {job !== null && job.status === 'failed' ? (
-                            <div
-                              className="flex items-center rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
-                              data-testid={`epg-source-job-${source.id}`}
-                            >
-                              <span>同步失败:上次成功目录已保留;可重试立即同步,不影响现有内容。</span>
-                            </div>
-                          ) : null}
+                      {job !== null && job.status === 'failed' ? (
+                        <div
+                          className="flex items-center rounded-xl border border-danger/30 bg-danger-soft/20 px-3.5 py-2.5 text-sm text-danger"
+                          data-testid={`epg-source-job-${source.id}`}
+                        >
+                          <span>同步失败:上次成功目录已保留;可重试立即同步,不影响现有内容。</span>
+                        </div>
+                      ) : null}
 
-                          {job !== null && (job.status === 'queued' || job.status === 'running') ? (
-                            <div
-                              className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
-                              data-testid={`epg-source-job-${source.id}`}
-                            >
-                              <ProgressBar isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full">
-                                <ProgressBar.Track>
-                                  <ProgressBar.Fill />
-                                </ProgressBar.Track>
-                              </ProgressBar>
-                              <span>正在同步…</span>
-                            </div>
-                          ) : null}
-                        </Table.Cell>
-                        {/* 操作列统一顺序(A1,与直播源同一肌肉记忆):
-                            1 立即同步 → 2 启停开关 + 状态文字 → 3 更多操作(原始数据/删除) */}
-                        <Table.Cell className="align-top">
-                          <div className="flex flex-wrap items-center justify-end gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onPress={() => runSync(row)}
-                              isDisabled={!source.enabled || jobActive}
-                              className="text-foreground"
-                              data-testid={`epg-source-sync-${source.id}`}
-                            >
-                              立即同步
-                            </Button>
-                            <Switch
-                              isSelected={source.enabled}
-                              onChange={() => toggleSource(row)}
-                              aria-label={`${source.enabled ? '停用' : '启用'} ${source.name}`}
-                            >
-                              <Switch.Content data-testid={`epg-source-toggle-${source.id}`}>
-                                <Switch.Control>
-                                  <Switch.Thumb />
-                                </Switch.Control>
-                                <span className="select-none text-xs text-muted">
-                                  {source.enabled ? '已启用' : '已停用'}
-                                </span>
-                              </Switch.Content>
-                            </Switch>
-                            <SourceRowMoreMenu
-                              sourceId={source.id}
-                              sourceName={source.name}
-                              sourceVersion={source.version}
-                              sourceKind="epg"
-                            />
-                          </div>
-                        </Table.Cell>
-                      </Table.Row>
-                    );
-                  })}
-                </Table.Body>
-              </Table.Content>
-            </Table.ScrollContainer>
+                      {job !== null && (job.status === 'queued' || job.status === 'running') ? (
+                        <div
+                          className="flex flex-col gap-2 rounded-xl bg-surface-secondary/40 px-3.5 py-2.5 text-sm text-muted"
+                          data-testid={`epg-source-job-${source.id}`}
+                        >
+                          <Progress isIndeterminate aria-label={`${source.name} 同步进行中`} className="w-full" />
+                          <span>正在同步…</span>
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    {/* 操作列统一顺序(A1,与直播源同一肌肉记忆):
+                        1 立即同步 → 2 启停开关 + 状态文字 → 3 更多操作(原始数据/删除) */}
+                    <TableCell className="align-top">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => runSync(row)}
+                          isDisabled={!source.enabled || jobActive}
+                          className="text-foreground"
+                          data-testid={`epg-source-sync-${source.id}`}
+                        >
+                          立即同步
+                        </Button>
+                        <Switch
+                          isSelected={source.enabled}
+                          onChange={() => toggleSource(row)}
+                          aria-label={`${source.enabled ? '停用' : '启用'} ${source.name}`}
+                          className="gap-3"
+                          data-testid={`epg-source-toggle-${source.id}`}
+                        >
+                          <span className="select-none text-xs text-muted">
+                            {source.enabled ? '已启用' : '已停用'}
+                          </span>
+                        </Switch>
+                        <SourceRowMoreMenu
+                          sourceId={source.id}
+                          sourceName={source.name}
+                          sourceVersion={source.version}
+                          sourceKind="epg"
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
           </Table>
         </>
       ) : null}

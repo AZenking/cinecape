@@ -10,7 +10,8 @@
  * - 403 SETTINGS_ACCESS_* 经 handleAccessLost 立即隐藏;重新解锁后重挂硬请求。
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Chip } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -114,11 +115,11 @@ export function SettingsDevicesPage(): ReactNode {
       {devices !== null ? (
         <>
           <SettingsSection title="已授权设备" description={`共 ${devices.length} 台设备`}>
-            <ul className="flex flex-col divide-y divide-white/[0.06]" data-testid="device-list">
+            <ul className="flex flex-col divide-y divide-border/60" data-testid="device-list">
               {devices.map((device) => {
                 const isRevoked = device.revokedAt !== null;
                 return (
-                  <li key={device.id} className="-mx-5 flex flex-wrap items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-white/[0.02]">
+                  <li key={device.id} className="-mx-5 flex flex-wrap items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-foreground/[0.02]">
                     <div className="flex min-w-0 flex-col gap-1.5">
                       <div className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-foreground">
@@ -228,9 +229,15 @@ export function SettingsDevicesPage(): ReactNode {
               <ul className="flex flex-col gap-2 text-sm">
                 {recordsPage.items.map((item) => (
                   <li key={item.id} className="flex items-center gap-2 rounded-lg border border-border/40 p-2.5">
-                    <Chip size="sm" variant="soft" color={item.kind === 'session' ? 'accent' : 'danger'}>
+                    <Badge
+                      className={
+                        item.kind === 'session'
+                          ? 'bg-accent-soft px-1.5 text-accent-soft-foreground'
+                          : 'bg-danger-soft px-1.5 text-danger-soft-foreground'
+                      }
+                    >
                       {item.kind === 'session' ? '播放' : '失败'}
-                    </Chip>
+                    </Badge>
                     <span className="text-foreground">
                       {item.kind === 'session'
                         ? `${item.state ?? '未知状态'} · ${formatDateTimeInZone(item.createdAt ?? '', timezone, { seconds: true })}`

@@ -51,7 +51,7 @@ import { installNetworkCounter } from '../../helpers/network-assertions';
  *   无副作用假引擎(jsdom 无媒体实现,断言面为协调器链路);路由式 fetch 桩
  *   覆盖 resolve(201 preparing)→ sessions 轮询(ready)→ renew(换票)→
  *   stop/heartbeat/observations(204)/progress(accepted);
- * - 游客模态链会把弹层外内容 aria-hidden(HeroUI Modal.Backdrop),弹层打开
+ * - 游客模态链会把弹层外内容 aria-hidden(RAC ModalOverlay),弹层打开
  *   期间的背景断言一律用 getByTestId 探针(播放意图/路由/页面在位性),
  *   角色查询只用于弹层内部(live-watch-page.spec 偏离记录同款);
  * - 登录 → 选档编排原样复用 test/playback/action-coordinator.spec.tsx:

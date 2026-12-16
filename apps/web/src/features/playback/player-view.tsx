@@ -46,7 +46,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, Chip } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ArrowLeft, ListVideo } from 'lucide-react';
 import type { ExperienceProgrammesDto, StreamLineDto, Vod } from '@hmp/shared';
 import { isFetchApiError, privateFetch } from '../../shared/fetch';
@@ -662,7 +663,7 @@ export function PlayerView({
           mediaFailureRef.current?.();
           terminatedRef.current('播放流中断,请重新发起播放。');
         }}
-        // 自绘 HeroUI 控制栏(原生控件关闭;媒体语义不变)
+        // 自绘控制栏(原生控件关闭;媒体语义不变)
         nativeControls={false}
         // 010 I4:能力不满足(none)不显示可用拖动入口(未知能力不冒进禁用)
         controlsEnabled={seekCapability !== 'none'}
@@ -681,9 +682,8 @@ export function PlayerView({
         >
           <div className="flex min-w-0 shrink-0 items-center gap-1.5">
             <Button
-              size="sm"
+              size="icon-sm"
               variant="ghost"
-              isIconOnly
               aria-label="退出播放"
               className="pointer-events-auto shrink-0 text-foreground data-[hovered=true]:bg-foreground/15"
               onPress={onExit}
@@ -704,9 +704,9 @@ export function PlayerView({
                   正在直播
                 </span>
               ) : (
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>点播</Chip.Label>
-                </Chip>
+                <Badge className="h-auto bg-default-soft px-1 py-0 text-default-soft-foreground">
+                  <span className="px-0.5">点播</span>
+                </Badge>
               )}
               <span
                 aria-hidden="true"
@@ -740,7 +740,7 @@ export function PlayerView({
         </div>
       )}
 
-      {/* 控制栏(自绘 HeroUI):两行动作条 + 右侧业务动作区(019 mock)。
+      {/* 控制栏(自绘,shadcn aria 组件):两行动作条 + 右侧业务动作区(019 mock)。
           换源/播放设置/线路/节目单全部收拢于此(产品要求:不再四角浮动)。
           mini 不挂控制栏:mini 的唯一控件是外壳级「还原」按钮(见 action-coordinator)。 */}
       {minimized ? null : (
@@ -755,9 +755,8 @@ export function PlayerView({
           {/* 直播节目单(切台器):点击在播放器内呼出正在直播列表 */}
           {isLive && onZapChannel !== undefined ? (
             <Button
-              size="sm"
+              size="icon-sm"
               variant="ghost"
-              isIconOnly
               aria-label="节目单"
               aria-expanded={guideOpen}
               className="text-foreground"
@@ -825,7 +824,7 @@ export function PlayerView({
       ) : null}
       {/* 连播 UI 面(T065;ui.md §3):倒计时(目标+剩余秒+取消/立即)、目标历史
           询问(暂停倒计时,选择即 positionMode)、NotAllowedError 手势面(点击播放;
-          60s 服务端回收为准,UI 只展示不自毁)。键盘可达(HeroUI/React Aria 焦点,
+          60s 服务端回收为准,UI 只展示不自毁)。键盘可达(shadcn aria/React Aria 焦点,
           Esc=取消连播),样式全 token 派生。 */}
       <VodAutoplayOverlay
         phase={autoplay.state.phase}

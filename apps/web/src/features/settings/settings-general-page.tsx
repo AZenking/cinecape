@@ -15,7 +15,10 @@
  *   保留于高危面(撤销设备/档案 PIN/主档案转移,见对应页面)。
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Input, Label, TextField } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -173,9 +176,9 @@ export function SettingsGeneralPage(): ReactNode {
                   <span className="text-sm font-medium text-foreground">家庭名称</span>
                   <span className="text-sm text-muted">显示在家庭空间中的名称</span>
                 </div>
-                <TextField className={SETTINGS_CONTROL_CLASS} value={values.name} onChange={(name: string) => setOverrides({ ...overrides, name })}>
+                <TextField className={`${SETTINGS_CONTROL_CLASS} flex flex-col gap-1`} value={values.name} onChange={(name: string) => setOverrides({ ...overrides, name })}>
                   <Label className="sr-only">家庭名称</Label>
-                  <Input name="name" maxLength={100} variant="secondary" />
+                  <Input name="name" maxLength={100} />
                 </TextField>
               </div>
               {/* 语言:全站文案当前未接入 i18n,改值不会切换界面 —— 先隐藏入口,
@@ -186,20 +189,20 @@ export function SettingsGeneralPage(): ReactNode {
                   <span className="text-sm text-muted">用于节目时间和活动记录</span>
                 </div>
                 <TextField
-                  className={SETTINGS_CONTROL_CLASS}
+                  className={`${SETTINGS_CONTROL_CLASS} flex flex-col gap-1`}
                   value={values.timezone}
                   onChange={(timezone: string) => setOverrides({ ...overrides, timezone })}
                   isInvalid={!timezoneUsable}
                 >
                   <Label className="sr-only">时区(IANA,如 Asia/Shanghai)</Label>
-                  <Input name="timezone" maxLength={100} variant="secondary" />
+                  <Input name="timezone" maxLength={100} />
                 </TextField>
               </div>
             </div>
             {!timezoneUsable ? (
               <p role="alert" className="text-sm text-danger">时区必须是运行环境认可的 IANA 时区名称。</p>
             ) : null}
-            <Button type="submit" variant="primary" size="sm" className="self-start" isDisabled={!isDirty} data-testid="general-save">
+            <Button type="submit" variant="default" size="sm" className="self-start" isDisabled={!isDirty} data-testid="general-save">
               保存修改
             </Button>
           </SettingsSection>

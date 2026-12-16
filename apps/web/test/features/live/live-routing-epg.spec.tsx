@@ -190,16 +190,16 @@ describe('T011 · GuideWall 相交节目块直接起播(T013 分流;R6/ui-layout
     const block = wallBlock('正在播出的纪录片');
     // 可读名保留「正在直播」语义(键盘/读屏不依赖颜色)
     expect(block.getAttribute('aria-label')).toContain(',正在直播');
-    // 角标本体:HeroUI Chip(success 色系语义 token),文字 LIVE 可见
-    const chip = block.querySelector('[data-slot="chip"]');
+    // 角标本体:shadcn Badge(danger 语义 token),文字 LIVE 可见
+    const chip = block.querySelector('[data-slot="badge"]');
     expect(chip).not.toBeNull();
     // Cinematic Amber Gold 主题:LIVE 改为珊瑚红(danger 语义),与原型 #EF4444 一致;
     // 断言仍钉「语义 token + 文字」,不依赖具体色值。
-    expect(chip?.className).toContain('chip--danger');
+    expect(chip?.className).toContain('bg-danger-soft');
     expect(within(block).getByText('LIVE')).toBeVisible();
     // 非 current 块无角标(未来/已播完块不冒充直播)
-    expect(wallBlock('未开播的下一档').querySelector('[data-slot="chip"]')).toBeNull();
-    expect(wallBlock('已播完的早间档').querySelector('[data-slot="chip"]')).toBeNull();
+    expect(wallBlock('未开播的下一档').querySelector('[data-slot="badge"]')).toBeNull();
+    expect(wallBlock('已播完的早间档').querySelector('[data-slot="badge"]')).toBeNull();
   });
 
   it('未来节目块(NOW 右侧)点击仍打开轻量详情:onSelectProgramme 调用、playChannel 零调用(FR-024 不伪装可播)', () => {

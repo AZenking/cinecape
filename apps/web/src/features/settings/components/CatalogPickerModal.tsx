@@ -7,11 +7,17 @@
  *   这里不隐藏它们(便于确认「已在名单」);
  * - 仅返回 id 列表,不产生任何写入;确认前零写请求。
  *
- * HeroUI:Modal(约束 5)、SearchField、ListBox selectionMode="multiple"(键盘多选)、
- * Pagination、Chip。
+ * shadcn:Dialog、RAC SearchField(ui/input 样式)、ListBox selectionMode="multiple"
+ * (键盘多选)、Pagination(静态 nav/ul/li,页态由本组件管理)。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, ListBox, Modal, Pagination, SearchField } from '@heroui/react';
+import { Group, SearchField } from 'react-aria-components';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { ListBox } from '@/components/ui/list-box';
+import { Pagination, PaginationContent, PaginationItem } from '@/components/ui/pagination';
 import { LoadingSpinner, RetryableAlert } from '../../../shared/ui';
 import { formatApiError } from '../../../shared/query/error';
 import { settingsApi, type CandidateDto } from '../shared/settings-api';
@@ -125,146 +131,160 @@ export function CatalogPickerModal({
     onConfirm([...ids, ...others]);
   };
 
-  return (
-    <Modal.Root
+  // shadcn Dialog:受控 isOpen,条件挂载保证关闭即卸载;DialogTitle 提供可访问名。
+  return open ? (
+    <Dialog
       isOpen={open}
       onOpenChange={(next: boolean) => {
         if (!next) {
           onClose();
         }
       }}
+      showCloseButton={false}
+      className="max-h-[calc(100%-2rem)] sm:max-w-lg"
+      data-testid="catalog-picker-modal"
     >
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="lg">
-          <Modal.Dialog aria-label={title} data-testid="catalog-picker-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">{title}</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <SearchField
-                  className="min-w-0 flex-1 basis-56"
-                  value={searchDraft}
-                  onChange={setSearchDraft}
-                  onSubmit={applySearch}
-                  aria-label="搜索媒体"
-                >
-                  <SearchField.Group className="h-9">
-                    <SearchField.Input
-                      placeholder="输入名称搜索…"
-                      data-testid="catalog-picker-search"
-                      onKeyDown={(event: React.KeyboardEvent) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          applySearch();
-                        }
-                      }}
-                    />
-                    <SearchField.ClearButton
-                      aria-label="清空搜索"
-                      onPress={() => {
-                        setSearchDraft('');
-                        setAppliedQ('');
-                        setPage(1);
-                      }}
-                    />
-                  </SearchField.Group>
-                </SearchField>
-                <Button variant="secondary" size="sm" onPress={applySearch} isDisabled={isLoading} data-testid="catalog-picker-query">
-                  查询
-                </Button>
-              </div>
-
-              {isLoading ? <LoadingSpinner label="正在读取目录…" /> : null}
-              {error !== null ? (
-                <RetryableAlert
-                  title="目录读取失败"
-                  description={formatApiError(error)}
-                  onRetry={() => {
-                    setReloadEpoch((epoch) => epoch + 1);
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchField
+              className="group/search-field min-w-0 flex-1 basis-56"
+              value={searchDraft}
+              onChange={setSearchDraft}
+              onSubmit={applySearch}
+              aria-label="搜索媒体"
+            >
+              <Group className="flex h-9 items-center rounded-lg border border-input bg-transparent text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-surface-secondary">
+                <Input
+                  placeholder="输入名称搜索…"
+                  data-testid="catalog-picker-search"
+                  className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+                  onKeyDown={(event: React.KeyboardEvent) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      applySearch();
+                    }
                   }}
                 />
-              ) : null}
-              {!isLoading && error === null ? (
-                items.length === 0 ? (
-                  <p className="px-1 py-8 text-center text-sm text-muted">没有匹配的媒体</p>
-                ) : (
-                  <ListBox
-                    aria-label={title}
-                    selectionMode="multiple"
-                    selectedKeys={selected}
-                    onSelectionChange={(keys) => {
-                      setSelected(new Set([...keys].map((key) => String(key))));
-                    }}
-                    className="max-h-[46vh] overflow-y-auto"
-                  >
-                    {items.map((item) => (
-                      <ListBox.Item
-                        key={item.id}
-                        id={item.id}
-                        textValue={item.title}
-                        data-testid={`catalog-picker-item-${item.id}`}
-                      >
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-sm text-foreground">{item.title}</span>
-                          <span className="text-xs text-muted">
-                            {TYPE_LABEL[item.type]}
-                            {item.available ? '' : ' · 不可用'}
-                            {item.visible === false ? ' · 前台隐藏' : ''}
-                          </span>
-                        </div>
-                        <ListBox.ItemIndicator />
-                      </ListBox.Item>
-                    ))}
-                  </ListBox>
-                )
-              ) : null}
+                {/* RAC SearchField 经 ButtonContext 注入 clear 语义;空值时隐去 */}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="清空搜索"
+                  className="me-2 size-5 shrink-0 rounded-full p-0 text-muted group-data-empty/search-field:pointer-events-none group-data-empty/search-field:opacity-0"
+                  onPress={() => {
+                    setSearchDraft('');
+                    setAppliedQ('');
+                    setPage(1);
+                  }}
+                >
+                  <X aria-hidden="true" data-icon className="size-3" />
+                </Button>
+              </Group>
+            </SearchField>
+            <Button variant="secondary" size="sm" onPress={applySearch} isDisabled={isLoading} data-testid="catalog-picker-query">
+              查询
+            </Button>
+          </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-muted">
-                  已选 {selected.size} 项 · 共 {total} 条
-                </span>
-                <Pagination.Root aria-label="目录分页" size="sm">
-                  <Pagination.Content>
-                    <Pagination.Item>
-                      <Pagination.Previous isDisabled={page <= 1 || isLoading} onPress={() => setPage((p) => Math.max(1, p - 1))}>
-                        上一页
-                      </Pagination.Previous>
-                    </Pagination.Item>
-                    <Pagination.Item>
-                      <span className="px-2 text-xs text-muted">
-                        {page} / {totalPages}
-                      </span>
-                    </Pagination.Item>
-                    <Pagination.Item>
-                      <Pagination.Next
-                        isDisabled={page >= totalPages || isLoading}
-                        onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      >
-                        下一页
-                      </Pagination.Next>
-                    </Pagination.Item>
-                  </Pagination.Content>
-                </Pagination.Root>
-              </div>
-            </Modal.Body>
-            <Modal.Footer className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onPress={onClose}>
-                取消
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                isDisabled={selected.size === 0}
-                onPress={confirm}
-                data-testid="catalog-picker-confirm"
+          {isLoading ? <LoadingSpinner label="正在读取目录…" /> : null}
+          {error !== null ? (
+            <RetryableAlert
+              title="目录读取失败"
+              description={formatApiError(error)}
+              onRetry={() => {
+                setReloadEpoch((epoch) => epoch + 1);
+              }}
+            />
+          ) : null}
+          {!isLoading && error === null ? (
+            items.length === 0 ? (
+              <p className="px-1 py-8 text-center text-sm text-muted">没有匹配的媒体</p>
+            ) : (
+              <ListBox
+                aria-label={title}
+                selectionMode="multiple"
+                selectedKeys={selected}
+                onSelectionChange={(keys) => {
+                  setSelected(new Set([...keys].map((key) => String(key))));
+                }}
+                className="max-h-[46vh] overflow-y-auto"
               >
-                添加所选
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
-  );
+                {items.map((item) => (
+                  <ListBox.Item
+                    key={item.id}
+                    id={item.id}
+                    textValue={item.title}
+                    data-testid={`catalog-picker-item-${item.id}`}
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm text-foreground">{item.title}</span>
+                      <span className="text-xs text-muted">
+                        {TYPE_LABEL[item.type]}
+                        {item.available ? '' : ' · 不可用'}
+                        {item.visible === false ? ' · 前台隐藏' : ''}
+                      </span>
+                    </div>
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            )
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-muted">
+              已选 {selected.size} 项 · 共 {total} 条
+            </span>
+            <Pagination aria-label="目录分页">
+              <PaginationContent>
+                <PaginationItem>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-xs md:h-7"
+                    isDisabled={page <= 1 || isLoading}
+                    onPress={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    上一页
+                  </Button>
+                </PaginationItem>
+                <PaginationItem>
+                  <span className="px-2 text-xs text-muted">
+                    {page} / {totalPages}
+                  </span>
+                </PaginationItem>
+                <PaginationItem>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-xs md:h-7"
+                    isDisabled={page >= totalPages || isLoading}
+                    onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    下一页
+                  </Button>
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+      </div>
+      <div className="mt-2 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onPress={onClose}>
+          取消
+        </Button>
+        <Button
+          variant="default"
+          size="sm"
+          isDisabled={selected.size === 0}
+          onPress={confirm}
+          data-testid="catalog-picker-confirm"
+        >
+          添加所选
+        </Button>
+      </div>
+    </Dialog>
+  ) : null;
 }

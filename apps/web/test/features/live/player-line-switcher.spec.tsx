@@ -10,7 +10,7 @@ import { PlayerLineSwitcher } from '../../../src/features/live/components/Player
  * - 选中回调携带所点线路 lineId;
  * - 单线路/无线路返回 null(单线路无换线面);
  * - 键盘可达:触发钮 aria-label「切换播放线路」+ aria-haspopup,Enter 开启菜单
- *   (HeroUI Dropdown 自带键盘交互,此处钉语义面防回归)。
+ *   (RAC Menu 自带键盘交互,此处钉语义面防回归)。
  */
 
 function line(overrides: Partial<StreamLineDto> = {}): StreamLineDto {
@@ -104,7 +104,7 @@ describe('T021 · PlayerLineSwitcher(OSD 线路切换菜单)', () => {
     expect(empty.container).toBeEmptyDOMElement();
   });
 
-  it('键盘可达:触发钮 aria-haspopup 指向菜单;Enter 开启菜单(HeroUI 键盘交互)', async () => {
+  it('键盘可达:触发钮 aria-haspopup 指向菜单;Enter 开启菜单(RAC 键盘交互)', async () => {
     renderSwitcher();
     const trigger = screen.getByRole('button', { name: '切换播放线路' });
     // RAC MenuTrigger 注入菜单语义(3.10 实测闭合态 aria-haspopup="true";aria-controls 随开启注入)

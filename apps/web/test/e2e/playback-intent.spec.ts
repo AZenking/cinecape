@@ -19,9 +19,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * - 退出/换档后:播放面停止,旧会话读取被拒(401 / 404 PLAYBACK_NOT_FOUND 同形)。
  */
 
-// 认证弹层定位:HeroUI Modal 的 Dialog 带 data-slot="modal-dialog";
-// 播放面(协调器全屏挂载)同为 role="dialog",以 data-testid 区分,不能混用
-const DIALOG = '[role="dialog"][data-slot="modal-dialog"]';
+// 认证弹层定位:role="dialog" + 排除播放面(协调器全屏挂载,同为 role="dialog",
+// 以应用契约 data-testid="playback-surface" 区分,README 规则 1 保证 testid 不变)。
+// 不依赖组件库 DOM(data-slot 等内部标记均不采用);协调器弹层名随步骤
+// 变化(登录/选择 Profile/输入档案 PIN),故此处不按 name 锚定
+const DIALOG = '[role="dialog"]:not([data-testid="playback-surface"])';
 
 function dialogOf(page: Page): Locator {
   return page.locator(DIALOG);

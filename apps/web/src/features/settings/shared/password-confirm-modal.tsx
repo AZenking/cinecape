@@ -8,7 +8,11 @@
  * - 密码仅组件内存,卸载/关闭即清,不写 localStorage;不进入地址/日志。
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Modal, TextField, Label, Input } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { isFetchApiError } from '../../../shared/fetch';
 
 export interface PasswordConfirmModalProps {
@@ -68,42 +72,39 @@ export function PasswordConfirmModal({
       });
   };
 
-  return (
-    <Modal.Root isOpen={open} onOpenChange={(next: boolean) => { if (!next && !busy) { onClose(); } }}>
-      {/* T137 矩阵发现的定位缺陷修复:Container 必须包在 Modal.Backdrop(fixed 全视口
-          Overlay,HeroUI modal__backdrop 层)内;缺 Backdrop 时 react-aria 退化为无样式
-          静态 Overlay,弹窗被排入文档流尾部、脱离视口(窄高视口下不可见,FR-042/043)。 */}
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="sm">
-        <Modal.Dialog aria-label={title}>
-          <Modal.Header>
-            <Modal.Heading className="text-base font-semibold">{title}</Modal.Heading>
-          </Modal.Header>
-          <Modal.Body>
-            <Form onSubmit={handleSubmit}>
-              {description !== undefined ? <p className="text-sm text-muted">{description}</p> : null}
-              <TextField className="w-full" value={password} onChange={setPassword} isDisabled={busy} autoComplete="off">
-                <Label>主账号密码(当次验证)</Label>
-                <Input name="ownerPassword" type="password" placeholder="••••••••" />
-              </TextField>
-              {error !== null ? (
-                <p role="alert" className="text-sm text-danger">
-                  {error}
-                </p>
-              ) : null}
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="ghost" size="sm" onPress={onClose} isDisabled={busy} data-testid="password-cancel">
-                  取消
-                </Button>
-                <Button type="submit" variant="primary" size="sm" isDisabled={busy || password === ''} data-testid="password-submit">
-                  {busy ? '验证中…' : submitLabel}
-                </Button>
-              </div>
-            </Form>
-          </Modal.Body>
-        </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
-  );
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):受控 isOpen,随 open 条件挂载,
+  // 关闭即卸载遮罩。DialogTitle = RAC Heading slot="title",弹层可访问名仍为 title。
+  // Esc/点击遮罩经 onOpenChange(false) → onClose(busy 时拒绝,验证中不丢表单)。
+  return open ? (
+    <Dialog
+      isOpen={open}
+      onOpenChange={(next: boolean) => { if (!next && !busy) { onClose(); } }}
+      showCloseButton={false}
+      className="sm:max-w-sm"
+    >
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
+      </DialogHeader>
+      <Form onSubmit={handleSubmit}>
+        {description !== undefined ? <p className="text-sm text-muted">{description}</p> : null}
+        <TextField className="flex w-full flex-col gap-1" value={password} onChange={setPassword} isDisabled={busy} autoComplete="off">
+          <Label>主账号密码(当次验证)</Label>
+          <Input name="ownerPassword" type="password" placeholder="••••••••" />
+        </TextField>
+        {error !== null ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="ghost" size="sm" onPress={onClose} isDisabled={busy} data-testid="password-cancel">
+            取消
+          </Button>
+          <Button type="submit" variant="default" size="sm" isDisabled={busy || password === ''} data-testid="password-submit">
+            {busy ? '验证中…' : submitLabel}
+          </Button>
+        </div>
+      </Form>
+    </Dialog>
+  ) : null;
 }

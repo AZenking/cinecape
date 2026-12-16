@@ -29,12 +29,10 @@ import type { ReactNode } from 'react';
  * 6. 不做内存缓存:HTTP 缓存交给 api.md §1 的 Cache-Control;组件状态按 posterRef
  *    稳定 key 复用(渲染期对 ref 变化重置相位,旧图不残留;同 ref 重渲染零状态变化)。
  *
- * HeroUI 文档依据(宪章技术约束 8,获取日期 2026-11-07):查 .heroui-docs/react
- * AGENTS.md 索引(安装基线 @heroui/react 3.2.6),components/(media) 仅提供
- * Avatar/AvatarGroup(avatar.mdx):面向用户头像语义(固定尺寸档位 +
- * fallback-until-ready),不提供「绝对定位装饰层 + 错误即隐形」能力。
- * 偏离记录:HeroUI 未提供错误即隐形的装饰图能力,本组件按 ui.md §1 以原生 <img>
- * 自定义(约束 5 要求的记录面;非交互装饰节点,不触交互组件禁令)。
+ * 组件库能力缺口记录(2026-11-07 核验,时基线 HeroUI 3.2.6;现 shadcn/ui 同结论):
+ * 组件库 Avatar 系面向用户头像语义(固定尺寸档位 + fallback-until-ready),
+ * 不提供「绝对定位装饰层 + 错误即隐形」能力,本组件按 ui.md §1 以原生 <img>
+ * 自定义(非交互装饰节点,不触交互组件禁令)。
  *
  * src 说明:api.md §1 服务端路由为 `/public/media/logos/:logoRef`,挂 Nest 全局
  * `api` 前缀(main.ts setGlobalPrefix),浏览器同源 URL 为

@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defaultExclude, defineConfig } from 'vitest/config';
 
 /**
@@ -12,6 +13,11 @@ import { defaultExclude, defineConfig } from 'vitest/config';
 process.env.DATA_DIR ??= join(tmpdir(), `redroad-web-vitest-data-${process.pid}`);
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
   test: {
     // 前端组件/单元测试运行在 jsdom
     environment: 'jsdom',

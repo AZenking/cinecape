@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router';
-import { Button, Chip, ProgressBar } from '@heroui/react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { Play, Star } from 'lucide-react';
 import type { GuideWindowDto, PublicMediaDto } from '@hmp/shared';
 import { formatDayInZone, formatRangeInZone } from '../live/live-format';
@@ -33,12 +35,17 @@ function ProgrammeSynopsis({ description }: { readonly description: string }): R
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="mt-5 max-w-xl">
-      <p className={`whitespace-pre-line break-words text-sm leading-relaxed text-neutral-200 ${expanded ? '' : 'line-clamp-3'}`}>
+      <p className={`whitespace-pre-line break-words text-sm leading-relaxed text-foreground/90 ${expanded ? '' : 'line-clamp-3'}`}>
         {description}
       </p>
       {description.length > 75 || description.split('\n').length > 3 ? (
-        <Button variant="ghost" size="sm" className="mt-1 h-auto min-h-8 px-0 text-neutral-200 underline" aria-expanded={expanded}
-          onPress={() => setExpanded(!expanded)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1 h-auto min-h-8 px-0 text-foreground/90 underline"
+          aria-expanded={expanded}
+          onPress={() => setExpanded(!expanded)}
+        >
           {expanded ? '收起简介' : '更多简介'}
         </Button>
       ) : null}
@@ -130,8 +137,8 @@ export function ProgrammeDetailPage(): ReactNode {
 
   return (
     <article className="mx-auto w-full max-w-[96rem]">
-      <div className="relative isolate flex min-h-[26rem] items-end overflow-hidden rounded-2xl bg-neutral-950 text-white">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-64 overflow-hidden bg-neutral-900 md:inset-y-0 md:left-auto md:h-full md:w-3/4">
+      <div className="relative isolate flex min-h-[26rem] items-end overflow-hidden rounded-2xl bg-background text-foreground">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-64 overflow-hidden bg-surface-secondary md:inset-y-0 md:left-auto md:h-full md:w-3/4">
           {channelPosterRef ? (
             <img src={`/api/public/media/logos/${encodeURIComponent(channelPosterRef)}`} alt=""
               className="absolute right-[14%] top-[18%] h-1/2 w-1/2 object-contain opacity-35"
@@ -139,30 +146,44 @@ export function ProgrammeDetailPage(): ReactNode {
           ) : null}
           <ProgrammePoster posterRef={programme?.posterRef ?? null} title={programme?.title ?? ''}
             className="absolute inset-0 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-linear-to-t from-neutral-950 via-neutral-950/55 to-transparent" />
-          <div className="absolute inset-0 hidden bg-linear-to-r from-neutral-950 via-neutral-950/65 to-transparent md:block" />
+          <div className="absolute inset-0 bg-linear-to-t from-background via-background/55 to-transparent" />
+          <div className="absolute inset-0 hidden bg-linear-to-r from-background via-background/65 to-transparent md:block" />
         </div>
         <div className="w-full min-w-0 px-5 pb-8 pt-36 sm:px-10 md:py-12 lg:px-14">
           <h1 className="max-w-3xl break-words font-serif text-4xl font-semibold leading-tight sm:text-5xl lg:text-7xl">
             {programme?.title ?? channelTitle}
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-neutral-200">
-            {status ? <Chip size="sm" variant="soft" color={isLive ? 'success' : status === '即将开始' ? 'warning' : 'default'}><Chip.Label>{status}</Chip.Label></Chip> : null}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-foreground/90">
+            {status ? (
+              <Badge
+                className={`h-auto px-1 py-0 ${
+                  isLive
+                    ? 'bg-success-soft text-success-soft-foreground'
+                    : status === '即将开始'
+                      ? 'bg-warning-soft text-warning-soft-foreground'
+                      : 'bg-default-soft text-default-soft-foreground'
+                }`}
+              >
+                <span className="px-0.5">{status}</span>
+              </Badge>
+            ) : null}
             {programme ? <span>{channelTitle}</span> : null}
             {timeLabel ? <span className="tabular-nums">{timeLabel}</span> : null}
           </div>
           {isLive ? (
             <div className="mt-3 flex max-w-md items-center gap-3">
-              <ProgressBar aria-label="直播进度" value={100 * (now - startsAt) / duration} className="min-w-0 flex-1">
-                <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
-              </ProgressBar>
-              <span className="shrink-0 text-sm text-neutral-300">还剩 {Math.ceil((endsAt - now) / 60_000)} 分钟</span>
+              <Progress
+                aria-label="直播进度"
+                value={100 * (now - startsAt) / duration}
+                className="w-full min-w-0 flex-1 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:rounded-sm [&_[data-slot=progress-track]]:bg-default"
+              />
+              <span className="shrink-0 text-sm text-foreground/80">还剩 {Math.ceil((endsAt - now) / 60_000)} 分钟</span>
             </div>
           ) : null}
           {programme?.description ? <ProgrammeSynopsis key={programme.startsAt} description={programme.description} /> : null}
           {!programme ? (
             <div className="mt-4">
-              <p className="text-sm text-neutral-300">
+              <p className="text-sm text-foreground/80">
                 {guide.isPending ? '正在加载节目单…' : guide.isError ? '暂时无法加载节目单' : selectedStart ? '未找到该时段的节目' : '暂无节目单'}
               </p>
               {guide.isError ? <Button variant="ghost" size="sm" className="mt-2" onPress={() => { void guide.refetch(); }}>重试节目单</Button> : null}
@@ -170,20 +191,25 @@ export function ProgrammeDetailPage(): ReactNode {
           ) : null}
           <div className="mt-6 flex flex-wrap gap-3">
             {available ? (
-              <Button variant="primary" onPress={() => play({ mediaId, title: channelTitle, startMode: 'beginning', posterRef: channelPosterRef })}>
+              <Button variant="default" onPress={() => play({ mediaId, title: channelTitle, startMode: 'beginning', posterRef: channelPosterRef })}>
                 <Play aria-hidden="true" className="size-4 fill-current" />
                 {isLive ? '观看直播' : '播放当前频道'}
               </Button>
             ) : null}
-            <Button variant="secondary" aria-pressed={favorited} isDisabled={favoriteToggle.isPending} onPress={() => {
-              if (activeProfileId === null) {
-                startLogin(`${location.pathname}${location.search}`);
-                return;
-              }
-              favoriteToggle.mutate(!favorited, {
-                onSuccess: () => toast.success(favorited ? `已取消收藏 ${channelTitle}` : `已收藏 ${channelTitle}`),
-              });
-            }}>
+            <Button
+              variant="secondary"
+              aria-pressed={favorited}
+              isDisabled={favoriteToggle.isPending}
+              onPress={() => {
+                if (activeProfileId === null) {
+                  startLogin(`${location.pathname}${location.search}`);
+                  return;
+                }
+                favoriteToggle.mutate(!favorited, {
+                  onSuccess: () => toast.success(favorited ? `已取消收藏 ${channelTitle}` : `已收藏 ${channelTitle}`),
+                });
+              }}
+            >
               <Star aria-hidden="true" className={`size-4 ${favorited ? 'fill-current text-accent' : ''}`} />
               {favorited ? '已收藏频道' : '收藏频道'}
             </Button>

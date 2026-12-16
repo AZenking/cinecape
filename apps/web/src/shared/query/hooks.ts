@@ -118,7 +118,7 @@ export interface OptimisticSnapshot {
 /** 乐观快照注册表:snapshotKey 提供时跨闭包可查,供并发同类变更/调试定位 */
 const snapshotRegistry = new Map<string, OptimisticSnapshot>();
 
-/** 提示回调:缺省经 AppToastRegion(HeroUI Toast,providers.tsx 挂载)呈现;调用方可注入覆盖 */
+/** 提示回调:缺省经 AppToastRegion(Sonner,providers.tsx 挂载)呈现;调用方可注入覆盖 */
 export type ToastFn = (message: string, kind: 'success' | 'error') => void;
 
 export interface AppMutationOptions<TVars, TData> {
@@ -143,7 +143,7 @@ export interface AppMutationOptions<TVars, TData> {
   successToast?: string;
   /** 乐观失败回滚提示文案;缺省提示映射后的错误文案 */
   rollbackToast?: string;
-  /** 提示通道;缺省经 useAppToast(HeroUI Toast)呈现,测试可注入捕获 */
+  /** 提示通道;缺省经 useAppToast(Sonner)呈现,测试可注入捕获 */
   onToast?: ToastFn;
 }
 
@@ -157,7 +157,7 @@ export interface AppMutationOptions<TVars, TData> {
 export function useAppMutation<TVars, TData>(
   options: AppMutationOptions<TVars, TData>,
 ): UseMutationResult<TData, FetchApiError, TVars, OptimisticSnapshot | undefined> {
-  // 缺省提示通道:HeroUI Toast(providers.tsx 已挂载 AppToastRegion);测试经 onToast 注入捕获
+  // 缺省提示通道:Sonner(providers.tsx 已挂载 AppToastRegion);测试经 onToast 注入捕获
   const appToast = useAppToast();
   const toast: ToastFn =
     options.onToast ??

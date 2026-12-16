@@ -16,10 +16,10 @@
  *   可恢复错误与「重新选择」出路(选择按钮禁用,避免对过期候选重发);停源后失败
  *   (resolve)不复活旧源 —— 展示「重试」(重新消费,显式)或取消换源;
  * - 样式:媒体浮层 token(DESIGN.md 010 token 表 + 语义变量派生,无裸值;与
- *   vod-autoplay-overlay 同源词汇),HeroUI v3 Button/React Aria 键盘可达。
+ *   vod-autoplay-overlay 同源词汇),shadcn aria Button/React Aria 键盘可达。
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import type { Vod } from '@hmp/shared';
 import type { VodTransitionApi, VodTransitionState } from './use-vod-transition';
 
@@ -230,13 +230,13 @@ export function VodSourceSwitcher({ transition }: VodSourceSwitcherProps): React
       {showChoiceFace && selection !== null ? (
         <div className="flex flex-col gap-1.5">
           {explicitConfirm && choice !== null ? (
-            <Button size="sm" variant="primary" onPress={transition.confirmEarlierPosition}>
+            <Button size="sm" variant="default" onPress={transition.confirmEarlierPosition}>
               {`使用已确认位置(${cursorSeconds(choice.cursorPositionSeconds)})`}
             </Button>
           ) : (
             <Button
               size="sm"
-              variant="primary"
+              variant="default"
               isDisabled={conflict || showMaterializeFailure}
               onPress={() => transition.choosePosition('carry')}
             >

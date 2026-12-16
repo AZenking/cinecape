@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChannelPageDto, GroupPageDto } from '@hmp/shared';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { ChannelTile, LIVE_TILE_WIDTH_CLASS } from './ChannelTile';
 import { MediaScroller } from './MediaScroller';
 import { SectionFrame } from './SectionFrame';

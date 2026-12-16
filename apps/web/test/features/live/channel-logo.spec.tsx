@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ChannelRowDto, GuideWindowDto } from '@hmp/shared';
 import type { ReactNode } from 'react';
 import { ChannelLogo } from '../../../src/features/live/components/channel-logo';
@@ -19,7 +20,7 @@ import { LIVE_SESSION_STATES, renderLiveWorld } from '../../helpers/live-world';
  * 契约:docs/specs/014-channel-logos/contracts/ui.md §1(修订记录)与 §4;
  * spec.md US1/US2 验收 + evidence 修订注记。
  * - ChannelIdentityBadge(身份角标,现用于 LiveHeroPlayer 右上角):posterRef 非空 →
- *   加载中/失败名称 chip(截断 + HeroUI Tooltip 全名)、onLoad → Logo 衬底盒淡入
+ *   加载中/失败名称 chip(截断 + Tooltip 全名)、onLoad → Logo 衬底盒淡入
  *   (名称退场,互斥观感)、onError → 卸载 img 名称恢复(无裂图/无空白/无错误文案);
  *   posterRef null → 恒名称 chip。定位由宿主传入(LiveHeroPlayer right-4 top-4
  *   md:right-6 md:top-6,与左上状态签对称)。
@@ -123,17 +124,19 @@ describe('实施期修订 · ChannelIdentityBadge 卡片右上角身份角标(ui
     expect(name.className).toContain('max-w-[10rem]');
   });
 
-  it('名称 chip 被 HeroUI Tooltip 包裹:hover 后出现 role=tooltip 全名(长名截断的展全通道)', () => {
+  it('名称 chip 被 Tooltip 包裹:hover 后出现 role=tooltip 全名(长名截断的展全通道)', async () => {
     const longTitle = '例牌新闻台超长频道名称用于验证截断与悬浮提示行为';
     renderBadge(null, longTitle);
     const trigger = screen.getByTestId('identity-name');
     expect(trigger.querySelector('span')?.className).toContain('hmp-truncate');
-    // HeroUI Tooltip 布线断言:触发层由 HeroUI 渲染(data-slot=tooltip-trigger),
-    // 展开/悬浮行为属 overlay 管理器,jsdom 无法模拟 —— 运行时验证在 quickstart §4
-    // (真实浏览器证据),此处只钉「Tooltip 已接线且全文经 Content 通道」的结构。
-    const triggerWrapper = trigger.closest('[data-slot="tooltip-trigger"]');
-    expect(triggerWrapper).not.toBeNull();
-    expect(triggerWrapper?.getAttribute('aria-describedby')).toBeDefined();
+    // shadcn aria Tooltip(RAC 底层,delay=0):键盘聚焦触发层即展开全名提示
+    // (jsdom 无 pointer modality,聚焦是与 hover 同一展全通道),触发层经
+    // aria-describedby 关联 tooltip(同一用户可见行为,不钉组件包装层)。
+    await userEvent.tab();
+    expect(trigger).toHaveFocus();
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent).toBe(longTitle);
+    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
   });
 
   it('posterRef 非空、加载中:名称 chip 可见(身份不缺位)+ 隐形预载 img(opacity-0,不破布局)', () => {

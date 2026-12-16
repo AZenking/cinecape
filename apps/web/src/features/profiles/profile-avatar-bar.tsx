@@ -151,7 +151,7 @@ export function ProfileAvatarBar({
                 data-testid={`avatar-bar-${profile.id}`}
                 data-selected={selected ? 'true' : undefined}
                 className={`flex ${AVATAR_BAR_ITEM_WIDTH_CLASS} flex-col items-center gap-1 rounded-2xl px-1 pb-1 pt-2 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60 ${
-                  selected ? 'bg-accent/10' : 'hover:bg-white/[0.04]'
+                  selected ? 'bg-accent/10' : 'hover:bg-foreground/[0.04]'
                 }`}
                 onClick={() => {
                   if (!isDisabled && !selected) {

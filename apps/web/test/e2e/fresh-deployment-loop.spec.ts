@@ -155,8 +155,9 @@ function trackRequests(page: Page): void {
 
 /* ────────────────────────── UI 操作辅助(先例:auth-profile-flow / settings)── */
 
+/** 认证弹层:role + 排除播放面(应用契约 testid);弹层名随步骤变化,不按 name 锚定 */
 function authDialog(page: Page): Locator {
-  return page.locator('[role="dialog"][data-slot="modal-dialog"]');
+  return page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
 }
 
 async function expectStep(page: Page, title: string): Promise<void> {

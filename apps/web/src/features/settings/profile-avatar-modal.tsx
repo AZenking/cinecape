@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, Modal } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { isFetchApiError } from '../../shared/fetch';
 import { formatApiError } from '../../shared/query/error';
 import { useAppMutation } from '../../shared/query/hooks';
@@ -115,68 +116,70 @@ export function ProfileAvatarModal({
     }
   };
 
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):组件由父层条件挂载,挂载即开;
+  // 取消/保存成功经父层卸载。Esc/遮罩同走 onOpenChange(busy 时拒绝关闭)。
+  // DialogTitle = RAC Heading slot="title",弹层可访问名仍为「修改头像」。
   return (
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next && !isBusy) {
           onClose();
         }
       }}
+      isDismissable={!isBusy}
+      isKeyboardDismissDisabled={isBusy}
+      showCloseButton={false}
+      className="sm:max-w-md"
+      data-testid="profile-avatar-modal"
     >
-      <Modal.Backdrop isDismissable={!isBusy} isKeyboardDismissDisabled={isBusy}>
-        <Modal.Container placement="center" size="md">
-          <Modal.Dialog aria-label="修改头像" data-testid="profile-avatar-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">修改头像</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4">
-              <AvatarPicker
-                value={draftAvatar}
-                name={profileName}
-                color={roleColor}
-                onChange={(next) => {
-                  setDraftAvatar(next);
-                  setError(null);
-                }}
-                isSaving={isSavingActive}
-                uploadFile={handleUploadFile}
-              />
-              {error !== null ? (
-                <p role="alert" className="text-sm text-danger" data-testid="profile-avatar-error">
-                  {error}
-                </p>
-              ) : null}
-            </Modal.Body>
-            <Modal.Footer className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onPress={() => {
-                  if (!isBusy) {
-                    onClose();
-                  }
-                }}
-                isDisabled={isBusy}
-                data-testid="profile-avatar-cancel"
-              >
-                取消
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onPress={() => void handleSave()}
-                isDisabled={unchanged || isBusy}
-                data-testid="profile-avatar-save"
-              >
-                {isSavingActive ? '保存中…' : '保存'}
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">修改头像</DialogTitle>
+      </DialogHeader>
+      <div className="flex flex-col gap-4">
+        <AvatarPicker
+          value={draftAvatar}
+          name={profileName}
+          color={roleColor}
+          onChange={(next) => {
+            setDraftAvatar(next);
+            setError(null);
+          }}
+          isSaving={isSavingActive}
+          uploadFile={handleUploadFile}
+        />
+        {error !== null ? (
+          <p role="alert" className="text-sm text-danger" data-testid="profile-avatar-error">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex justify-end gap-2 pt-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onPress={() => {
+            if (!isBusy) {
+              onClose();
+            }
+          }}
+          isDisabled={isBusy}
+          data-testid="profile-avatar-cancel"
+        >
+          取消
+        </Button>
+        <Button
+          type="button"
+          variant="default"
+          size="sm"
+          onPress={() => void handleSave()}
+          isDisabled={unchanged || isBusy}
+          data-testid="profile-avatar-save"
+        >
+          {isSavingActive ? '保存中…' : '保存'}
+        </Button>
+      </div>
+    </Dialog>
   );
 }

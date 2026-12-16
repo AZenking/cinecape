@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChannelPageDto } from '@hmp/shared';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { ChannelTile, LIVE_TILE_WIDTH_CLASS } from './ChannelTile';
 import { MediaScroller } from './MediaScroller';
 import { SectionFrame } from './SectionFrame';
@@ -38,12 +38,7 @@ export function NextSection({ resource, onRetry, onViewMore, onOpenProgramme, on
       onRetry={onRetry}
       headerAction={
         data !== null ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="完整节目单"
-            onPress={onViewMore}
-          >
+          <Button size="sm" variant="ghost" aria-label="完整节目单" onPress={onViewMore}>
             完整节目单 ›
           </Button>
         ) : null

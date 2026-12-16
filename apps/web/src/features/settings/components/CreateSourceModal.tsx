@@ -8,8 +8,22 @@
  * 驱动)、013/ADR-0017 常规运维免当次密码、010 vod 分支契约体不变。
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Form, Input, Label, ListBox, Modal, Select, Tabs, TextField } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
 import type { Vod } from '@hmp/shared';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAppMutation } from '../../../shared/query/hooks';
 import { queryKeys } from '../../../shared/query/keys';
 import { formatApiError } from '../../../shared/query/error';
@@ -163,7 +177,7 @@ export function CreateSourceModal({
   const kindFields = (k: SettingsSourceKind): ReactNode => {
     if (k === 'iptv') {
       return (
-        <TextField className="w-full" value={remoteUrl} onChange={setRemoteUrl}>
+        <TextField className="flex w-full flex-col gap-1" value={remoteUrl} onChange={setRemoteUrl}>
           <Label>播放列表地址(M3U URL)</Label>
           <Input name="remoteUrl" placeholder="http://…" />
         </TextField>
@@ -171,7 +185,7 @@ export function CreateSourceModal({
     }
     if (k === 'epg') {
       return (
-        <TextField className="w-full" value={remoteUrl} onChange={setRemoteUrl}>
+        <TextField className="flex w-full flex-col gap-1" value={remoteUrl} onChange={setRemoteUrl}>
           <Label>节目单地址(XMLTV URL)</Label>
           <Input name="remoteUrl" placeholder="https://…/epg.xml" />
         </TextField>
@@ -181,13 +195,14 @@ export function CreateSourceModal({
       return (
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
-            {/* T013:NAS 根目录原生 select 元素 → HeroUI Select。选项(请选择… '' + roots)、
+            {/* T013:NAS 根目录原生 select 元素 → shadcn Select(RAC)。选项(请选择… '' + roots)、
                 当前值(rootKey)与 onChange(setRootKey)语义等价;aria-label 替代 htmlFor。 */}
             <span id="source-root-label" className="text-sm text-muted">
               NAS 根目录
             </span>
             <Select
               aria-labelledby="source-root-label"
+              className="w-full"
               selectedKey={rootKey}
               onSelectionChange={(key) => {
                 if (key !== null) {
@@ -195,25 +210,24 @@ export function CreateSourceModal({
                 }
               }}
             >
-              <Select.Trigger data-testid="source-root">
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  <ListBox.Item id="" textValue="请选择…">
+              <SelectTrigger data-testid="source-root">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem id="" textValue="请选择…">
                     请选择…
-                  </ListBox.Item>
+                  </SelectItem>
                   {(roots ?? []).map((root) => (
-                    <ListBox.Item key={root.rootKey} id={root.rootKey} textValue={root.label}>
+                    <SelectItem key={root.rootKey} id={root.rootKey} textValue={root.label}>
                       {root.label}
-                    </ListBox.Item>
+                    </SelectItem>
                   ))}
-                </ListBox>
-              </Select.Popover>
+                </SelectGroup>
+              </SelectContent>
             </Select>
           </div>
-          <TextField className="w-full" value={relativeDirectory} onChange={setRelativeDirectory}>
+          <TextField className="flex w-full flex-col gap-1" value={relativeDirectory} onChange={setRelativeDirectory}>
             <Label>相对目录</Label>
             <Input name="relativeDirectory" placeholder="movies" />
           </TextField>
@@ -222,7 +236,7 @@ export function CreateSourceModal({
     }
     return (
       <div className="flex flex-col gap-5">
-        <TextField className="w-full" value={remoteUrl} onChange={setRemoteUrl}>
+        <TextField className="flex w-full flex-col gap-1" value={remoteUrl} onChange={setRemoteUrl}>
           <Label>在线点播根地址(Apple CMS URL)</Label>
           <Input name="remoteUrl" placeholder="http://…" />
         </TextField>
@@ -238,94 +252,80 @@ export function CreateSourceModal({
   };
 
   return (
-    /* 新建来源交互:Modal 弹层承载 + Tabs 切换来源类型(替代 RadioGroup)。
+    /* 新建来源交互:Dialog 弹层承载 + Tabs 切换来源类型(替代 RadioGroup)。
        本组件挂载即开弹层(creating=true 驱动,isDirty 语义不变);取消/创建成功
        经 onCancel/onCreated 卸载。Tabs 只切换类型专属字段,表单状态留在本组件,
        面板卸载不丢输入;创建为常规操作,免当次密码直接提交(013/ADR-0017)。 */
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next) {
           onCancel();
         }
       }}
+      showCloseButton={false}
+      className="max-h-[calc(100%-2rem)] sm:max-w-md"
+      data-testid="create-source-modal"
     >
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="md">
-          <Modal.Dialog aria-label={heading} data-testid="create-source-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">{heading}</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <Form onSubmit={handleSubmit} className="flex flex-col gap-5" aria-label={heading}>
-                <TextField className="w-full" value={name} onChange={setName}>
-                  <Label>来源名称</Label>
-                  <Input name="name" maxLength={100} />
-                </TextField>
-                {singleKind !== null ? (
-                  kindFields(singleKind)
-                ) : (
-                <Tabs
-                  selectedKey={effectiveKind}
-                  onSelectionChange={(key) => setKind(key as SettingsSourceKind)}
-                >
-                    <Tabs.ListContainer>
-                    <Tabs.List aria-label="来源类型">
-                      {allowedKinds === undefined || allowedKinds.includes('iptv') ? (
-                        <Tabs.Tab id="iptv">
-                          IPTV
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      ) : null}
-                      {allowedKinds === undefined || allowedKinds.includes('epg') ? (
-                        <Tabs.Tab id="epg">
-                          EPG(XMLTV)
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      ) : null}
-                      {allowedKinds === undefined || allowedKinds.includes('nas') ? (
-                        <Tabs.Tab id="nas">
-                          NAS
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      ) : null}
-                      {/* 010 T034:kind=vod(在线点播;Apple CMS JSON 适配器) */}
-                      {allowedKinds === undefined || allowedKinds.includes('vod') ? (
-                        <Tabs.Tab id="vod">
-                          在线点播(VOD)
-                          <Tabs.Indicator />
-                        </Tabs.Tab>
-                      ) : null}
-                    </Tabs.List>
-                    </Tabs.ListContainer>
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">{heading}</DialogTitle>
+      </DialogHeader>
+      <div className="min-h-0 overflow-y-auto">
+        <Form onSubmit={handleSubmit} className="flex flex-col gap-5" aria-label={heading}>
+          <TextField className="flex w-full flex-col gap-1" value={name} onChange={setName}>
+            <Label>来源名称</Label>
+            <Input name="name" maxLength={100} />
+          </TextField>
+          {singleKind !== null ? (
+            kindFields(singleKind)
+          ) : (
+            <Tabs
+              selectedKey={effectiveKind}
+              onSelectionChange={(key) => setKind(key as SettingsSourceKind)}
+            >
+              {/* ListContainer 的横向滚动语义由 ScrollShadow 承载(窄屏页签溢出可滑) */}
+              <ScrollShadow orientation="horizontal" hideScrollBar size={64} className="max-w-full self-start rounded-lg">
+                <TabsList aria-label="来源类型">
                   {allowedKinds === undefined || allowedKinds.includes('iptv') ? (
-                    <Tabs.Panel id="iptv" className="pt-4">{kindFields('iptv')}</Tabs.Panel>
+                    <TabsTrigger id="iptv">IPTV</TabsTrigger>
                   ) : null}
                   {allowedKinds === undefined || allowedKinds.includes('epg') ? (
-                    <Tabs.Panel id="epg" className="pt-4">{kindFields('epg')}</Tabs.Panel>
+                    <TabsTrigger id="epg">EPG(XMLTV)</TabsTrigger>
                   ) : null}
                   {allowedKinds === undefined || allowedKinds.includes('nas') ? (
-                    <Tabs.Panel id="nas" className="pt-4">{kindFields('nas')}</Tabs.Panel>
+                    <TabsTrigger id="nas">NAS</TabsTrigger>
                   ) : null}
+                  {/* 010 T034:kind=vod(在线点播;Apple CMS JSON 适配器) */}
                   {allowedKinds === undefined || allowedKinds.includes('vod') ? (
-                    <Tabs.Panel id="vod" className="pt-4">{kindFields('vod')}</Tabs.Panel>
+                    <TabsTrigger id="vod">在线点播(VOD)</TabsTrigger>
                   ) : null}
-                </Tabs>
-                )}
-                {error !== null ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
-                    取消
-                  </Button>
-                  <Button type="submit" variant="primary" size="sm" data-testid="create-source-submit">
-                    {effectiveKind === 'vod' ? '创建(下一步测试连通性)' : '创建'}
-                  </Button>
-                </div>
-              </Form>
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+                </TabsList>
+              </ScrollShadow>
+              {allowedKinds === undefined || allowedKinds.includes('iptv') ? (
+                <TabsContent id="iptv" className="pt-4">{kindFields('iptv')}</TabsContent>
+              ) : null}
+              {allowedKinds === undefined || allowedKinds.includes('epg') ? (
+                <TabsContent id="epg" className="pt-4">{kindFields('epg')}</TabsContent>
+              ) : null}
+              {allowedKinds === undefined || allowedKinds.includes('nas') ? (
+                <TabsContent id="nas" className="pt-4">{kindFields('nas')}</TabsContent>
+              ) : null}
+              {allowedKinds === undefined || allowedKinds.includes('vod') ? (
+                <TabsContent id="vod" className="pt-4">{kindFields('vod')}</TabsContent>
+              ) : null}
+            </Tabs>
+          )}
+          {error !== null ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
+              取消
+            </Button>
+            <Button type="submit" variant="default" size="sm" data-testid="create-source-submit">
+              {effectiveKind === 'vod' ? '创建(下一步测试连通性)' : '创建'}
+            </Button>
+          </div>
+        </Form>
+      </div>
+    </Dialog>
   );
 }

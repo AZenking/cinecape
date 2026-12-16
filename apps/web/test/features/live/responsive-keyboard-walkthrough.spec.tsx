@@ -241,7 +241,7 @@ describe('T024-A · 响应式视口(jsdom 可断言面)', () => {
     expect(hero.textContent).toContain('已播出 33%');
   });
 
-  it('A1 泳道行横向滚动溢出限于行内:HeroUI ScrollShadow(horizontal/hideScrollBar)+ 外层 min-w-0;无溢出(jsdom)不渲染箭头(quickstart 场景 1)', () => {
+  it('A1 泳道行横向滚动溢出限于行内:ScrollShadow(horizontal/hideScrollBar)+ 外层 min-w-0;无溢出(jsdom)不渲染箭头(quickstart 场景 1)', () => {
     const { container } = renderWorld(
       <MediaScroller label="走查行">
         <li className="w-60 shrink-0 snap-start">甲</li>
@@ -252,12 +252,13 @@ describe('T024-A · 响应式视口(jsdom 可断言面)', () => {
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper.className).toContain('min-w-0');
     expect(wrapper.className).toContain('group/scroller');
-    // 滚动容器 = HeroUI ScrollShadow(horizontal + hideScrollBar,隐藏原生滚动条);
+    // 滚动容器 = ScrollShadow(shadcn 替代件,horizontal + hideScrollBar,隐藏原生滚动条);
     // snap 吸附挂在滚动容器上,内部 ul 只做 flex 布局
     const scroll = wrapper.querySelector('[data-slot="scroll-shadow"]') as HTMLElement;
     expect(scroll).toBeTruthy();
     expect(scroll.getAttribute('data-orientation')).toBe('horizontal');
-    expect(scroll.className).toContain('scroll-shadow');
+    expect(scroll.className).toContain('scroll-fade-x');
+    expect(scroll.className).toContain('no-scrollbar');
     expect(scroll.className).toContain('snap-x');
     expect(scroll.className).toContain('snap-proximity');
     const list = wrapper.querySelector('ul') as HTMLElement;
@@ -376,7 +377,7 @@ describe('T024-B · 键盘可访问性(jsdom 可断言面)', () => {
   });
 
   it('B1 卡片播放入口 = 整块底板热区(键盘 Tab 可达,无可见按钮)', () => {
-    const { container } = renderWorld(
+    renderWorld(
       <ChannelTile
         row={WALKTHROUGH_CHANNEL}
         nowIso={LIVE_REDESIGN_NOW_ISO}
@@ -384,10 +385,9 @@ describe('T024-B · 键盘可访问性(jsdom 可断言面)', () => {
         onRequireAuth={vi.fn()}
       />,
     );
-    // 瓦片为 HeroUI Card 容器(card 类)+ group(focus-within 联动中央 ▶);
-    // 不再覆盖 Card 的 padding/圆角/阴影等原生样式
-    const article = container.querySelector('article') as HTMLElement;
-    expect(article.className).toContain('card');
+    // 瓦片容器 = article(语义与布局契约不变)
+    // + group(focus-within 联动中央 ▶)
+    const article = screen.getByRole('article', { name: '频道 星光影城' });
     expect(article.className).toContain('group');
     // 参考图片卡:海报通栏铺满,Card 去内边距并裁切圆角(信息区自带 p-4)
     expect(article.className).toContain('p-0');
@@ -399,7 +399,7 @@ describe('T024-B · 键盘可访问性(jsdom 可断言面)', () => {
     expect(playTarget.querySelector('svg')).toBeNull();
     // 右下常驻播放/收藏钮与中央悬浮钮均已按产品要求移除
     expect(article.querySelector('button[aria-label="播放 星光影城 当前直播"]')).toBeNull();
-    // 信息区节目名按钮(HeroUI ghost sm,焦点环走组件原生状态)
+    // 信息区节目名按钮(ghost sm,焦点环走组件原生状态)
     expect(screen.getByRole('button', { name: '星际回响' })).toBeTruthy();
   });
 

@@ -7,15 +7,10 @@
  * - 数据访问(T026):经 profiles-api(privateFetch 档,会话作用域)挂载即取,不入共享查询缓存。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  ScrollShadow,
-  Spinner,
-} from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { ScrollShadow } from '@/components/ui/scroll-shadow';
+import { Spinner } from '@/components/ui/spinner';
 import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useOptionalSession } from '../../app/session-provider';
 import type { ProfileSummary } from '../../app/session-types';
@@ -206,24 +201,25 @@ export function ProfilePickerStep({ onPick, onCancel }: ProfilePickerStepProps):
     <div className="flex flex-col gap-4">
       {loading && profiles === null ? (
         <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted" role="status">
-          <Spinner size="sm" />
+          {/* 基线 HeroUI Spinner size="sm" = spinner--sm = size-4(16px);审查报告的 22px 是旋转包围盒(16√2),不改尺寸 */}
+          <Spinner className="size-4 text-accent" aria-hidden="true" />
           正在加载档案…
         </div>
       ) : null}
 
       {error !== null ? (
         <div className="flex flex-col gap-3">
-          <Alert status="danger">
+          <Alert variant="destructive">
             <AlertContent>
               <AlertTitle>无法加载选档列表</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </AlertContent>
           </Alert>
           <div className="flex justify-end gap-2">
-            <Button variant="tertiary" size="sm" onPress={onCancel}>
+            <Button variant="secondary" size="sm" className="text-foreground" onPress={onCancel}>
               取消
             </Button>
-            <Button variant="primary" size="sm" onPress={() => void load()}>
+            <Button variant="default" size="sm" onPress={() => void load()}>
               重试
             </Button>
           </div>
@@ -244,8 +240,7 @@ export function ProfilePickerStep({ onPick, onCancel }: ProfilePickerStepProps):
               />
               <Button
                 ref={leftArrowRef}
-                isIconOnly
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
                 aria-label="向左滚动档案列表"
                 className="absolute left-0 top-14 z-20 -translate-y-1/2 rounded-full shadow-md"
@@ -266,8 +261,7 @@ export function ProfilePickerStep({ onPick, onCancel }: ProfilePickerStepProps):
               />
               <Button
                 ref={rightArrowRef}
-                isIconOnly
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
                 aria-label="向右滚动档案列表"
                 className="absolute right-0 top-14 z-20 -translate-y-1/2 rounded-full shadow-md"
@@ -360,7 +354,7 @@ export function ProfilePickerStep({ onPick, onCancel }: ProfilePickerStepProps):
           ) : (
             <span />
           )}
-          <Button variant="tertiary" size="sm" onPress={onCancel}>
+          <Button variant="secondary" size="sm" className="text-foreground" onPress={onCancel}>
             取消
           </Button>
         </div>

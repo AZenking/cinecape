@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Button, Input, Label, TextField } from '@heroui/react';
+import { TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { PublicMediaPageDto } from '@hmp/shared';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys, type CatalogFilters } from '../../shared/query/keys';
@@ -79,7 +82,7 @@ function ModeSwitch({ online }: { online: boolean }): ReactNode {
     <div role="group" aria-label="浏览模式" className="flex flex-wrap items-center gap-1">
       <Button
         size="sm"
-        variant={online ? 'ghost' : 'primary'}
+        variant={online ? 'ghost' : 'default'}
         aria-pressed={!online}
         onPress={() => {
           void navigate('/vod');
@@ -89,7 +92,7 @@ function ModeSwitch({ online }: { online: boolean }): ReactNode {
       </Button>
       <Button
         size="sm"
-        variant={online ? 'primary' : 'ghost'}
+        variant={online ? 'default' : 'ghost'}
         aria-pressed={online}
         onPress={() => {
           void navigate('/vod?mode=online');
@@ -205,9 +208,9 @@ export function VodCatalogPage(): ReactNode {
             }}
           >
             {/* RAC 受控值/变更在 TextField 根(onChange 收 string);Input 只承载外观 */}
-            <TextField className="w-64" value={draft} onChange={setDraft}>
-              <Label>搜索点播</Label>
-              <Input placeholder="按标题搜索" autoComplete="off" />
+            <TextField className="flex w-64 flex-col gap-1" value={draft} onChange={setDraft}>
+              <Label className="leading-5">搜索点播</Label>
+              <Input className="h-auto px-3 py-2 sm:text-sm" placeholder="按标题搜索" autoComplete="off" />
             </TextField>
             <Button variant="secondary" size="sm" onPress={submitSearch}>
               搜索
@@ -220,7 +223,7 @@ export function VodCatalogPage(): ReactNode {
                 <Button
                   key={filter.value}
                   size="sm"
-                  variant={active ? 'primary' : 'ghost'}
+                  variant={active ? 'default' : 'ghost'}
                   aria-pressed={active}
                   onPress={() => {
                     updateParams({ type: filter.value, page: 1 });

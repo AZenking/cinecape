@@ -38,9 +38,9 @@ interface ProfileSummaryDto {
   isMain: boolean;
 }
 
-/** 认证弹层(HeroUI Modal data-slot 区分播放面) */
+/** 认证弹层:role + 排除播放面(应用契约 testid 区分);弹层名随步骤变化,不按 name 锚定 */
 function authDialog(page: Page): Locator {
-  return page.locator('[role="dialog"][data-slot="modal-dialog"]');
+  return page.locator('[role="dialog"]:not([data-testid="playback-surface"])');
 }
 
 async function expectStep(page: Page, title: string): Promise<void> {
@@ -484,7 +484,7 @@ test.describe('T137 · 键盘完成全部主流程(1280×768)', () => {
       await page.keyboard.press('Tab');
       const inside = await page.evaluate(() => {
         const active = document.activeElement;
-        const modal = document.querySelector('[role="dialog"][data-slot="modal-dialog"]');
+        const modal = document.querySelector('[role="dialog"]:not([data-testid="playback-surface"])');
         return active !== null && modal !== null && (modal === active || modal.contains(active));
       });
       expect(inside, `登录弹窗第 ${tab + 1} 次 Tab 后焦点逃出弹层`).toBe(true);
@@ -504,7 +504,7 @@ test.describe('T137 · 键盘完成全部主流程(1280×768)', () => {
     await expect(firstField).toBeVisible();
     const focusInDialog = await page.evaluate(() => {
       const active = document.activeElement;
-      const modal = document.querySelector('[role="dialog"][data-slot="modal-dialog"]');
+      const modal = document.querySelector('[role="dialog"]:not([data-testid="playback-surface"])');
       return active !== null && modal !== null && (modal === active || modal.contains(active));
     });
     expect(focusInDialog, '弹窗打开后焦点应进入弹层(FR-044)').toBe(true);

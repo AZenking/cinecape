@@ -5,7 +5,7 @@
  *   选中只切换「正在管理的成员」,姓名、主档案与停用标识始终保留;新增成员固定在
  *   页头,不随选择变化;
  * - 所选成员详情卡承载原有动作(编辑与 PIN / 转移主档案 / 清除 PIN / 停用成员),
- *   全部操作仍弹层化:新增成员/编辑与 PIN/主档案转移均由 HeroUI Modal 承载
+ *   全部操作仍弹层化:新增成员/编辑与 PIN/主档案转移均由 shadcn Dialog 承载
  *   (组件挂载即开弹层,取消/成功经父层状态卸载;停用/清 PIN 与单次密码确认本就是 Modal);
  * - 档案列表 + 家庭设置经 useAppQuery(settings.profiles 键,合并读取,硬请求 +
  *   isPending 门控 / isError RetryableAlert(formatApiError + 重试)/ 成功出主体);
@@ -25,7 +25,13 @@
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Button, Checkbox, Form, Input, Label, Modal, Radio, RadioGroup, TextField } from '@heroui/react';
+import { Form, TextField } from 'react-aria-components';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { LoadingSpinner, PinField, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -75,7 +81,7 @@ export function SettingsProfilesPage(): ReactNode {
   }, [profilesQuery.isError, profilesQuery.error, access]);
 
   /**
-   * 主档案转移完成提示:统一走 HeroUI Toast(AppToastRegion 挂应用根部,
+   * 主档案转移完成提示:统一走 useAppToast(Sonner,AppToastRegion 挂应用根部,
    * 页面卸载/路由跳转后仍可见)。013(ADR-0017):客户端无锁态可翻 ——
    * 主档案转移已服务端撤销授权事实,会话刷新后按新身份收敛;
    * 直接回首页,管理页由路由守卫/403 分类兜底。
@@ -108,7 +114,7 @@ export function SettingsProfilesPage(): ReactNode {
         description="为家人保留独立的观看空间"
         actions={
           <Button
-            variant="primary"
+            variant="default"
             size="sm"
             data-testid="create-profile-open"
             onPress={() => {
@@ -277,7 +283,7 @@ function ProfileDetailCard({
   return (
     <section
       aria-label={`成员详情:${profile.name}`}
-      className="flex flex-col gap-4 rounded-2xl border border-white/[0.06] bg-surface/50 p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-surface/50 p-5"
       data-testid="profile-detail"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -427,87 +433,77 @@ function CreateProfileForm({
 
   const pinError = error === 'PIN 必须为 6 位数字' ? error : undefined;
 
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):组件挂载即开(creating 驱动),
+  // 取消/创建成功经父层卸载。DialogTitle = RAC Heading slot="title",弹层名仍为「新建档案」。
+  // Radio/Checkbox 为定宽独立控件,可见标签作 htmlFor 兄弟节点(点击标签同样切换)。
   return (
-    /* 弹层承载:本组件挂载即开 Modal(creating=true 驱动);取消/创建成功经父层卸载。
-       提交按钮留在 Form 内(Enter 提交语义不变);字段与错误呈现逻辑逐字保留。 */
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next) {
           onCancel();
         }
       }}
+      showCloseButton={false}
+      className="sm:max-w-md"
+      data-testid="create-profile-modal"
     >
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="md">
-          <Modal.Dialog aria-label="新建档案" data-testid="create-profile-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">新建档案</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <Form onSubmit={handleSubmit} className="flex flex-col" aria-label="新建档案">
-                <TextField className="w-full" value={name} onChange={setName}>
-                  <Label>档案名称</Label>
-                  <Input name="name" maxLength={50} />
-                </TextField>
-                <AvatarPicker
-                  value={avatar}
-                  name={name.trim() === '' ? '新成员' : name.trim()}
-                  onChange={setAvatar}
-                />
-                <RadioGroup
-                  className="flex gap-4 text-sm"
-                  name="profile-type"
-                  value={type}
-                  onChange={(value) => setType(value as 'adult' | 'child')}
-                >
-                  <Label>类型</Label>
-                  <Radio value="child">
-                    <Radio.Content>
-                      <Radio.Control><Radio.Indicator /></Radio.Control>
-                      儿童
-                    </Radio.Content>
-                  </Radio>
-                  <Radio value="adult">
-                    <Radio.Content>
-                      <Radio.Control><Radio.Indicator /></Radio.Control>
-                      成人
-                    </Radio.Content>
-                  </Radio>
-                </RadioGroup>
-                <PinField
-                  name="pin"
-                  label="PIN(可选,6 位数字)"
-                  value={pin}
-                  onValueChange={setPin}
-                  isRequired={false}
-                  errorMessage={pinError}
-                  isInvalid={pinError !== undefined}
-                  description="不填则选择时无需 PIN"
-                />
-                <Checkbox isSelected={isDefault} onChange={setIsDefault}>
-                  <Checkbox.Content>
-                    <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                    设为默认观看档案
-                  </Checkbox.Content>
-                </Checkbox>
-                {error !== null && pinError === undefined ? (
-                  <p role="alert" className="text-sm text-danger">{error}</p>
-                ) : null}
-                <div className="flex justify-end gap-2 pt-1">
-                  <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
-                    取消
-                  </Button>
-                  <Button type="submit" variant="primary" size="sm" data-testid="create-profile-submit">
-                    创建
-                  </Button>
-                </div>
-              </Form>
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">新建档案</DialogTitle>
+      </DialogHeader>
+      <Form onSubmit={handleSubmit} className="flex flex-col" aria-label="新建档案">
+        <TextField className="flex w-full flex-col gap-1" value={name} onChange={setName}>
+          <Label>档案名称</Label>
+          <Input name="name" maxLength={50} />
+        </TextField>
+        <AvatarPicker
+          value={avatar}
+          name={name.trim() === '' ? '新成员' : name.trim()}
+          onChange={setAvatar}
+        />
+        <RadioGroup
+          className="flex gap-4 text-sm"
+          name="profile-type"
+          value={type}
+          onChange={(value) => setType(value as 'adult' | 'child')}
+        >
+          <Label>类型</Label>
+          <div className="flex items-center gap-2">
+            <RadioGroupItem id="create-profile-type-child" value="child" />
+            <Label htmlFor="create-profile-type-child">儿童</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <RadioGroupItem id="create-profile-type-adult" value="adult" />
+            <Label htmlFor="create-profile-type-adult">成人</Label>
+          </div>
+        </RadioGroup>
+        <PinField
+          name="pin"
+          label="PIN(可选,6 位数字)"
+          value={pin}
+          onValueChange={setPin}
+          isRequired={false}
+          errorMessage={pinError}
+          isInvalid={pinError !== undefined}
+          description="不填则选择时无需 PIN"
+        />
+        <div className="flex items-center gap-2">
+          <Checkbox id="create-profile-default" isSelected={isDefault} onChange={setIsDefault} />
+          <Label htmlFor="create-profile-default">设为默认观看档案</Label>
+        </div>
+        {error !== null && pinError === undefined ? (
+          <p role="alert" className="text-sm text-danger">{error}</p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
+            取消
+          </Button>
+          <Button type="submit" variant="default" size="sm" data-testid="create-profile-submit">
+            创建
+          </Button>
+        </div>
+      </Form>
+    </Dialog>
   );
 }
 
@@ -587,105 +583,101 @@ function EditProfileForm({
         throw cause; // 密码路径:弹层保持并呈现服务端稳定文案
       });
 
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):组件挂载即开(editing 驱动),
+  // 取消/保存成功经父层卸载。含 PIN 保存时弹单次密码确认(嵌套 Dialog)。
+  // 弹层可访问名仍为「编辑档案 {name}」(aria-label),可见标题保留版本号文案。
   return (
-    /* 弹层承载:本组件挂载即开 Modal(editing 驱动);取消/保存成功经父层卸载。
-       提交按钮留在 Form 内(Enter 提交语义不变);含 PIN 保存时弹单次密码确认(嵌套 Modal)。 */
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next) {
           onCancel();
         }
       }}
+      showCloseButton={false}
+      className="sm:max-w-md"
+      data-testid="edit-profile-modal"
     >
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="md">
-          <Modal.Dialog aria-label={`编辑档案 ${profile.name}`} data-testid="edit-profile-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">{`编辑档案(版本 ${profile.version})`}</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              <Form
-                onSubmit={(event: FormEvent<HTMLFormElement>) => {
-                  event.preventDefault();
-                  if (!dirty) {
-                    return;
-                  }
-                  if (name.trim() === '') {
-                    setError('档案名称不能为空');
-                    return;
-                  }
-                  if (pin !== '' && !/^\d{6}$/.test(pin)) {
-                    setError('PIN 必须为 6 位数字');
-                    return;
-                  }
-                  setError(null);
-                  // 013/ADR-0017 条件密码:本次提交含 PIN 设置 → 弹单次密码确认;否则直接保存
-                  if (pin !== '') {
-                    setPasswordOpen(true);
-                  } else {
-                    void submit();
-                  }
-                }}
-                className="flex flex-col"
-                aria-label={`编辑档案 ${profile.name}`}
-              >
-                <TextField className="w-full" value={name} onChange={setName}>
-                  <Label>名称</Label>
-                  <Input name="name" maxLength={50} />
-                </TextField>
-                <AvatarPicker
-                  value={avatar}
-                  name={name.trim() === '' ? profile.name : name.trim()}
-                  color={profileAvatarColor(profile)}
-                  onChange={setAvatar}
-                  isSaving={patchProfile.isPending}
-                />
-                <PinField
-                  name="pin"
-                  label={profile.pinProtected ? '重设 PIN(留空保持不变;主档案不可清除 PIN)' : '设置 PIN(可选,6 位数字)'}
-                  value={pin}
-                  onValueChange={setPin}
-                  isRequired={false}
-                  errorMessage={pinError}
-                  isInvalid={pinError !== undefined}
-                  description={
-                    profile.pinProtected
-                      ? '留空保持不变;重设 PIN 需验证主账号密码(单次)'
-                      : '留空则选择时无需 PIN;设置 PIN 需验证主账号密码(单次)'
-                  }
-                />
-                <Checkbox isSelected={isDefault} onChange={setIsDefault}>
-                  <Checkbox.Content>
-                    <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                    设为默认观看档案
-                  </Checkbox.Content>
-                </Checkbox>
-                {error !== null && pinError === undefined ? (
-                  <p role="alert" className="text-sm text-danger">{error}</p>
-                ) : null}
-                <div className="flex justify-end gap-2 pt-1">
-                  <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
-                    取消
-                  </Button>
-                  <Button type="submit" variant="primary" size="sm" isDisabled={!dirty}>
-                    保存
-                  </Button>
-                </div>
-                <PasswordConfirmModal
-                  open={passwordOpen}
-                  title="保存 PIN 修改"
-                  description={`将为档案「${profile.name}」设置新 PIN(高危变更,单次密码验证)。`}
-                  submitLabel="确认保存"
-                  onSubmit={(password: string) => submit(password)}
-                  onClose={() => setPasswordOpen(false)}
-                />
-              </Form>
-            </Modal.Body>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+      <DialogHeader>
+        <DialogTitle aria-label={`编辑档案 ${profile.name}`} className="text-base font-semibold">
+          {`编辑档案(版本 ${profile.version})`}
+        </DialogTitle>
+      </DialogHeader>
+      <Form
+        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          if (!dirty) {
+            return;
+          }
+          if (name.trim() === '') {
+            setError('档案名称不能为空');
+            return;
+          }
+          if (pin !== '' && !/^\d{6}$/.test(pin)) {
+            setError('PIN 必须为 6 位数字');
+            return;
+          }
+          setError(null);
+          // 013/ADR-0017 条件密码:本次提交含 PIN 设置 → 弹单次密码确认;否则直接保存
+          if (pin !== '') {
+            setPasswordOpen(true);
+          } else {
+            void submit();
+          }
+        }}
+        className="flex flex-col"
+        aria-label={`编辑档案 ${profile.name}`}
+      >
+        <TextField className="flex w-full flex-col gap-1" value={name} onChange={setName}>
+          <Label>名称</Label>
+          <Input name="name" maxLength={50} />
+        </TextField>
+        <AvatarPicker
+          value={avatar}
+          name={name.trim() === '' ? profile.name : name.trim()}
+          color={profileAvatarColor(profile)}
+          onChange={setAvatar}
+          isSaving={patchProfile.isPending}
+        />
+        <PinField
+          name="pin"
+          label={profile.pinProtected ? '重设 PIN(留空保持不变;主档案不可清除 PIN)' : '设置 PIN(可选,6 位数字)'}
+          value={pin}
+          onValueChange={setPin}
+          isRequired={false}
+          errorMessage={pinError}
+          isInvalid={pinError !== undefined}
+          description={
+            profile.pinProtected
+              ? '留空保持不变;重设 PIN 需验证主账号密码(单次)'
+              : '留空则选择时无需 PIN;设置 PIN 需验证主账号密码(单次)'
+          }
+        />
+        <div className="flex items-center gap-2">
+          <Checkbox id="edit-profile-default" isSelected={isDefault} onChange={setIsDefault} />
+          <Label htmlFor="edit-profile-default">设为默认观看档案</Label>
+        </div>
+        {error !== null && pinError === undefined ? (
+          <p role="alert" className="text-sm text-danger">{error}</p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="ghost" size="sm" onPress={onCancel}>
+            取消
+          </Button>
+          <Button type="submit" variant="default" size="sm" isDisabled={!dirty}>
+            保存
+          </Button>
+        </div>
+        <PasswordConfirmModal
+          open={passwordOpen}
+          title="保存 PIN 修改"
+          description={`将为档案「${profile.name}」设置新 PIN(高危变更,单次密码验证)。`}
+          submitLabel="确认保存"
+          onSubmit={(password: string) => submit(password)}
+          onClose={() => setPasswordOpen(false)}
+        />
+      </Form>
+    </Dialog>
   );
 }
 
@@ -758,83 +750,79 @@ function TransferMainModal({
       });
   };
 
+  // shadcn Dialog(RAC ModalOverlay/Modal/Dialog):主档案转移模块化弹层。
+  // 转移确认按钮(下一步输密码)留在 footer;单次密码确认为嵌套 Dialog。
+  // Radio 为定宽独立控件,可见标签作 htmlFor 兄弟节点(点击标签同样选中)。
   return (
-    /* 弹层承载:主档案转移本就是模块化操作,统一 HeroUI Modal(原页面内联卡片改为弹层)。
-       转移确认按钮(下一步输密码)留在 Modal.Footer;单次密码确认为嵌套 Modal。 */
-    <Modal.Root
+    <Dialog
       isOpen
       onOpenChange={(next: boolean) => {
         if (!next) {
           onClose();
         }
       }}
+      showCloseButton={false}
+      className="sm:max-w-lg"
+      data-testid="transfer-main-modal"
     >
-      <Modal.Backdrop>
-        <Modal.Container placement="center" size="lg">
-          <Modal.Dialog aria-label="主档案转移(三项版本校验)" data-testid="transfer-main-modal">
-            <Modal.Header>
-              <Modal.Heading className="text-base font-semibold">主档案转移(三项版本校验)</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body>
-              {candidates.length === 0 ? (
-                <p className="text-sm text-muted">
-                  没有可转移的目标:目标必须为「可用 + 成人 + 已设 PIN」的档案。请先为某个成人档案设置 PIN。
-                </p>
-              ) : (
-                <>
-                  <RadioGroup
-                    className="flex flex-col gap-2 text-sm"
-                    name="transfer-target"
-                    value={targetId ?? ''}
-                    onChange={setTargetId}
-                  >
-                    <Label>选择新主档案</Label>
-                    {candidates.map((profile) => (
-                      <Radio key={profile.id} value={profile.id}>
-                        <Radio.Content>
-                          <Radio.Control><Radio.Indicator /></Radio.Control>
-                          {profile.name}(版本 {profile.version})
-                        </Radio.Content>
-                      </Radio>
-                    ))}
-                  </RadioGroup>
-                  {error !== null ? (
-                    <p role="alert" className="text-sm text-danger">{error}</p>
-                  ) : null}
-                  <PasswordConfirmModal
-                    open={confirmOpen}
-                    title="确认转移主档案"
-                    description={
-                      target !== null && currentMain !== null
-                        ? `家庭主档案版本 ${data.household.mainProfileVersion} / 现任「${currentMain.name}」版本 ${currentMain.version} / 目标「${target.name}」版本 ${target.version}。完成后所有设置解锁失效。`
-                        : ''
-                    }
-                    submitLabel="确认转移"
-                    onSubmit={submit}
-                    onClose={() => setConfirmOpen(false)}
-                  />
-                </>
-              )}
-            </Modal.Body>
-            {candidates.length === 0 ? null : (
-              <Modal.Footer className="flex justify-end gap-2 pt-2">
-                <Button variant="ghost" size="sm" onPress={onClose}>
-                  取消
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  isDisabled={target === null}
-                  onPress={() => setConfirmOpen(true)}
-                  data-testid="transfer-main-open"
-                >
-                  转移(下一步输密码)
-                </Button>
-              </Modal.Footer>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal.Root>
+      <DialogHeader>
+        <DialogTitle className="text-base font-semibold">主档案转移(三项版本校验)</DialogTitle>
+      </DialogHeader>
+      {candidates.length === 0 ? (
+        <p className="text-sm text-muted">
+          没有可转移的目标:目标必须为「可用 + 成人 + 已设 PIN」的档案。请先为某个成人档案设置 PIN。
+        </p>
+      ) : (
+        <>
+          <RadioGroup
+            className="flex flex-col gap-2 text-sm"
+            name="transfer-target"
+            value={targetId ?? ''}
+            onChange={setTargetId}
+          >
+            <Label>选择新主档案</Label>
+            {candidates.map((profile) => (
+              <div key={profile.id} className="flex items-center gap-2">
+                <RadioGroupItem id={`transfer-target-${profile.id}`} value={profile.id} />
+                <Label htmlFor={`transfer-target-${profile.id}`}>
+                  {profile.name}(版本 {profile.version})
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+          {error !== null ? (
+            <p role="alert" className="text-sm text-danger">{error}</p>
+          ) : null}
+          <PasswordConfirmModal
+            open={confirmOpen}
+            title="确认转移主档案"
+            description={
+              target !== null && currentMain !== null
+                ? `家庭主档案版本 ${data.household.mainProfileVersion} / 现任「${currentMain.name}」版本 ${currentMain.version} / 目标「${target.name}」版本 ${target.version}。完成后所有设置解锁失效。`
+                : ''
+            }
+            submitLabel="确认转移"
+            onSubmit={submit}
+            onClose={() => setConfirmOpen(false)}
+          />
+        </>
+      )}
+      {candidates.length === 0 ? null : (
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="ghost" size="sm" onPress={onClose}>
+            取消
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            isDisabled={target === null}
+            onPress={() => setConfirmOpen(true)}
+            data-testid="transfer-main-open"
+          >
+            转移(下一步输密码)
+          </Button>
+        </div>
+      )}
+    </Dialog>
   );
 }

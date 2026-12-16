@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Tooltip } from '@heroui/react';
+import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip';
 
 /**
  * ChannelIdentityBadge —— 014 实施期呈现修订(维护者指令 2026-11-08,ui.md §1 修订记录):
  * 卡片右上角频道身份角标,取代原「底板大首字」主视觉(ChannelTile/NowHero;接入点应用)。
  *
  * 呈现规则(回退链,FR-007 的修订表达):
- * - posterRef 非空、img 加载中/失败 → 频道名 chip(截断 + HeroUI Tooltip 全名);
+ * - posterRef 非空、img 加载中/失败 → 频道名 chip(截断 + Tooltip 全名);
  *   img onLoad → Logo 圆角衬底盒淡入(名称退场,互斥观感);
  *   onError → 卸载 img、名称 chip 恢复 —— 身份任一相位不缺位(无裂图/无空白/无错误文案)。
  * - posterRef null → 频道名 chip。
- * - 频道名过长:hmp-truncate 截断 + Tooltip 展全名(HeroUI Tooltip,宪章技术约束 5
- *   「提示」组件走 HeroUI。文档依据:.heroui-docs/react components/(overlays)/tooltip.mdx
- *   与 demos/cn/tooltip/{basic,placement}.tsx,获取日期 2026-11-08,实装 3.2.6)。
+ * - 频道名过长:hmp-truncate 截断 + Tooltip 展全名(shadcn aria Tooltip/TooltipTrigger,
+ *   同为 RAC 底层;观感经 className 对齐原 overlay 面)。
  *
  * 结构与定位:
  * - 角标定位由宿主经 className 传入(ChannelTile:`absolute right-2 top-2`;
@@ -69,21 +68,24 @@ export function ChannelIdentityBadge({
   const loaded = posterRef !== null && phase.phase === 'loaded';
 
   /** 名称 chip:截断 + Tooltip 全名(有 Logo 时仅在加载中/失败相位出现)。
-   *  必须显式 Tooltip.Trigger:v3 无 Trigger 包装时不挂任何 hover 事件(实测探针结论)。 */
+   *  TooltipTrigger 包「触发元素 + Tooltip」两个 children(RAC 契约)。 */
   const nameChip = (
-    <Tooltip delay={0}>
-      <Tooltip.Trigger>
-        <span
-          data-testid="identity-name"
-          className={`inline-flex cursor-default items-center rounded-sm bg-background/75 px-1.5 py-0.5 text-xs leading-4 text-foreground backdrop-blur-sm ${
-            large ? 'max-w-[9rem]' : 'max-w-[10rem]'
-          }`}
-        >
-          <span className="hmp-truncate">{channelTitle}</span>
-        </span>
-      </Tooltip.Trigger>
-      <Tooltip.Content placement="bottom">{channelTitle}</Tooltip.Content>
-    </Tooltip>
+    <TooltipTrigger delay={0}>
+      <span
+        data-testid="identity-name"
+        className={`inline-flex cursor-default items-center rounded-sm bg-background/75 px-1.5 py-0.5 text-xs leading-4 text-foreground backdrop-blur-sm ${
+          large ? 'max-w-[9rem]' : 'max-w-[10rem]'
+        }`}
+      >
+        <span className="hmp-truncate">{channelTitle}</span>
+      </span>
+      <Tooltip
+        placement="bottom"
+        className="break-all rounded-xl bg-overlay p-2 text-foreground shadow-overlay"
+      >
+        {channelTitle}
+      </Tooltip>
+    </TooltipTrigger>
   );
 
   /** Logo 衬底盒:圆角 + token 衬底,img object-contain(透明底 PNG 直接呈现,不做图片再处理) */

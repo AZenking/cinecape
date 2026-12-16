@@ -1,6 +1,23 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { AlertDialog, Button, Card, Chip, ListBox, Select, Spinner } from '@heroui/react';
-import { AlertTriangle, ArchiveRestore, FileArchive, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArchiveRestore, CircleAlert, FileArchive, RefreshCw, Trash2, TriangleAlert, X } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppQuery } from '../../shared/query/hooks';
 import { queryKeys } from '../../shared/query/keys';
@@ -197,20 +214,18 @@ export function SettingsDataGovernance(): ReactNode {
         value={String(retentionDays)}
         onChange={(value) => setRetentionDays(Number(value ?? 30))}
       >
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
+        <SelectTrigger>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
             {RETENTION_OPTIONS.map((days) => (
-              <ListBox.Item key={String(days)} id={String(days)} textValue={`${days} 天`}>
+              <SelectItem key={String(days)} id={String(days)} textValue={`${days} 天`}>
                 {days} 天
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
+              </SelectItem>
             ))}
-          </ListBox>
-        </Select.Popover>
+          </SelectGroup>
+        </SelectContent>
       </Select>
     </div>
   );
@@ -220,7 +235,7 @@ export function SettingsDataGovernance(): ReactNode {
       <div className="flex flex-col gap-5">
         <SettingsPageHeader description={null} />
         <div className="flex items-center gap-2 py-16 text-sm text-muted">
-          <Spinner size="sm" /> 正在统计可清理数据…
+          <Spinner className="size-4" /> 正在统计可清理数据…
         </div>
       </div>
     );
@@ -262,43 +277,47 @@ export function SettingsDataGovernance(): ReactNode {
         {cards.map(({ target, count }) => {
           const meta = TARGET_META[target];
           return (
-            <Card key={target} className="rounded-2xl border border-border/40 bg-surface/50 p-0 shadow-none">
-              <Card.Content className="flex h-full flex-col gap-3 p-4">
+            <Card key={target} className="rounded-2xl border border-border/40 bg-surface/50 p-0 shadow-none ring-0">
+              <CardContent className="flex h-full flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                     <span className="text-muted">{meta.icon}</span>
                     {meta.title}
                   </div>
-                  <Chip size="sm" variant="soft" color="default" className="text-xs">
+                  <Badge className="bg-default-soft px-1 text-default-soft-foreground">
                     {count}
-                  </Chip>
+                  </Badge>
                 </div>
                 <p className="flex-1 text-sm leading-relaxed text-muted">{meta.description}</p>
                 <Button
                   size="sm"
-                  variant={target === 'archived-sources' ? 'danger-soft' : 'secondary'}
-                  className="self-start"
+                  variant="secondary"
+                  className={
+                    target === 'archived-sources'
+                      ? 'self-start bg-danger-soft text-danger-soft-foreground hover:bg-danger-soft-hover data-[hovered=true]:bg-danger-soft-hover'
+                      : 'self-start'
+                  }
                   isPending={preparing === target}
                   onPress={() => void prepareCleanup(target)}
                 >
                   预览并清理
                 </Button>
-              </Card.Content>
+              </CardContent>
             </Card>
           );
         })}
       </div>
 
-      <Card className="rounded-2xl border border-border/40 bg-surface/40 p-0 shadow-none">
-        <Card.Content className="flex flex-col gap-3 p-4">
+      <Card className="rounded-2xl border border-border/40 bg-surface/40 p-0 shadow-none ring-0">
+        <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-foreground">已归档来源</h3>
               <p className="text-sm text-muted">归档来源已停用并从常规列表隐藏；可恢复或永久清理。</p>
             </div>
-            <Chip size="sm" variant="soft" color="default" className="text-xs">
+            <Badge className="bg-default-soft px-1 text-default-soft-foreground">
               {data.archivedSources.length} 个
-            </Chip>
+            </Badge>
           </div>
           {data.archivedSources.length === 0 ? (
             <p className="rounded-xl border border-border/40 bg-surface-secondary/20 p-3 text-sm text-muted">
@@ -311,9 +330,9 @@ export function SettingsDataGovernance(): ReactNode {
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium text-foreground">{source.name}</span>
-                      <Chip size="sm" variant="soft" color="default" className="text-xs uppercase">
+                      <Badge className="bg-default-soft px-1 uppercase text-default-soft-foreground">
                         {source.kind}
-                      </Chip>
+                      </Badge>
                     </div>
                     <span className="text-sm text-muted">
                       归档于 {formatDateTimeInZone(source.archivedAt, timezone, { seconds: true })}
@@ -327,16 +346,17 @@ export function SettingsDataGovernance(): ReactNode {
                       onPress={() => void restoreSource(source)}
                       data-testid={`governance-restore-${source.id}`}
                     >
-                      <ArchiveRestore aria-hidden="true" className="size-4" />
+                      <ArchiveRestore aria-hidden="true" data-icon className="size-4" />
                       恢复
                     </Button>
                     <Button
                       size="sm"
-                      variant="danger-soft"
+                      variant="secondary"
+                      className="bg-danger-soft text-danger-soft-foreground hover:bg-danger-soft-hover data-[hovered=true]:bg-danger-soft-hover"
                       onPress={() => setPurgeTarget(source)}
                       data-testid={`governance-purge-${source.id}`}
                     >
-                      <Trash2 aria-hidden="true" className="size-4" />
+                      <Trash2 aria-hidden="true" data-icon className="size-4" />
                       永久清理
                     </Button>
                   </div>
@@ -344,93 +364,119 @@ export function SettingsDataGovernance(): ReactNode {
               ))}
             </ul>
           )}
-        </Card.Content>
+        </CardContent>
       </Card>
 
-      {/* 清理预览确认 */}
-      <AlertDialog.Backdrop
-        isOpen={cleanupTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setCleanupTarget(null);
-            setPreview(null);
-          }
-        }}
-      >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[440px]">
-            <AlertDialog.CloseTrigger />
-            <AlertDialog.Header>
-              <AlertDialog.Icon status={cleanupTarget === 'archived-sources' ? 'danger' : 'warning'} />
-              <AlertDialog.Heading>
-                {cleanupTarget !== null ? `清理${TARGET_META[cleanupTarget].title}？` : '清理数据？'}
-              </AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              {preview === null ? (
-                <p className="text-sm text-muted">正在计算影响…</p>
+      {/* 清理预览确认(shadcn AlertDialog:role=alertdialog 内置;Esc 不关闭,基线交互语义) */}
+      {cleanupTarget !== null ? (
+        <AlertDialog
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) {
+              setCleanupTarget(null);
+              setPreview(null);
+            }
+          }}
+          isKeyboardDismissDisabled
+          className="gap-3 sm:max-w-[440px]"
+        >
+          <Button
+            slot="close"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close"
+            className="absolute end-2 top-2"
+          >
+            <X aria-hidden="true" data-icon />
+          </Button>
+          <AlertDialogHeader className="flex flex-col items-start gap-3 text-left">
+            <AlertDialogMedia
+              className={
+                cleanupTarget === 'archived-sources'
+                  ? 'rounded-full bg-danger-soft text-danger-soft-foreground'
+                  : 'rounded-full bg-warning-soft text-warning-soft-foreground'
+              }
+            >
+              {cleanupTarget === 'archived-sources' ? (
+                <CircleAlert aria-hidden="true" data-icon className="size-5" />
               ) : (
-                <div className="flex flex-col gap-2 text-sm text-muted">
-                  <p>
-                    按 {retentionDays} 天保留期，预计删除 <strong className="text-foreground">{preview.deleted}</strong> 条
-                    {preview.bytesFreed > 0 ? `，释放 ${formatBytes(preview.bytesFreed)}` : ''}。
-                  </p>
-                  {cleanupTarget === 'archived-sources' ? (
-                    <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft/20 p-2 text-sm text-danger">
-                      <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-                      永久清理不可恢复；共享的逻辑频道条目不会被删除。
-                    </p>
-                  ) : null}
-                </div>
+                <TriangleAlert aria-hidden="true" data-icon className="size-5" />
               )}
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button slot="close" variant="tertiary">
-                取消
-              </Button>
-              <Button
-                variant={cleanupTarget === 'archived-sources' ? 'danger' : 'primary'}
-                isPending={running}
-                onPress={() => void runCleanup()}
-              >
-                确认清理
-              </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              {`清理${TARGET_META[cleanupTarget].title}？`}
+            </AlertDialogTitle>
+          </AlertDialogHeader>
+          {preview === null ? (
+            <p className="text-sm text-muted">正在计算影响…</p>
+          ) : (
+            <div className="flex flex-col gap-2 text-sm text-muted">
+              <p>
+                按 {retentionDays} 天保留期，预计删除 <strong className="text-foreground">{preview.deleted}</strong> 条
+                {preview.bytesFreed > 0 ? `，释放 ${formatBytes(preview.bytesFreed)}` : ''}。
+              </p>
+              {cleanupTarget === 'archived-sources' ? (
+                <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft/20 p-2 text-sm text-danger">
+                  <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                  永久清理不可恢复；共享的逻辑频道条目不会被删除。
+                </p>
+              ) : null}
+            </div>
+          )}
+          <div className="mt-2 flex justify-end gap-2">
+            <Button slot="close" variant="secondary" className="text-foreground">
+              取消
+            </Button>
+            <Button
+              variant={cleanupTarget === 'archived-sources' ? 'destructive' : 'default'}
+              isPending={running}
+              onPress={() => void runCleanup()}
+            >
+              确认清理
+            </Button>
+          </div>
+        </AlertDialog>
+      ) : null}
 
       {/* 单条永久清理确认 */}
-      <AlertDialog.Backdrop
-        isOpen={purgeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setPurgeTarget(null);
-        }}
-      >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[440px]">
-            <AlertDialog.CloseTrigger />
-            <AlertDialog.Header>
-              <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>永久清理「{purgeTarget?.name ?? ''}」？</AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              <p className="text-sm leading-relaxed text-muted">
-                将删除该来源的频道线路、节目单、原始快照、同步任务与 EPG 绑定，并从来源表移除。
-                此操作不可恢复；共享的逻辑频道条目不会删除。
-              </p>
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button slot="close" variant="tertiary">
-                取消
-              </Button>
-              <Button variant="danger" isPending={purging} onPress={() => void purgeSource()}>
-                永久清理
-              </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+      {purgeTarget !== null ? (
+        <AlertDialog
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setPurgeTarget(null);
+          }}
+          isKeyboardDismissDisabled
+          className="gap-3 sm:max-w-[440px]"
+        >
+          <Button
+            slot="close"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close"
+            className="absolute end-2 top-2"
+          >
+            <X aria-hidden="true" data-icon />
+          </Button>
+          <AlertDialogHeader className="flex flex-col items-start gap-3 text-left">
+            <AlertDialogMedia className="rounded-full bg-danger-soft text-danger-soft-foreground">
+              <CircleAlert aria-hidden="true" data-icon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>永久清理「{purgeTarget.name}」？</AlertDialogTitle>
+          </AlertDialogHeader>
+          <p className="text-sm leading-relaxed text-muted">
+            将删除该来源的频道线路、节目单、原始快照、同步任务与 EPG 绑定，并从来源表移除。
+            此操作不可恢复；共享的逻辑频道条目不会删除。
+          </p>
+          <div className="mt-2 flex justify-end gap-2">
+            <Button slot="close" variant="secondary" className="text-foreground">
+              取消
+            </Button>
+            <Button variant="destructive" isPending={purging} onPress={() => void purgeSource()}>
+              永久清理
+            </Button>
+          </div>
+        </AlertDialog>
+      ) : null}
     </div>
   );
 }

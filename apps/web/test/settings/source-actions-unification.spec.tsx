@@ -2,7 +2,7 @@
  * A 级体验统一(直播源 × 节目单)契约钉:
  *
  * A1 操作列同一肌肉记忆:立即同步 → 启停开关(+已启用/已停用)→ 更多操作菜单;
- *    原始数据/删除收拢进 HeroUI Dropdown,不再夹排;弹层挂载在菜单之外,
+ *    原始数据/删除收拢进 DropdownMenu,不再夹排;弹层挂载在菜单之外,
  *    菜单收起不卸载已打开的对话框;
  * A2 同步词汇统一(上次同步/尚无成功同步/同步完成);计数明细按来源类型呈现 ——
  *    iptv 不渲染恒 0 的「频道/节目」,epg 才渲染;
@@ -16,7 +16,7 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Toast } from '@heroui/react';
+import { toast } from 'sonner';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
@@ -120,7 +120,7 @@ function actionOrder(row: HTMLElement, testIds: string[]): string[] {
 }
 
 beforeEach(() => {
-  Toast.toast.clear();
+  toast.dismiss();
   fetchCalls = [];
   sourcesFixture = [];
   jobsFixture = {};

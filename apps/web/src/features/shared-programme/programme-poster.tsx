@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  * - `posterRef` 变化时重置失败状态，旧图不残留；
  * - 装饰场景（墙/列表）`alt="" aria-hidden`；详情场景由宿主传 `decorative=false` 并提供可读 alt。
  *
- * HeroUI 无「失败即隐形」的媒体组件；本组件按 014 ChannelLogo 先例以原生 `<img>` 实现
+ * 组件库无「失败即隐形」的媒体组件；本组件按 014 ChannelLogo 先例以原生 `<img>` 实现
  * （非交互装饰/内容节点，不触原生交互控件禁令；语义 token 由宿主容器提供）。
  */
 export interface ProgrammePosterProps {

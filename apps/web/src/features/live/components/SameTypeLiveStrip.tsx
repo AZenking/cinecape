@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@heroui/react';
+import { Button } from '@/components/ui/button';
 import { Play } from 'lucide-react';
 import type { ChannelRowDto } from '@hmp/shared';
 import { useRelatedLiveChannels } from '../hooks/use-related-live-channels';
@@ -15,7 +15,7 @@ import { MediaScroller } from './MediaScroller';
  *   section=group&groupKey 复用既有公共端点(30s 缓存,activeChannelId 换台仅本地过滤
  *   不重发请求);groupKey undefined(频道无分组归属/元数据未就绪)零请求空 ready 态;
  * - 卡片刻意**不复用 ChannelTile**(避免与 US1 对 ChannelTile 的并行改动耦合):
- *   HeroUI Button 轻量瓦片 = 频道名 + posterRef Logo(复用 channel-logo.tsx,接口适配;
+ *   Button 轻量瓦片 = 频道名 + posterRef Logo(复用 channel-logo.tsx,接口适配;
  *   posterRef null 回退首字,与 ChannelLogo 装饰层同观感)+ 当前节目标题 + 播放语义
  *   (lucide Play 图标 + aria「切换到 <频道名>」)。点击经 onSwitch(mediaId, title)
  *   交宿主编排就地换台(T017 Hook),本组件不做任何路由/播放状态机副作用;

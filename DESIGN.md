@@ -1,92 +1,91 @@
 ---
-name: HeroUI Default Theme
-library: "@heroui/react"
-styles: "@heroui/styles"
+name: Cinecape Dark Theme (shadcn/ui, React Aria)
+library: "shadcn/ui (React Aria Components)"
+styles: "apps/web/src/shared/theme/semantic-tokens.css + tokens.css"
 modes:
-  - light
   - dark
-source: "https://github.com/heroui-inc/heroui/blob/v3/packages/styles/themes/default/variables.css"
 ---
 
-# HeroUI Default Theme
+# Cinecape 暗色主题设计契约
 
-Use this file as the visual implementation contract when building a product with HeroUI v3. It describes the default HeroUI theme for designers and coding agents. The theme CSS remains the source of truth.
+本文件是视觉实施契约。组件库为 shadcn/ui(React Aria 版),源码在
+`apps/web/src/components/ui/`;主题变量由本仓库自有 CSS 维护
+(`shared/theme/semantic-tokens.css` 基础契约 + `tokens.css` 项目覆盖),
+数值移植自迁移前基线(3b70c86)的 HeroUI 3.2.6 暗色主题并经实测核对
+(见 `docs/adr/0025-shadcn-ui-migration.md`)。
 
 ## Setup
 
-Install `@heroui/react` and import HeroUI after Tailwind CSS:
+样式经 `apps/web/src/globals.css` 引入:Tailwind CSS v4 在最前,
+tw-animate-css 与 shadcn/tailwind.css 提供动画与工具类,主题层最后。
+根元素固定暗色:`index.html` 的 `<html class="dark">`;不提供亮色覆盖。
 
 ```css
-@import "tailwindcss";
-@import "@heroui/styles";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './shared/theme/index.css';
 ```
-
-Apply the semantic canvas colors at the application root:
-
-```tsx
-<body className="bg-background text-foreground">{children}</body>
-```
-
-Use `class="light"` or `data-theme="light"` for light mode and `class="dark"` or `data-theme="dark"` for dark mode. The `default` theme is the light theme.
 
 ## Design Direction
 
-- Build calm, modern interfaces with a clear content hierarchy.
-- Prefer whitespace, typography, and surface levels over decoration.
-- Use one strong accent for primary actions and reserve status colors for meaning.
-- Compose interfaces from HeroUI components before creating custom primitives.
-- Keep interactions accessible, keyboard friendly, and visibly focused.
-- Let semantic tokens adapt the interface between light and dark modes.
+- 暗色媒体界面基调:近黑画布 `#08090B`、卡片面 `#121317`、品牌琥珀金 `#F59E0B`、
+  文字 zinc-100;琥珀底用近黑字(对比度 > 8:1),悬停提亮 amber-400。
+- 以内容层级、留白、字号与表面层级建立秩序,不做装饰性堆砌。
+- 一个强 accent 用于主操作/焦点/强调;状态色只表达语义。
+- 交互键盘友好、焦点可见(全局 a11y 基线见 `shared/theme/a11y.css`)。
 
 ## Colors
 
-Use semantic HeroUI tokens and Tailwind utilities in product code. Raw values are included for design handoff and visual QA only. Do not branch component code by color mode.
+产品代码只用语义 token 工具类;裸值仅供设计交接与视觉 QA。
 
-| Role | Tailwind utilities | CSS variables | Light | Dark | Purpose |
-| --- | --- | --- | --- | --- | --- |
-| Canvas | `bg-background text-foreground` | `--background`, `--foreground` | `oklch(0.9702 0 0)`, `oklch(0.2103 0.0059 285.89)` | `oklch(12% 0.005 285.823)`, `oklch(0.9911 0 0)` | Page background and primary content |
-| Surface | `bg-surface text-surface-foreground` | `--surface`, `--surface-foreground` | white, foreground | `oklch(0.2103 0.0059 285.89)`, foreground | Cards and non-floating containers |
-| Secondary surface | `bg-surface-secondary` | `--surface-secondary` | `oklch(0.9524 0.0013 286.37)` | `oklch(0.257 0.0037 286.14)` | Nested or lower-emphasis regions |
-| Tertiary surface | `bg-surface-tertiary` | `--surface-tertiary` | `oklch(0.9373 0.0013 286.37)` | `oklch(0.2721 0.0024 247.91)` | Stronger surface separation |
-| Overlay | `bg-overlay text-overlay-foreground` | `--overlay`, `--overlay-foreground` | white, foreground | `oklch(0.2103 0.0059 285.89)`, foreground | Popovers, menus, dialogs, and tooltips |
-| Backdrop | `bg-backdrop` | `--backdrop` | black at 50% | black at 60% | Content dimming behind overlays |
-| Muted content | `text-muted` | `--muted` | `oklch(0.5517 0.0138 285.94)` | `oklch(70.5% 0.015 286.067)` | Supporting text and secondary icons |
-| Neutral action | `bg-default text-default-foreground` | `--default`, `--default-foreground` | `oklch(94% 0.001 286.375)`, eclipse | `oklch(27.4% 0.006 286.033)`, snow | Neutral controls and selected states |
-| Accent | `bg-accent text-accent-foreground` | `--accent`, `--accent-foreground` | `oklch(0.6204 0.195 253.83)`, snow | same as light | Primary actions, focus, and emphasis |
-| Success | `bg-success text-success-foreground` | `--success`, `--success-foreground` | `oklch(0.7329 0.1935 150.81)`, eclipse | same as light | Positive outcomes and completed states |
-| Warning | `bg-warning text-warning-foreground` | `--warning`, `--warning-foreground` | `oklch(0.7819 0.1585 72.33)`, eclipse | `oklch(0.8203 0.1388 76.34)`, eclipse | Caution and attention |
-| Danger | `bg-danger text-danger-foreground` | `--danger`, `--danger-foreground` | `oklch(0.6532 0.2328 25.74)`, snow | `oklch(0.594 0.1967 24.63)`, snow | Errors and destructive actions |
-| Field | `bg-field text-field-foreground` | `--field-background`, `--field-foreground` | white, eclipse | eclipse, foreground | Inputs and interactive fields |
-| Border | `border-border` | `--border` | `oklch(90% 0.004 286.32)` | `oklch(28% 0.006 286.033)` | Component boundaries |
-| Separator | `border-separator` | `--separator` | `oklch(92% 0.004 286.32)` | `oklch(25% 0.006 286.033)` | Quiet structural dividers |
+| 角色 | Tailwind 工具类 | CSS 变量 | 暗色值 | 用途 |
+| --- | --- | --- | --- | --- |
+| 画布 | `bg-background text-foreground` | `--background`, `--foreground` | `#08090b`, `#f4f4f5` | 页面底与主内容 |
+| 卡片面 | `bg-surface text-surface-foreground` | `--surface` | `#121317` | 卡片与非浮层容器 |
+| 次级面 | `bg-surface-secondary` | `--surface-secondary` | `#18181b`(zinc-900) | 抬升面/胶囊底/输入底 |
+| 三级面 | `bg-surface-tertiary` | `--surface-tertiary` | `#27272a`(zinc-800) | 再抬升一档 |
+| 浮层面 | `bg-overlay text-overlay-foreground` | `--overlay` | `#121317` | 弹层/菜单/工具提示 |
+| 遮罩 | `bg-backdrop` | `--backdrop` | `rgba(0,0,0,0.6)` | 弹层背景压暗 |
+| 次级文字 | `text-muted` | `--muted` | `#a1a1aa`(zinc-400) | 支持性文字 |
+| 中性操作 | `bg-default text-default-foreground` | `--default` | `#27272a`, `#f4f4f5` | 中性控件/选中底 |
+| 品牌 | `bg-accent text-accent-foreground` | `--accent` | `#f59e0b`, `#09090b` | 主操作/焦点/强调 |
+| 成功 | `bg-success text-success-foreground` | `--success` | oklch(0.7329 0.1935 150.81) | 正向结果 |
+| 警示 | `bg-warning text-warning-foreground` | `--warning` | oklch(0.8203 0.1388 76.34) | 注意 |
+| 危险 | `bg-danger text-danger-foreground` | `--danger` | oklch(0.594 0.1967 24.63) | 错误/破坏性操作 |
+| 输入 | `bg-field text-field-foreground` | `--field-background` | `var(--surface-secondary)` | 输入控件底 |
+| 描边 | `border-border` | `--border` | `rgb(255 255 255 / 0.1)` | 组件边界发丝线 |
+| 分隔 | `border-separator` | `--separator` | `rgb(255 255 255 / 0.08)` | 安静结构分隔 |
 
-Hover, focus, soft, inverse, and secondary or tertiary border colors are derived with `color-mix()`. Use utilities such as `bg-accent-hover`, `bg-accent-soft`, `text-accent-soft-foreground`, `border-border-secondary`, and `border-separator-secondary` instead of recreating those formulas.
+hover/soft/焦点描边等派生档用 `color-mix()` 定义于 semantic-tokens.css,
+工具类如 `bg-accent-hover`、`bg-accent-soft`、`text-accent-soft-foreground`、
+`border-field-border-hover` 直接消费,不在组件里重造公式。
+shadcn 语义变量别名(primary/card/popover/destructive/ring 等)见 globals.css。
+
+**弱面语义冲突**:本仓库 `--accent` = 品牌琥珀金、`--muted` = 次级文字色,
+与 shadcn 默认的「弱 hover 面/弱背景面」不同。shadcn 组件源码的弱面用法
+按 SHADCN-NOTES 改写表落 surface-secondary/default 等表面 token;新装组件照做。
 
 ## Typography
 
-HeroUI inherits the application's font family and uses Tailwind's type scale. Preserve the component defaults unless the product has its own type system.
+系统字体栈(不引入 Geist 等字体),Tailwind 字号刻度;项目补充高密度元信息档:
+`text-3xs` = 10px、`text-2xs` = 11px(定义于 tokens.css,时间轴/控制栏专用)。
 
-- Use concise, descriptive headings in sentence case.
-- Use `text-foreground` for primary content and `text-muted` for supporting content.
-- Keep body copy readable with a comfortable line height and constrained line length.
-- Use tabular numbers for changing metrics, prices, counters, and aligned numeric data.
-- Avoid all-caps labels except for short, established conventions.
+- 主内容 `text-foreground`,支持性内容 `text-muted`。
+- 时间/进度等变化数字用等宽数字(`hmp-tabular-nums` / `tabular-nums`)。
+- 截断长名称必须同时提供完整可读名(title / aria-label / Tooltip 全名)。
 
 ## Layout
 
-The spacing base is `--spacing: 0.25rem`, giving the system a 4px rhythm through Tailwind spacing utilities.
-
-- Use consistent Tailwind gaps and padding rather than one-off values.
-- Keep related controls and content visually grouped.
-- Constrain wide reading layouts and size containers to their content.
-- Avoid doubling parent and child padding in the same direction.
-- Align sibling cards, controls, labels, and metrics to shared visual anchors.
+间距基数 `--spacing: 0.25rem`(4px 节奏);统一 Tailwind gap/padding,
+相关控件视觉分组,宽阅读布局限宽,避免父子同向双重内边距。
 
 ## Shapes
 
-The base radius is `--radius: 0.5rem` (8px). The default field radius is `--field-radius: calc(var(--radius) * 1.5)` (12px).
+圆角基数 `--radius: 0.5rem`(8px);输入圆角 `--field-radius: 10px`(tokens.css 覆盖)。
+刻度定义于 semantic-tokens.css,禁止在别处重定义:
 
-| Utility | Formula | Default value |
+| 工具类 | 公式 | 值 |
 | --- | --- | --- |
 | `rounded-xs` | `calc(var(--radius) * 0.25)` | 2px |
 | `rounded-sm` | `calc(var(--radius) * 0.5)` | 4px |
@@ -96,61 +95,63 @@ The base radius is `--radius: 0.5rem` (8px). The default field radius is `--fiel
 | `rounded-2xl` | `calc(var(--radius) * 2)` | 16px |
 | `rounded-3xl` | `calc(var(--radius) * 3)` | 24px |
 | `rounded-4xl` | `calc(var(--radius) * 4)` | 32px |
+| `rounded-field` | `var(--field-radius)` | 10px |
 
-Use the scale consistently. Inner media and nested surfaces should have a visibly related, usually smaller, radius than their parent.
+组件圆角基线(迁移前实测):按钮/卡片/弹层/警报 24,徽章/弹层选项 16,
+输入/选择触发器 10,标签列表 20/标签 24,开关轨道 12(sm 8)/滑块 8(sm 6),
+勾选 6,工具提示 12,表格容器 20,头像 24(sm 16)。
 
 ## Elevation and Depth
 
-- Use `shadow-surface` for cards and raised page content.
-- Use `shadow-overlay` for floating layers such as dialogs, menus, and popovers.
-- Use `shadow-field` for form controls when the component applies it.
-- Dark mode intentionally removes surface and field shadows and gives overlays a subtle inset edge.
-- Do not stack custom shadows on HeroUI components that already provide elevation.
+- `shadow-surface` 卡片/抬升内容;`shadow-overlay` 浮层;`shadow-field` 输入控件。
+- 暗色刻意去掉表面与输入阴影,浮层保留一圈细微内描边
+  (`0 0 1px 0 rgba(255,255,255,0.3) inset`)。
+- 不在已带阴影的组件上再叠自定义阴影。
 
 ## Components
 
-- **Buttons:** Use semantic variants. `primary` is the main action, `secondary` is an alternative, `tertiary` is dismissive or low emphasis, `outline` is a bordered low-emphasis action, `ghost` is an unbordered low-emphasis action, `danger` is destructive, and `danger-soft` is a quieter destructive action. Prefer one primary action per context and reach for an existing variant instead of restyling a button.
-- **Cards and surfaces:** Use `Card`, `Surface`, and semantic surface utilities. Create hierarchy with surface levels and spacing before adding borders.
-- **Forms:** Use HeroUI field components so background, foreground, placeholder, border, focus, radius, validation, and disabled states stay consistent.
-- **Status:** Use success, warning, and danger only for their semantic meanings. Pair color with text or an accessible label.
-- **Overlays:** Use HeroUI `Modal`, `Popover`, `Dropdown`, and `Tooltip` components so focus management, dismissal, and keyboard behavior remain accessible.
-- **Compound components:** Compose exported parts instead of replacing component behavior with custom divs. Preserve labels, roles, and keyboard interactions.
+- **Buttons**:语义 variant(default/secondary/ghost/outline/destructive),
+  一个上下文一个主操作;几何 h-10/md:h-9(sm h-9/md:h-8),胶囊圆角。
+- **Cards/Surfaces**:Card 结构化卡片、Surface 纯容器面;层级靠表面档与间距。
+- **Forms**:RAC TextField/Form + ui/input + ui/label;描述/错误用 RAC
+  `Text slot="description"`/`FieldError` 保持自动 aria 关联。
+- **Overlays**:Dialog/AlertDialog/Drawer/Popover/DropdownMenu/Tooltip 均为
+  RAC 弹层链,焦点管理/关闭/键盘行为原生;Dialog/Drawer 必须有 Title。
+- **Status**:success/warning/danger 只表达语义,颜色必须配文字或可访问标签。
+- **复合组件**:用导出成员组合,不以自定义 div 替代组件行为;保留 label/role/键盘。
 
 ## Interaction
 
-- Use HeroUI and React Aria states, including `data-hovered`, `data-pressed`, `data-focus-visible`, `data-disabled`, and `data-invalid`.
-- Every interactive element needs a visible focus indicator. The default focus color is the accent, with a 2px ring offset.
-- The default disabled opacity is `0.5`; disabled controls use a not-allowed cursor.
-- Use motion to clarify state changes, not as decoration. Respect reduced-motion preferences.
-- Keep icon-only and touch controls large enough to target and give them accessible labels.
+- RAC 状态属性:`data-hovered`、`data-pressed`、`data-focus-visible`、
+  `data-disabled`、`data-invalid`、`data-selected`。
+- 每个交互元素键盘焦点可见:全局 outline 基线(2px,--focus,offset 2px)
+  兜底一切组件(a11y.css);组件自身 ring 不替代该基线。
+- 禁用态透明度 `--disabled-opacity: 0.5`,光标 not-allowed。
+- 动效只为澄清状态变化;尊重 prefers-reduced-motion(全局收敛)。
+- 图标只用 lucide-react,`data-icon` 标记,颜色 currentColor 继承。
 
 ## Do
 
-- Use HeroUI components and their documented variants before writing custom primitives.
-- Use semantic tokens as implementation handles and raw values only for reference or migration.
-- Use the same token in light and dark modes and let CSS resolve the current value.
-- Establish hierarchy with content order, spacing, type, and surface level.
-- Reserve accent for meaningful emphasis and keep status colors semantic.
-- Use separators sparingly; prefer spacing for ordinary grouping.
-- Keep active, selected, loading, invalid, and disabled states visible and accessible.
+- 先用 `components/ui` 现有组件与其 variant,再考虑自建。
+- 语义 token 是实现把手,裸值只供参考。
+- 同一 token 贯穿亮暗,由 CSS 求值(当前仅暗色)。
+- 状态(激活/选中/加载/失效/禁用)可见且可访问。
 
 ## Don't
 
-- Don't hardcode colors, shadows, radii, or spacing when a HeroUI token or Tailwind utility exists.
-- Don't use raw neutral palette classes such as `gray-*` where a semantic surface or content token applies.
-- Don't use color alone to communicate state or hierarchy.
-- Don't mix unrelated radius, padding, or elevation systems in one view.
-- Don't make static content look interactive with hover or pressed effects.
-- Don't overuse cards, borders, badges, icons, accent color, or nested heavy surfaces.
-- Don't bypass HeroUI interaction behavior with inaccessible custom markup.
+- 有语义 token/工具类时不硬编码颜色、阴影、圆角、间距。
+- 不用裸中性色类(`gray-*`)替代语义表面/文字 token。
+- 不只靠颜色传达状态或层级。
+- 不混用无关的圆角/内边距/阴影体系。
+- 不让静态内容看起来可交互(悬停/按压效果)。
+- 不引入 `@heroui/*`(ESLint 禁止)或第二套组件库/主题变量/字体。
 
 ## Source of Truth
 
-- Default theme variables: https://github.com/heroui-inc/heroui/blob/v3/packages/styles/themes/default/variables.css
-- Tailwind token mappings: https://github.com/heroui-inc/heroui/blob/v3/packages/styles/themes/shared/theme.css
-- Component documentation: https://heroui.com/docs/react/components
-- Colors: https://heroui.com/docs/react/getting-started/colors
-- Theming: https://heroui.com/docs/react/getting-started/theming
-- Design principles: https://heroui.com/docs/react/getting-started/design-principles
+- 主题变量:`apps/web/src/shared/theme/semantic-tokens.css`(基础契约)
+  与 `tokens.css`(项目覆盖)。
+- 组件源码:`apps/web/src/components/ui/`。
+- 写法约定:`apps/web/src/shared/theme/SHADCN-NOTES.md`。
+- 迁移决策:`docs/adr/0025-shadcn-ui-migration.md`。
 
-When this file and the current package disagree, follow the installed HeroUI version and its theme CSS.
+本文件与组件源码不一致时,以源码与其计算值为准。

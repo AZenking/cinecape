@@ -34,6 +34,7 @@ vi.mocked(useAppToast).mockReturnValue({
   success: vi.fn(() => 'toast-id'),
   error: vi.fn(() => 'toast-id'),
   warning: vi.fn(() => 'toast-id'),
+  info: vi.fn(() => 'toast-id'),
 });
 
 interface FetchCall {

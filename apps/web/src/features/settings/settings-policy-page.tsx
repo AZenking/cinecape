@@ -26,7 +26,10 @@
  * - 授权失效立即隐藏主体,重新解锁后解锁门卸载重挂,硬请求重读最新版本。
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Card, Label, Switch } from '@heroui/react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Plus, X } from 'lucide-react';
 import { LoadingSpinner, RetryableAlert, useAppToast } from '../../shared/ui';
 import { useAppMutation, useAppQuery } from '../../shared/query/hooks';
@@ -139,12 +142,12 @@ export function SettingsPolicyPage(): ReactNode {
         />
       ) : null}
       {profiles !== null ? (
-        <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
-          <Card.Header className="px-5 pb-1 pt-5">
-            <Card.Title>目标成员</Card.Title>
-            <Card.Description>选中头像以查看并编辑该成员的内容范围</Card.Description>
-          </Card.Header>
-          <Card.Content className="px-2 pb-3 pt-1">
+        <Card className="w-full gap-3 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+          <CardHeader className="px-5 pb-1 pt-5">
+            <CardTitle role="heading" aria-level={3} className="text-sm leading-6">目标成员</CardTitle>
+            <CardDescription>选中头像以查看并编辑该成员的内容范围</CardDescription>
+          </CardHeader>
+          <CardContent className="px-2 pb-3 pt-1">
             <ProfileAvatarBar
               profiles={profiles}
               selectedId={activeId}
@@ -152,7 +155,7 @@ export function SettingsPolicyPage(): ReactNode {
               isDisabled={saving}
               ariaLabel="选择要配置内容范围的成员"
             />
-          </Card.Content>
+          </CardContent>
         </Card>
       ) : null}
       {/* 编辑器按目标档案重挂:settings.policy 为无参键,切换目标必经重挂硬请求,
@@ -372,12 +375,12 @@ function PolicyEditor({
       ) : null}
       {draft !== null && policy !== null ? (
         <div className="flex w-full flex-col gap-6" data-testid="policy-editor">
-          <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
-            <Card.Header className="px-5 pb-3 pt-5">
-              <Card.Title>内容等级</Card.Title>
-              <Card.Description>按该成员的年龄选择上限;选中等级会累计包含更低等级</Card.Description>
-            </Card.Header>
-            <Card.Content className="flex flex-col gap-5 px-5 pb-5 pt-1">
+          <Card className="w-full gap-3 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+            <CardHeader className="px-5 pb-3 pt-5">
+              <CardTitle role="heading" aria-level={3} className="text-sm leading-6">内容等级</CardTitle>
+              <CardDescription>按该成员的年龄选择上限;选中等级会累计包含更低等级</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-5 px-5 pb-5 pt-1">
               <div className="flex flex-wrap items-stretch gap-2" role="group" aria-label="最高内容等级">
                 {levelCardsOf(draft.maxContentLevel, policy.maxContentLevel).map((level) => {
                   const selected = level === draft.maxContentLevel;
@@ -396,7 +399,7 @@ function PolicyEditor({
                           ? 'border-2 border-accent bg-accent/15 text-foreground'
                           : cumulative
                             ? 'border-border bg-accent/5 text-foreground'
-                            : 'border-border/60 bg-surface text-muted hover:bg-white/[0.04]'
+                            : 'border-border/60 bg-surface text-muted hover:bg-foreground/[0.04]'
                       }`}
                       onClick={() => setField('maxContentLevel', level)}
                     >
@@ -408,24 +411,23 @@ function PolicyEditor({
                   );
                 })}
                 <div className="flex h-20 w-40 shrink-0 flex-col justify-center gap-1 rounded-xl border border-border/60 bg-surface px-3">
-                  <Switch
-                    isSelected={draft.allowUnrated}
-                    isDisabled={savePending}
-                    onChange={(selected) => setField('allowUnrated', selected)}
-                    aria-label="允许未评级内容(UR)"
-                  >
-                    <Switch.Content>
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                      <Label className="text-sm">未评级(UR)</Label>
-                    </Switch.Content>
-                  </Switch>
+                  {/* shadcn Switch 是独立定宽轨道,可见标签作 htmlFor 兄弟节点:
+                      点击轨道或标签均可切换(同一 input),aria-label 提供无障碍名称 */}
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      id="policy-allow-unrated"
+                      isSelected={draft.allowUnrated}
+                      isDisabled={savePending}
+                      onChange={(selected) => setField('allowUnrated', selected)}
+                      aria-label="允许未评级内容(UR)"
+                    />
+                    <Label htmlFor="policy-allow-unrated" className="text-sm">未评级(UR)</Label>
+                  </div>
                   <span className="text-2xs leading-3 text-muted">无分级内容单独放行</span>
                 </div>
               </div>
               <Button
-                variant="primary"
+                variant="default"
                 size="sm"
                 className="self-start"
                 isDisabled={savePending}
@@ -436,7 +438,7 @@ function PolicyEditor({
               >
                 保存等级设置
               </Button>
-            </Card.Content>
+            </CardContent>
           </Card>
 
           <ChannelWhitelistCard
@@ -496,7 +498,7 @@ function PolicyEditor({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-muted">保存时整体替换现有名单;若该成员的策略刚被其他操作修改,将提示您重新保存。</p>
             <Button
-              variant="primary"
+              variant="default"
               size="sm"
               isDisabled={savePending}
               onPress={() => {
@@ -597,28 +599,28 @@ function ChannelWhitelistCard({
   onRemove: (id: string) => void;
 }): ReactNode {
   return (
-    <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
-      <Card.Header className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
+    <Card className="w-full gap-3 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+      <CardHeader className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <Card.Title>频道白名单</Card.Title>
-          <Card.Description>
+          <CardTitle role="heading" aria-level={3} className="text-sm leading-6">频道白名单</CardTitle>
+          <CardDescription>
             {profileType === 'child'
               ? '儿童档案仅能观看名单内频道;空名单表示全部频道不可访问'
               : '仅儿童档案按此名单限制频道;成人档案不受名单限制'}
-          </Card.Description>
+          </CardDescription>
         </div>
         <Button variant="secondary" size="sm" isDisabled={isDisabled} onPress={onAdd} data-testid="policy-add-channel">
           <Plus aria-hidden="true" className="size-4" />
           添加频道
         </Button>
-      </Card.Header>
-      <Card.Content className="px-5 pb-5 pt-1">
+      </CardHeader>
+      <CardContent className="px-5 pb-5 pt-1">
         {ids.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border/70 px-4 py-6 text-center text-sm text-muted" data-testid="policy-channel-empty">
             {profileType === 'child' ? '名单为空:该成员当前无法观看任何频道' : '名单为空:成人档案不受频道名单限制'}
           </p>
         ) : (
-          <ul className="flex flex-col divide-y divide-white/[0.06]" data-testid="policy-channel-list">
+          <ul className="flex flex-col divide-y divide-border/60" data-testid="policy-channel-list">
             {ids.map((id) => {
               const media = byId.get(id);
               return (
@@ -647,7 +649,7 @@ function ChannelWhitelistCard({
             })}
           </ul>
         )}
-      </Card.Content>
+      </CardContent>
     </Card>
   );
 }
@@ -678,18 +680,18 @@ function MediaGroupCard({
     .map((id) => byId.get(id))
     .filter((item): item is CandidateDto => item !== undefined && item.type === type);
   return (
-    <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
-      <Card.Header className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
+    <Card className="w-full gap-3 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+      <CardHeader className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <Card.Title>{title}</Card.Title>
-          <Card.Description>{description}</Card.Description>
+          <CardTitle role="heading" aria-level={3} className="text-sm leading-6">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
         </div>
         <Button variant="secondary" size="sm" isDisabled={isDisabled} onPress={onAdd} data-testid={`policy-add-${type}`}>
           <Plus aria-hidden="true" className="size-4" />
           添加
         </Button>
-      </Card.Header>
-      <Card.Content className="px-5 pb-5 pt-1">
+      </CardHeader>
+      <CardContent className="px-5 pb-5 pt-1">
         {items.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border/70 px-4 py-5 text-center text-sm text-muted">
             尚未添加{type === 'series' ? '电视剧' : '电影'}
@@ -732,7 +734,7 @@ function MediaGroupCard({
             ))}
           </ul>
         )}
-      </Card.Content>
+      </CardContent>
     </Card>
   );
 }
@@ -766,11 +768,11 @@ function MediaIdListCard({
     return media === undefined || !excludedTypes.includes(media.type);
   });
   return (
-    <Card variant="default" className="w-full rounded-2xl border border-white/[0.06] p-0 shadow-none">
-      <Card.Header className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
+    <Card className="w-full gap-3 rounded-2xl border border-border/60 p-0 shadow-none ring-0">
+      <CardHeader className="flex flex-row items-start justify-between gap-4 px-5 pb-3 pt-5">
         <div className="flex min-w-0 flex-col gap-1">
-          <Card.Title>{title}</Card.Title>
-          <Card.Description>{description}</Card.Description>
+          <CardTitle role="heading" aria-level={3} className="text-sm leading-6">{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
         </div>
         {onAdd !== undefined ? (
           <Button variant="secondary" size="sm" isDisabled={isDisabled} onPress={onAdd} data-testid="policy-add-blocked">
@@ -778,12 +780,12 @@ function MediaIdListCard({
             添加
           </Button>
         ) : null}
-      </Card.Header>
-      <Card.Content className="px-5 pb-5 pt-1">
+      </CardHeader>
+      <CardContent className="px-5 pb-5 pt-1">
         {visibleIds.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border/70 px-4 py-5 text-center text-sm text-muted">{emptyHint}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-white/[0.06]">
+          <ul className="flex flex-col divide-y divide-border/60">
             {visibleIds.map((id) => {
               const media = byId.get(id);
               return (
@@ -810,7 +812,7 @@ function MediaIdListCard({
             })}
           </ul>
         )}
-      </Card.Content>
+      </CardContent>
     </Card>
   );
 }
